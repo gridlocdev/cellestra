@@ -125,6 +125,7 @@ export {
   takeFocus,
 } from './components/roving.ts';
 export { focusRegion, nextRegion, region, type RegionNode } from './components/regions.ts';
+export { isSubmitKey, submitOnKey } from './components/submitKey.ts';
 export { FormulaBar } from './components/FormulaBar.tsx';
 export { SheetTabs } from './components/SheetTabs.tsx';
 export { modifiedText, NasBrowser } from './components/NasBrowser.tsx';

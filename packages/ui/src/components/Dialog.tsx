@@ -1,10 +1,11 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { trapTab } from './focusTrap.ts';
+import { submitOnKey } from './submitKey.ts';
 
 /**
  * A modal dialog: Escape and the backdrop close it, Tab cycles inside it, focus moves in on open
- * and goes back to the element that had it on close.
+ * and goes back to the element that had it on close. ⌘↵ runs its submit button from any field.
  */
 export function Dialog(props: {
   readonly title?: string;
@@ -46,7 +47,7 @@ export function Dialog(props: {
               e.preventDefault();
               e.stopPropagation();
               props.onClose();
-            } else if (ref.current) {
+            } else if (ref.current && !submitOnKey(ref.current, e)) {
               trapTab(ref.current, e);
             }
           }}

@@ -21,7 +21,15 @@ import {
   type ValidationOperator,
   type ValidationResponse,
 } from '@cellestra/core';
-import { chipColors, Dialog, QuickPick, ROVING_GROUP, rovingItem, rovingStep } from '@cellestra/ui';
+import {
+  chipColors,
+  Dialog,
+  QuickPick,
+  ROVING_GROUP,
+  rovingItem,
+  rovingStep,
+  submitOnKey,
+} from '@cellestra/ui';
 import type { AppController, DataTarget } from './controller.ts';
 
 type Anchor = { x: number; y: number; w: number; h: number };
@@ -31,7 +39,7 @@ const close = (app: AppController) => {
   queueMicrotask(() => app.grid.current?.focus());
 };
 
-/** A small panel under an anchor rect; Escape or a click outside closes it. */
+/** A small panel under an anchor rect; Escape or a click outside closes it, ⌘↵ runs its primary button. */
 function Popover(props: {
   anchor: Anchor;
   onClose: () => void;
@@ -48,6 +56,8 @@ function Popover(props: {
         e.preventDefault();
         e.stopPropagation();
         props.onClose();
+      } else if (ref.current?.contains(e.target as Node)) {
+        submitOnKey(ref.current, e);
       }
     };
     addEventListener('pointerdown', down, true);

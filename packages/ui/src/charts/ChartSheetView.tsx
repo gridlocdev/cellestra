@@ -24,6 +24,7 @@ import {
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Icon } from '../components/Icon.tsx';
+import { submitOnKey } from '../components/submitKey.ts';
 import { ChartSvg } from './ChartSvg.tsx';
 import { ChartTableFields } from './ChartTableFields.tsx';
 
@@ -293,6 +294,7 @@ function MakeTableOffer(props: {
     <form
       class="cs-chart-offer"
       aria-label="Make a table"
+      onKeyDown={(e) => submitOnKey(e.currentTarget, e)}
       onSubmit={(e) => {
         e.preventDefault();
         create();

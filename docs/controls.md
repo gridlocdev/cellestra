@@ -79,6 +79,15 @@ In a browser tab, `⌘W` (`Ctrl+W`) belongs to the browser and closes the tab, s
 
 Only the current item in each group is a `Tab` stop, and it carries the focus outline. Moving along the sheet tabs or ribbon tabs switches to that tab.
 
+## Dialogs and panels
+
+|                                               | Key                     |
+| --------------------------------------------- | ----------------------- |
+| Run the main button (OK, Save, Apply, Create) | `⌘Enter` (`Ctrl+Enter`) |
+| Close without applying                        | `Esc`                   |
+
+`⌘Enter` works from any field in the dialog, a multi-line one included, where plain `Enter` adds a new line. It checks what you typed just as a click on the button does.
+
 `F6` moves the focus to the next part of the window, in order: the ribbon tabs (or the compact toolbar), the grid and the sheet tabs. `Shift+F6` goes back. Each part takes the focus on its current item, so you come back where you left it.
 
 ## While editing a cell

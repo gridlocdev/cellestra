@@ -169,6 +169,29 @@ test.describe('The keyboard', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByRole('textbox', { name: 'Cell reference' })).toHaveValue('G2');
   });
+
+  test('⌘Enter runs the main button from a field, with the same checks as a click', async ({ page }) => {
+    await runCommand(page, 'Page Setup…');
+    const setup = page.getByRole('dialog', { name: /Page Setup/ });
+    const top = setup.getByLabel('Top margin');
+    await top.fill('abc');
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await expect(setup.getByRole('alert')).toBeVisible();
+    await expect(setup).toBeVisible();
+    await top.fill('15');
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await expect(setup).toBeHidden();
+    await runCommand(page, 'Page Setup…');
+    await expect(setup.getByLabel('Top margin')).toHaveValue('15');
+    await page.keyboard.press('Escape');
+
+    // From a dropdown too, where plain Enter would not submit.
+    await runCommand(page, 'Settings…');
+    const settings = page.getByRole('dialog', { name: 'Settings' });
+    await settings.getByLabel('Appearance').focus();
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await expect(settings).toBeHidden();
+  });
 });
 
 test.describe('Accessibility', () => {
