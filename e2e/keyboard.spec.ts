@@ -191,6 +191,18 @@ test.describe('The keyboard', () => {
     await settings.getByLabel('Appearance').focus();
     await page.keyboard.press('ControlOrMeta+Enter');
     await expect(settings).toBeHidden();
+
+    // Never on a destructive confirm: Delete Sheet on a sheet with data asks, and ⌘Enter leaves it.
+    await runCommand(page, 'Duplicate Sheet');
+    await page.keyboard.type('kept');
+    await page.keyboard.press('Enter');
+    await runCommand(page, 'Delete Sheet');
+    const confirm = page.getByRole('dialog', { name: 'Delete sheet?' });
+    await expect(confirm.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await expect(confirm).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.cs-tabs').getByRole('tab')).toHaveCount(2);
   });
 });
 

@@ -86,7 +86,7 @@ Only the current item in each group is a `Tab` stop, and it carries the focus ou
 | Run the main button (OK, Save, Apply, Create) | `⌘Enter` (`Ctrl+Enter`) |
 | Close without applying                        | `Esc`                   |
 
-`⌘Enter` works from any field in the dialog, a multi-line one included, where plain `Enter` adds a new line. It checks what you typed just as a click on the button does.
+`⌘Enter` works from any field in the dialog, a multi-line one included, where plain `Enter` adds a new line. It checks what you typed just as a click on the button does. It never answers a question that deletes or replaces data, such as **Delete sheet?**: there **Cancel** has focus, and you click the button to go ahead.
 
 `F6` moves the focus to the next part of the window, in order: the ribbon tabs (or the compact toolbar), the grid and the sheet tabs. `Shift+F6` goes back. Each part takes the focus on its current item, so you come back where you left it.
 

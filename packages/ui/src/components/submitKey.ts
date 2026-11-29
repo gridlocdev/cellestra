@@ -1,9 +1,13 @@
 /**
  * ⌘↵ (Ctrl+Enter off macOS) runs a form's primary button while focus is anywhere in it, textareas and
  * selects included: the submit button through the form (so its checks run as on a click), or else
- * the button marked `primary`. Plain Enter keeps its usual meaning.
+ * the button marked `primary`. Plain Enter keeps its usual meaning. It never runs a destructive button
+ * (`danger`, or marked with `DESTRUCTIVE`): there the key does nothing, so a slip can't delete.
  */
 import { isMac } from '../commands/shortcut.ts';
+
+/** Marks a main button that deletes, replaces or discards, so ⌘↵ leaves it alone. */
+export const DESTRUCTIVE = { 'data-destructive': '' } as const;
 
 type Key = Pick<
   KeyboardEvent,
@@ -27,7 +31,7 @@ export function submitOnKey(root: HTMLElement, e: KeyboardEvent): boolean {
   if (!button) return false;
   e.preventDefault();
   e.stopPropagation();
-  if (button.disabled) return true;
+  if (button.disabled || button.matches('.danger, [data-destructive]')) return true;
   if (submit && submit.form) submit.form.requestSubmit(submit);
   else button.click();
   return true;

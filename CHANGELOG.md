@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **`⌘Enter` (`Ctrl+Enter`) runs a dialog's main button** from any field in it, a multi-line one included: OK, Save, Apply or Create, with the same checks as a click. It also works in the filter dropdown and the chart panel's **Make a Table…** form.
+- **`⌘Enter` (`Ctrl+Enter`) runs a dialog's main button** from any field in it, a multi-line one included: OK, Save, Apply or Create, with the same checks as a click. It also works in the filter dropdown and the chart panel's **Make a Table…** form. It never answers a question that deletes or replaces data, and those questions now start on **Cancel**.
 - **Focus you can see, in one colour.** The browser's own focus ring is gone; every control shows focus in the app's focus colour, in light and dark.
 - **Arrow keys in tab strips, the toolbar, menus and lists.** The arrows, `Home` and `End` move along the sheet tabs, ribbon tabs, toolbar, right-click menu, ribbon menus, font sizes, list entries and the NAS folder list, and focus moves with them.
 - **`F6` moves between the parts of the window.** `F6` and `Shift+F6` (**Next Region** and **Previous Region**) jump between the ribbon tabs or compact toolbar, the grid and the sheet tabs, landing on each one's current item.

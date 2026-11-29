@@ -4,6 +4,7 @@ import { SheetDimensions, type CellValue } from '@cellestra/core';
 import {
   CommandMenu,
   Dialog,
+  DESTRUCTIVE,
   FormatCellsDialog,
   ConditionalFormatDialog,
   PageSetupDialog,
@@ -795,10 +796,11 @@ function Overlays({ app, catalog }: { readonly app: AppController; readonly cata
           onClose={() => d.resolve(false)}
           actions={
             <>
-              <button type="button" class="cs-btn" onClick={() => d.resolve(false)}>
+              {/* Every confirm asks before removing or replacing data: Cancel has focus, and ⌘↵ does nothing. */}
+              <button type="button" class="cs-btn" autofocus onClick={() => d.resolve(false)}>
                 Cancel
               </button>
-              <button type="submit" class="cs-btn primary" autofocus>
+              <button type="submit" class="cs-btn primary" {...DESTRUCTIVE}>
                 {d.ok}
               </button>
             </>
