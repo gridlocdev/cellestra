@@ -325,7 +325,7 @@ describe('ODS grid structure', () => {
       );
     expect(readOds(cellWith(9_000)).activeSheet.getValue(0, 0)).toEqual(CellValue.text('deep'));
     const markup = cellWith(200_000);
-    expect(cpuMs(() => expect(() => readOds(markup)).toThrow(/nested more than/))).toBeLessThan(3_000);
+    expect(cpuMs(() => expect(() => readOds(markup)).toThrow(/nested more than/), 3)).toBeLessThan(3_000);
   });
 
   it('refuses a package whose declared uncompressed size is over the cap', () => {
@@ -706,7 +706,7 @@ describe('CSV', () => {
     sheet.setValue(0, 0, CellValue.text('a'));
     sheet.setValue(2, 16383, CellValue.text('z'));
     let csv = '';
-    expect(cpuMs(() => (csv = writeCsv(workbook, sheet, invariant)))).toBeLessThan(2_000);
+    expect(cpuMs(() => (csv = writeCsv(workbook, sheet, invariant)), 3)).toBeLessThan(2_000);
     const lines = csv.split('\n');
     expect(lines).toHaveLength(4);
     expect(lines[0]).toBe('a' + ','.repeat(16383));

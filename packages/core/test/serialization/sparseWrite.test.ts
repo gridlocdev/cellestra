@@ -25,7 +25,7 @@ describe('ODS writer on sparse extremes', () => {
     ws.setValue(100_000, 0, CellValue.number(1)); // breaks the run in two
     ws.getOrCreateRow(150_000).height = 40; // and a different layout breaks it again
     let bytes!: Uint8Array;
-    expect(cpuMs(() => (bytes = OdsWriter.write(wb)))).toBeLessThan(300);
+    expect(cpuMs(() => (bytes = OdsWriter.write(wb)), 3)).toBeLessThan(300);
     const back = OdsReader.read(bytes).worksheets[0]!;
     expect(back.findRow(1)?.hidden).toBe(true);
     expect(back.findRow(99_999)?.hidden).toBe(true);
