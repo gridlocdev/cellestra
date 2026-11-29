@@ -422,7 +422,7 @@
   padding: 0 6px;
   border: 1px solid var(--rb-field-line);
   border-radius: 6px;
-  background: var(--rb-field);
+  background-color: var(--rb-field);
   color: var(--rb-text);
   font: inherit;
   font-size: 13px;

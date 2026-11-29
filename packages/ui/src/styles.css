@@ -21,6 +21,8 @@
   --cs-radius: 6px;
   --cs-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --cs-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+  /* A dropdown's chevron (Lucide chevron-down) in --cs-text-2; an image can't take currentColor. */
+  --cs-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236e6e73' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -35,6 +37,7 @@
     --cs-focus: #7cb2ff;
     --cs-hover: rgba(255, 255, 255, 0.08);
     --cs-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+    --cs-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a0a0a0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     color-scheme: dark;
   }
 }
@@ -49,6 +52,7 @@
   --cs-focus: #7cb2ff;
   --cs-hover: rgba(255, 255, 255, 0.08);
   --cs-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  --cs-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a0a0a0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
 
@@ -70,6 +74,58 @@ body {
 button {
   font: inherit;
   color: inherit;
+}
+
+/*
+ * Form controls: one finished look everywhere, keeping the native behaviour (keys, screen readers, the
+ * picker popup). A rule that styles a field sets background-color, not the background shorthand, so
+ * the chevron survives, and leaves a dropdown's right padding to the rule here.
+ */
+select {
+  appearance: none;
+  background-image: var(--cs-chevron);
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 14px 14px;
+}
+select:not([multiple]) {
+  padding-right: 28px !important;
+}
+select:disabled,
+input:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--cs-accent);
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  vertical-align: -2px;
+}
+input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+input[type='color']::-webkit-color-swatch {
+  border: 0;
+  border-radius: 3px;
+}
+input[type='color']::-moz-color-swatch {
+  border: 0;
+  border-radius: 3px;
+}
+input[type='number']::-webkit-inner-spin-button {
+  opacity: 0.6;
+}
+/* Scrollbars inside dialogs, popovers and lists: thin, in the theme's border colour. */
+.cs-dialog,
+.cs-dialog *,
+.cs-popover *,
+.cs-palette *,
+.rb-size-list {
+  scrollbar-width: thin;
+  scrollbar-color: var(--cs-border) transparent;
 }
 
 /*
@@ -528,12 +584,13 @@ button {
 .cs-dialog input:not([type]),
 .cs-dialog input[type='text'],
 .cs-dialog input[type='password'],
+.cs-dialog input[type='number'],
 .cs-dialog select {
   width: 100%;
   padding: 6px 8px;
   border: 1px solid var(--cs-border);
   border-radius: var(--cs-radius);
-  background: var(--cs-bg);
+  background-color: var(--cs-bg);
   color: var(--cs-text);
   font: inherit;
 }

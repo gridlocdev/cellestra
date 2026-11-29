@@ -199,7 +199,7 @@
   padding: 5px 8px;
   border: 1px solid var(--cs-border);
   border-radius: var(--cs-radius);
-  background: var(--cs-bg);
+  background-color: var(--cs-bg);
   color: var(--cs-text);
   font: inherit;
 }

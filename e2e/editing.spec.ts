@@ -265,3 +265,31 @@ test.describe('Charts', () => {
     await expect(page.getByRole('button', { name: 'Remove February' })).toBeVisible();
   });
 });
+
+test("dropdowns, checkboxes and number fields have the app's own look, with room for the chevron", async ({
+  page,
+}) => {
+  await runCommand(page, 'Format Cells…');
+  const dialog = page.getByRole('dialog', { name: 'Format Cells' });
+  const looks = await dialog.evaluate((el) => {
+    const css = (e: Element) => getComputedStyle(e);
+    return {
+      selects: [...el.querySelectorAll('select')].map((s) => ({
+        appearance: css(s).appearance,
+        chevron: css(s).backgroundImage.includes('svg'),
+        padRight: parseFloat(css(s).paddingRight),
+      })),
+      accents: [...el.querySelectorAll('input[type=checkbox]')].map((c) => css(c).accentColor),
+      number: css(el.querySelector('input[type=number]')!).borderTopStyle,
+    };
+  });
+  expect(looks.selects.length).toBeGreaterThan(0);
+  for (const s of looks.selects) {
+    expect(s).toMatchObject({ appearance: 'none', chevron: true });
+    // The 14px chevron sits 8px from the edge, so the text needs more than 22px.
+    expect(s.padRight).toBeGreaterThan(22);
+  }
+  expect(looks.accents.length).toBeGreaterThan(0);
+  expect(looks.accents.every((a) => a !== 'auto')).toBe(true);
+  expect(looks.number).toBe('solid');
+});

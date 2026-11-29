@@ -32,14 +32,9 @@
   flex: 1 1 auto;
   width: auto;
 }
-.cs-format-cells input[type='number'] {
+/* The dialog's field rule draws it; only its width is its own. */
+.cs-dialog.cs-format-cells input[type='number'] {
   width: 90px;
-  padding: 6px 8px;
-  border: 1px solid var(--cs-border);
-  border-radius: var(--cs-radius);
-  background: var(--cs-bg);
-  color: var(--cs-text);
-  font: inherit;
 }
 .cs-format-cells .cs-fc-code {
   font-family: var(--cs-mono);
