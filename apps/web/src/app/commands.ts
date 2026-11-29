@@ -49,6 +49,12 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       ...st,
       numberFormat: NumberFormats.of(stepDecimals(st.numberFormat.code, delta)),
     }));
+  /** A toggle shows as pressed while the active cell has that alignment, as Bold does for bold. */
+  const isAligned = (side: 'horizontal' | 'vertical', value: string) => () => (
+    s.version.value,
+    app.selection.state.value,
+    app.activeStyle.alignment[side] === value
+  );
   const isActive = (key: 'bold' | 'italic' | 'underline' | 'strikethrough') => () => (
     s.version.value,
     app.selection.state.value,
@@ -775,6 +781,7 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       shortcut: 'mod+shift+l',
       icon: 'align-left',
       run: align('left'),
+      active: isAligned('horizontal', 'left'),
     },
     {
       id: 'format.alignCenter',
@@ -784,6 +791,7 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       shortcut: 'mod+shift+e',
       icon: 'align-center',
       run: align('center'),
+      active: isAligned('horizontal', 'center'),
     },
     {
       id: 'format.alignRight',
@@ -793,6 +801,7 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       shortcut: 'mod+shift+r',
       icon: 'align-right',
       run: align('right'),
+      active: isAligned('horizontal', 'right'),
     },
     {
       id: 'format.alignTop',
@@ -801,6 +810,7 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       group: 'Format',
       icon: 'align-vertical-justify-start',
       run: valign('top'),
+      active: isAligned('vertical', 'top'),
     },
     {
       id: 'format.alignMiddle',
@@ -809,6 +819,7 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       group: 'Format',
       icon: 'align-vertical-justify-center',
       run: valign('middle'),
+      active: isAligned('vertical', 'middle'),
     },
     {
       id: 'format.alignBottom',
@@ -817,6 +828,7 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       group: 'Format',
       icon: 'align-vertical-justify-end',
       run: valign('bottom'),
+      active: isAligned('vertical', 'bottom'),
     },
     {
       id: 'format.wrap',
