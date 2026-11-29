@@ -173,6 +173,8 @@ export function Grid({ host, selection, zoom, palette, showFormulas, controller 
     tabRun: null as TabRun | null,
     /** The selection the last Tab left; any other move since (a click, the Name Box) ends the run. */
     tabRunAt: null as unknown,
+    /** The last Page Down / Page Up: its size, and the selection and scroll it left, so the next one can reuse it. */
+    lastPage: null as { size: number; at: unknown; scrollY: number } | null,
   });
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
   /** The formula aids under the editor: function names matching what is typed, or the argument hint. */
@@ -550,9 +552,28 @@ export function Grid({ host, selection, zoom, palette, showFormulas, controller 
   // The hover tip's pending timer must not fire into an unmounted grid.
   useEffect(() => () => state.current.cancelTip?.(), []);
 
-  const pageRows = () => {
+  /**
+   * Page Down / Page Up: the cursor (or, with Shift, the selection's far corner) and the view move by one page
+   * together. The page size is taken once and reused while the keys follow straight on, so down then up returns to
+   * the same cell and view even when rows differ in height.
+   */
+  const page = (down: boolean, extend: boolean) => {
     const v = state.current.viewport ?? viewport();
-    return Math.max(1, v.visibleRows.filter((b) => !b.frozen).length - 1);
+    const last = state.current.lastPage;
+    const size =
+      last && last.at === selection.state.value && Math.abs(last.scrollY - state.current.scrollY) < 1
+        ? last.size
+        : v.pageRows();
+    const from = extend ? selection.extentCorner : selection.active.value;
+    const next = v.page(from.row, down ? 1 : -1, size);
+    selection.select(next.row, from.column, { extend });
+    if (next.scrollY !== state.current.scrollY) {
+      state.current.scrollY = next.scrollY;
+      draw();
+      scrollerRef.current!.scrollTop = next.scrollY * zoom.value;
+    }
+    reveal(next.row, from.column);
+    state.current.lastPage = { size, at: selection.state.value, scrollY: state.current.scrollY };
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -594,7 +615,7 @@ export function Grid({ host, selection, zoom, palette, showFormulas, controller 
         moveActive(action.rows, action.columns, action.extend, action.cycle, action.jump);
         return;
       case 'page':
-        moveActive(action.down ? pageRows() : -pageRows(), 0, action.extend);
+        page(action.down, action.extend);
         return;
       case 'home': {
         // The first visible column (and row, with ⌘), not a hidden A or 1.

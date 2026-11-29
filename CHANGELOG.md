@@ -6,6 +6,7 @@
 - **Focus you can see, in one colour.** The browser's own focus ring is gone; every control shows focus in the app's focus colour, in light and dark.
 - **Arrow keys in tab strips, the toolbar, menus and lists.** The arrows, `Home` and `End` move along the sheet tabs, ribbon tabs, toolbar, right-click menu, ribbon menus, font sizes, list entries and the NAS folder list, and focus moves with them.
 - **`F6` moves between the parts of the window.** `F6` and `Shift+F6` (**Next Region** and **Previous Region**) jump between the ribbon tabs or compact toolbar, the grid and the sheet tabs, landing on each one's current item.
+- **`Page Down` and `Page Up` work as in Excel.** The view scrolls by a page with the cursor, which keeps its place on screen, so a page down then up comes back to the same cell and view. With `Shift` they extend the selection.
 - The alignment buttons show which alignment the cell has, the way **Bold** shows bold.
 - Closing a dialog puts focus back on the sheet tab or ribbon tab that had it, not always on the grid.
 - **Make a table from the chart panel.** A range chart whose cells could be a table offers **Make a Table…**: name it, and the cells become a table the chart plots by column name, in one undo step. **Use Whole Columns** and **Keep These Cells** give a way forward when switching between Table and Range can't go as asked.

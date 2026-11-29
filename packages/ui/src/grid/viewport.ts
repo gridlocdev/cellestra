@@ -131,6 +131,49 @@ export class Viewport {
     return lineAt(this.rows, this.frozenRows, this.scrollY, this.zoom, HEADER_HEIGHT, y);
   }
 
+  /** One page for Page Down and Page Up: the visible rows that fit whole in the scrollable pane, from its top row. */
+  pageRows(): number {
+    const pane = (this.height - this.paneY) / this.zoom;
+    let row = this.rowAt(this.paneY);
+    let used = this.rows.size(row);
+    let n = 0;
+    while (used <= pane) {
+      n++;
+      const next = this.rows.step(row, 1);
+      if (next === row) break;
+      row = next;
+      used += this.rows.size(row);
+    }
+    return Math.max(1, n);
+  }
+
+  /**
+   * Page Down (`direction` 1) or Page Up (−1) from `row` by `size` visible rows, as Excel does: the view's top row
+   * moves by as many rows as the cursor, so the cursor keeps its place on screen and a page down then up comes back
+   * to the same cell and the same view. Returns the cursor's row and the new vertical scroll offset.
+   */
+  page(row: number, direction: 1 | -1, size: number): { row: number; scrollY: number } {
+    let target = row;
+    let moved = 0;
+    while (moved < size) {
+      const next = this.rows.step(target, direction);
+      if (next === target) break;
+      target = next;
+      moved++;
+    }
+    if (row < this.frozenRows) return { row: target, scrollY: this.scrollY };
+    const base = this.rows.offset(this.frozenRows);
+    const top = this.rowAt(this.paneY);
+    const within = this.scrollY - (this.rows.offset(top) - base);
+    const newTop = this.rows.step(top, direction * moved);
+    const max = Math.max(0, this.contentHeight - (this.height - this.paneY) / this.zoom);
+    const scrollY = Math.min(
+      Math.max(0, this.rows.offset(newTop) - base + within),
+      Math.max(max, this.scrollY),
+    );
+    return { row: target, scrollY };
+  }
+
   /** The scroll offset that brings a line fully into the scrollable pane (unchanged if it is frozen or visible). */
   scrollToReveal(axis: 'x' | 'y', index: number): number {
     const a = axis === 'x' ? this.columns : this.rows;

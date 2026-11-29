@@ -254,10 +254,23 @@ test.describe('The keyboard', () => {
   });
 
   test('Page Down, Page Up, Home and ⌘ or Ctrl + Home', async ({ page }) => {
+    // How far the page has scrolled the grid: the one element on the page scrolled down.
+    const scrolled = () =>
+      page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('*')].map((el) => el.scrollTop)));
     await pressOn(page, 'C3', 'PageDown');
     await expect(nameBox(page)).toHaveValue(/^C\d{2}$/);
+    const down = await nameBox(page).inputValue();
+    expect(await scrolled(), 'the view moves with the cursor').toBeGreaterThan(0);
+    await page.keyboard.press('PageDown');
     await page.keyboard.press('PageUp');
-    await expect(nameBox(page)).toHaveValue(/^C[1-4]$/);
+    await expect(nameBox(page)).toHaveValue(down);
+    await page.keyboard.press('PageUp');
+    await expect(nameBox(page), 'down then up comes back to the same cell').toHaveValue('C3');
+    await expect.poll(scrolled, { message: 'and the same view' }).toBe(0);
+    await page.keyboard.press('Shift+PageDown');
+    await expect(nameBox(page)).toHaveValue(`C3:${down}`);
+    await page.keyboard.press('Shift+PageUp');
+    await expect(nameBox(page)).toHaveValue('C3');
     await pressOn(page, 'C3', 'Home');
     await expect(nameBox(page)).toHaveValue('A3');
     await pressOn(page, 'C3', 'ControlOrMeta+Home');

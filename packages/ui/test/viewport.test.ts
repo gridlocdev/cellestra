@@ -48,4 +48,25 @@ describe('Viewport', () => {
     expect(v.scrollToReveal('y', 15)).toBe(16 * 20 - 200);
     expect(make({ scrollY: 400 }).scrollToReveal('y', 2)).toBe(40);
   });
+
+  it('a page is the rows that fit whole in the pane, from its top row', () => {
+    expect(make().pageRows()).toBe(10);
+    expect(make({ height: HEADER_HEIGHT + 20 * 10 + 7 }).pageRows()).toBe(10);
+    expect(make({ rows: new Axis(1048576, 20, [[0, 60]]) }).pageRows()).toBe(8);
+  });
+
+  it('Page Down then Page Up comes back to the same cell and the same view', () => {
+    const down = make({ scrollY: 30 }).page(4, 1, 10);
+    expect(down).toEqual({ row: 14, scrollY: 230 });
+    expect(make({ scrollY: down.scrollY }).page(down.row, -1, 10)).toEqual({ row: 4, scrollY: 30 });
+  });
+
+  it('pages over hidden rows without counting them, and stops at the top', () => {
+    const rows = new Axis(1048576, 20, [
+      [5, 0],
+      [6, 0],
+    ]);
+    expect(make({ rows }).page(2, 1, 10)).toEqual({ row: 14, scrollY: 12 * 20 - 40 });
+    expect(make().page(3, -1, 10)).toEqual({ row: 0, scrollY: 0 });
+  });
 });
