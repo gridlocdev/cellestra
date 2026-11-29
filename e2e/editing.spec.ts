@@ -27,9 +27,9 @@ test.describe('Formulas', () => {
 
   test('an incomplete formula and #NAME? each say what is wrong', async ({ page }) => {
     await enter(page, 'H20', '=SUM(A1:');
-    await expect(page.locator('.cs-toast')).toContainText('This formula isn’t complete');
+    await expect(page.getByRole('status')).toContainText('This formula isn’t complete');
     await enter(page, 'H21', '=NOPE(1)');
-    await expect(page.locator('.cs-toast')).toContainText("#NAME?: Unknown function 'NOPE'");
+    await expect(page.getByRole('status')).toContainText("#NAME?: Unknown function 'NOPE'");
   });
 
   test('a new formula shows its source in the formula bar and its result in the file', async ({ page }) => {
@@ -99,7 +99,10 @@ test.describe('Data tools', () => {
     await goTo(page, 'F3');
     await runCommand(page, 'Choose from List');
     const option = page.getByRole('option', { name: 'No - not on Steam' });
-    await expect(option.locator('.cs-chip')).toHaveCSS('background-color', 'rgb(255, 199, 206)');
+    await expect(option.getByText('No - not on Steam', { exact: true })).toHaveCSS(
+      'background-color',
+      'rgb(255, 199, 206)',
+    );
     await option.click();
     await expect(contents(page)).toHaveValue('No - not on Steam');
     await save(page);
@@ -121,7 +124,7 @@ test.describe('Data tools', () => {
     await expect(dialog.getByLabel('Colour of Unclear')).toBeVisible();
     await expect(dialog.getByLabel(`Colour of ${long}`)).toBeVisible();
     await expect(dialog.getByLabel('Colour of Month'), 'not the active sheet’s cells').toHaveCount(0);
-    const colours = dialog.locator('.cs-chip-colors');
+    const colours = dialog.getByRole('group', { name: 'Colours' });
     const fits = await colours.evaluate((el) => ({
       scrolls: el.scrollHeight > el.clientHeight + 1,
       inside:
@@ -179,7 +182,9 @@ test.describe('Charts', () => {
   test('removing a series offers Undo in the status bar', async ({ page }) => {
     await goTo(page, 'A1:C3');
     await runCommand(page, 'Chart Sheet');
-    const series = page.locator('.cs-chart-series');
+    const series = page
+      .getByRole('complementary', { name: 'Chart data' })
+      .getByRole('button', { name: /^Remove / });
     await expect(series).toHaveCount(2);
     await page.getByRole('button', { name: 'Remove Rent' }).click();
     await expect(series).toHaveCount(1);
@@ -197,15 +202,21 @@ test.describe('Charts', () => {
   test('Edit Data Range re-plots the chart from the block picked on the sheet', async ({ page }) => {
     await goTo(page, 'A1:C3');
     await runCommand(page, 'Chart Sheet');
-    await expect(page.locator('.cs-chart-series')).toHaveCount(2);
+    await expect(
+      page.getByRole('complementary', { name: 'Chart data' }).getByRole('button', { name: /^Remove / }),
+    ).toHaveCount(2);
     await page.getByRole('button', { name: 'Edit Data Range…' }).click();
     await expect(page.getByText(/^Select the data for the chart/)).toBeVisible();
     await goTo(page, 'A1:B3');
     await page.getByRole('button', { name: 'Use selection' }).click();
-    await expect(page.locator('.cs-chart-series')).toHaveCount(1);
+    await expect(
+      page.getByRole('complementary', { name: 'Chart data' }).getByRole('button', { name: /^Remove / }),
+    ).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Remove Rent' })).toBeVisible();
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
-    await expect(page.locator('.cs-chart-series')).toHaveCount(2);
+    await expect(
+      page.getByRole('complementary', { name: 'Chart data' }).getByRole('button', { name: /^Remove / }),
+    ).toHaveCount(2);
   });
 
   test('a series opened by a problem stays open while you fix it', async ({ page }) => {

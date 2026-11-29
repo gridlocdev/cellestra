@@ -53,7 +53,7 @@ test.describe('Files', () => {
     await expect(first).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(dialog.getByRole('option').nth(1)).toBeFocused();
-    const times = await dialog.locator('.cs-meta').allTextContents();
+    const times = await dialog.getByRole('option').allTextContents();
     expect(times.length).toBeGreaterThan(0);
     for (const t of times) expect(t).not.toMatch(/\d:\d\d:\d\d/);
   });

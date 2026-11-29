@@ -202,7 +202,7 @@ test.describe('The keyboard', () => {
     await page.keyboard.press('ControlOrMeta+Enter');
     await expect(confirm).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.locator('.cs-tabs').getByRole('tab')).toHaveCount(2);
+    await expect(page.getByRole('tablist', { name: 'Sheets' }).getByRole('tab')).toHaveCount(2);
   });
 });
 
@@ -278,7 +278,7 @@ test.describe('Accessibility', () => {
   test('arrow keys move the ribbon tab and the focus together, and focus comes back after a dialog', async ({
     page,
   }) => {
-    const tabs = page.locator('.rb-tabs [role="tab"]');
+    const tabs = page.getByRole('tablist', { name: 'Ribbon' }).getByRole('tab');
     const start = await tabs.evaluateAll((all) =>
       all.findIndex((t) => t.getAttribute('aria-selected') === 'true'),
     );
@@ -303,7 +303,7 @@ test.describe('Accessibility', () => {
   }) => {
     await runCommand(page, 'Insert Sheet');
     const grid = page.getByRole('grid', { name: 'Spreadsheet' });
-    const ribbonTab = page.locator('.rb-tabs [aria-selected="true"]');
+    const ribbonTab = page.getByRole('tablist', { name: 'Ribbon' }).getByRole('tab', { selected: true });
     const sheetTab = page.getByRole('tab', { name: 'Sheet2' });
     await grid.click();
     await expect(grid).toBeFocused();
@@ -314,7 +314,7 @@ test.describe('Accessibility', () => {
     await expect(ribbonTab).toBeFocused();
     // An arrow moves the ribbon's current tab, and the next visit lands on it.
     await page.keyboard.press('ArrowRight');
-    const moved = page.locator('.rb-tabs [aria-selected="true"]');
+    const moved = page.getByRole('tablist', { name: 'Ribbon' }).getByRole('tab', { selected: true });
     const name = await moved.textContent();
     await page.keyboard.press('F6');
     await expect(grid).toBeFocused();
