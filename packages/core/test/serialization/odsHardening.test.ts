@@ -19,6 +19,7 @@ import { CellStyles, NumberFormats } from '../../src/styling/cellStyle.ts';
 import { CellValue } from '../../src/values/cellValue.ts';
 import { OdsContentTooLargeError } from '../../src/serialization/ods/odsReadLimits.ts';
 import { entryNames, readEntry, roundTrip } from './helpers.ts';
+import { cpuMs } from '../cpuTime.ts';
 
 const NS = [
   'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"',
@@ -323,9 +324,8 @@ describe('ODS grid structure', () => {
         `<table:table table:name="Sheet1"><table:table-row><table:table-cell office:value-type="string"><text:p>${'<text:span>'.repeat(depth)}deep${'</text:span>'.repeat(depth)}</text:p></table:table-cell></table:table-row></table:table>`,
       );
     expect(readOds(cellWith(9_000)).activeSheet.getValue(0, 0)).toEqual(CellValue.text('deep'));
-    const started = performance.now();
-    expect(() => readOds(cellWith(200_000))).toThrow(/nested more than/);
-    expect(performance.now() - started).toBeLessThan(3_000);
+    const markup = cellWith(200_000);
+    expect(cpuMs(() => expect(() => readOds(markup)).toThrow(/nested more than/))).toBeLessThan(3_000);
   });
 
   it('refuses a package whose declared uncompressed size is over the cap', () => {
@@ -705,9 +705,8 @@ describe('CSV', () => {
     const sheet = workbook.activeSheet;
     sheet.setValue(0, 0, CellValue.text('a'));
     sheet.setValue(2, 16383, CellValue.text('z'));
-    const started = performance.now();
-    const csv = writeCsv(workbook, sheet, invariant);
-    expect(performance.now() - started).toBeLessThan(2_000);
+    let csv = '';
+    expect(cpuMs(() => (csv = writeCsv(workbook, sheet, invariant)))).toBeLessThan(2_000);
     const lines = csv.split('\n');
     expect(lines).toHaveLength(4);
     expect(lines[0]).toBe('a' + ','.repeat(16383));

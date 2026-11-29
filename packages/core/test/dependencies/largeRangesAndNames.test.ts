@@ -4,6 +4,7 @@ import { RecalculationEngine } from '../../src/dependencies/recalculationEngine.
 import { CellRange } from '../../src/model/cellRange.ts';
 import { Workbook } from '../../src/model/workbook.ts';
 import { CellValue } from '../../src/values/cellValue.ts';
+import { cpuMs } from '../cpuTime.ts';
 
 describe('large ranges', () => {
   it('running totals stay linear in graph size and correct', () => {
@@ -72,13 +73,14 @@ describe('large ranges over formulas', () => {
     for (let r = 1; r < rows; r++) sheet.setFormula(r, 0, `A${r}+1`);
     // IFERROR never reads its fallback, so this times the dependency tracking, not 32M cell reads.
     for (let r = 0; r < rows; r++) sheet.setFormula(r, 1, `IFERROR(A${r + 1},SUM($A$1:A${r + 1}))`);
-    const started = performance.now();
     const engine = new RecalculationEngine(workbook);
-    engine.rebuildGraph();
-    engine.recalculateAll();
-    sheet.setValue(0, 0, CellValue.number(2));
-    const edit = engine.recordEdits([CellRef.of(sheet.name, 0, 0)]);
-    const elapsed = performance.now() - started;
+    let edit!: ReturnType<typeof engine.recordEdits>;
+    const elapsed = cpuMs(() => {
+      engine.rebuildGraph();
+      engine.recalculateAll();
+      sheet.setValue(0, 0, CellValue.number(2));
+      edit = engine.recordEdits([CellRef.of(sheet.name, 0, 0)]);
+    });
     expect(edit.evaluated).toBe(2 * rows - 1);
     expect(CellValue.asNumber(sheet.getValue(rows - 1, 1))).toBe(rows + 1);
     expect(elapsed).toBeLessThan(3000); // ~0.3s here; it was several seconds

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CellValue, OdsReader, OdsWriter, Workbook } from '../../src/index.ts';
+import { cpuMs } from '../cpuTime.ts';
 
 describe('ODS writer on sparse extremes', () => {
   it('writes a sheet whose only far cell is XFD1048576 quickly and reads it back', () => {
@@ -8,9 +9,8 @@ describe('ODS writer on sparse extremes', () => {
     ws.setValue(0, 0, CellValue.text('a'));
     ws.setValue(1_048_575, 16_383, CellValue.text('z'));
     for (let r = 1; r < 20_000; r++) ws.getOrCreateRow(r).manuallyHidden = true;
-    const t = performance.now();
-    const bytes = OdsWriter.write(wb);
-    expect(performance.now() - t).toBeLessThan(3000);
+    let bytes!: Uint8Array;
+    expect(cpuMs(() => (bytes = OdsWriter.write(wb)))).toBeLessThan(3000);
     const back = OdsReader.read(bytes).worksheets[0]!;
     expect(back.getValue(1_048_575, 16_383)).toEqual(CellValue.text('z'));
     expect(back.getValue(0, 0)).toEqual(CellValue.text('a'));
@@ -24,9 +24,8 @@ describe('ODS writer on sparse extremes', () => {
     for (let r = 1; r <= 200_000; r++) ws.getOrCreateRow(r).manuallyHidden = true;
     ws.setValue(100_000, 0, CellValue.number(1)); // breaks the run in two
     ws.getOrCreateRow(150_000).height = 40; // and a different layout breaks it again
-    const t = performance.now();
-    const bytes = OdsWriter.write(wb);
-    expect(performance.now() - t).toBeLessThan(300);
+    let bytes!: Uint8Array;
+    expect(cpuMs(() => (bytes = OdsWriter.write(wb)))).toBeLessThan(300);
     const back = OdsReader.read(bytes).worksheets[0]!;
     expect(back.findRow(1)?.hidden).toBe(true);
     expect(back.findRow(99_999)?.hidden).toBe(true);
