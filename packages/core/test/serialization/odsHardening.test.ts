@@ -325,7 +325,7 @@ describe('ODS grid structure', () => {
       );
     expect(readOds(cellWith(9_000)).activeSheet.getValue(0, 0)).toEqual(CellValue.text('deep'));
     const markup = cellWith(200_000);
-    expect(cpuMs(() => expect(() => readOds(markup)).toThrow(/nested more than/), 3)).toBeLessThan(3_000);
+    expect(cpuMs(() => expect(() => readOds(markup)).toThrow(/nested more than/))).toBeLessThan(3_000);
   });
 
   it('refuses a package whose declared uncompressed size is over the cap', () => {
