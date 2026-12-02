@@ -19,8 +19,10 @@
 - **Clearer chart messages.** When a chart can't switch to Table mode, the message names the range or series at fault. **Make a Table…** lists the column names the table will get.
 - **Whole columns in charts.** A chart range can be a whole column or row, such as `Data.A:A`; it is saved as cells so other apps read it, and the chart stops at the last used row. The CLI's chart options take them too.
 - Removing a series no longer opens or folds the series after it.
-- Enter after **Shift+Tab** goes straight down instead of back to the column you started in, when that column is to the right.
-- **↓** while typing in a cell goes straight down, even after **Tab**; only **Enter** goes back to where the **Tab**s started. Clicking or jumping to another cell forgets the **Tab**s.
+- **Enter always goes straight down**, even after **Tab**, instead of back to the column where the **Tab**s started.
+- **`⌘A` (`Ctrl+A`) selects the cells with data first.** The first press selects the box from the first to the last cell that holds something; pressing it again selects the whole sheet. Inside a table, the table still comes first.
+- **Freeze First Column** keeps column A in view, whether or not the top row is frozen. It's on the **View** tab and in the command menu.
+- **Checkbox** on whole rows or columns puts boxes only where the sheet has data, instead of across every column after a whole row was formatted.
 - The axis titles and **Show legend** are together in a folded **Labels** group.
 - The **Aggregate** list is now **Combine rows with the same label**, and the name cell field is **Take name from cell**.
 - **Names for values.** A name can hold a value or a formula, not only a range: type `0.2` or `=B1*2` in **Named Ranges…** and `=A1*TaxRate` works. Such names from LibreOffice and Excel files now calculate instead of showing `#NAME?`, and they are saved as named expressions. Their references follow inserted rows and renamed sheets. The CLI's `name add` and the `name` apply op take `=0.2` too.

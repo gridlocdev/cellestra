@@ -61,6 +61,7 @@ import {
   type PageSetup,
   CsvOptions,
   ImportCsvCommand,
+  clampToContent,
 } from '@cellestra/core';
 import type { ConflictError } from '@cellestra/ui';
 import {
@@ -1665,23 +1666,30 @@ export class AppController {
     this.selection.select(plan.table.range.top, plan.table.range.left);
   }
 
-  /** ⌘A: inside a table, the table first; pressed again (or outside one), the whole sheet. */
   /** Go To: the Name Box takes a cell, a range, `Sheet!A1` or a name (Enter goes, Esc returns). */
   focusNameBox(): void {
     this.nameBox.current?.focus();
   }
 
+  /**
+   * ⌘A widens in steps: the table you are in, then the box around every cell that holds something,
+   * then the whole sheet. A step that would select what is already selected is skipped.
+   */
   selectAll(): void {
     const active = this.selection.active.peek();
-    const t = this.activeTable;
     const s = this.selection.state.peek();
     const r = s.ranges.length === 1 ? s.ranges[0]! : null;
-    const tr = t?.range;
-    const onTable =
-      !!tr && !!r && r.top === tr.top && r.left === tr.left && r.bottom === tr.bottom && r.right === tr.right;
-    if (tr && !onTable)
-      this.selection.selectRange({ top: tr.top, left: tr.left, bottom: tr.bottom, right: tr.right }, active);
-    else this.selection.selectRange({ top: 0, left: 0, bottom: MAX_ROW, right: MAX_COLUMN }, active);
+    const same = (a: GridRange) =>
+      !!r && r.top === a.top && r.left === a.left && r.bottom === a.bottom && r.right === a.right;
+    const whole = { top: 0, left: 0, bottom: MAX_ROW, right: MAX_COLUMN };
+    const data = clampToContent(this.sheet, CellRange.fromBounds(0, 0, MAX_ROW, MAX_COLUMN));
+    const steps = [this.activeTable?.range, data, whole].filter((x): x is GridRange => !!x);
+    const at = steps.findIndex(same);
+    const next = steps.slice(at + 1).find((x) => !same(x)) ?? whole;
+    this.selection.selectRange(
+      { top: next.top, left: next.left, bottom: next.bottom, right: next.right },
+      active,
+    );
   }
 
   get activeTable(): Table | null {

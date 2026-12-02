@@ -302,7 +302,7 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
     {
       id: 'edit.selectAll',
       title: 'Select All',
-      description: 'Select the table you are in, then the whole sheet',
+      description: 'Select the table you are in, then the cells with data, then the whole sheet',
       group: 'Edit',
       shortcut: 'mod+a',
       run: () => app.selectAll(),

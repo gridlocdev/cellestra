@@ -950,6 +950,31 @@ describe('zoom', () => {
   });
 });
 
+describe('select all', () => {
+  it('selects the box around the cells with data, then the whole sheet', async () => {
+    const app = await makeApp();
+    const sheet = app.session.activeSheet.peek();
+    sheet.setValue(1, 1, CellValue.text('a'));
+    sheet.setValue(4, 3, CellValue.number(1));
+    sheet.setValue(2, 6, CellValue.number(2));
+    app.run(EditCommands.setColumnWidth(sheet.name, 20, 200)); // layout alone doesn't count
+    app.selection.select(0, 0);
+    const selected = () => app.selection.state.peek().ranges.map((r) => [r.top, r.left, r.bottom, r.right]);
+    app.selectAll();
+    expect(selected()).toEqual([[1, 1, 4, 6]]);
+    app.selectAll();
+    expect(selected()).toEqual([[0, 0, MAX_ROW, SheetDimensions.maxColumns - 1]]);
+    app.selectAll();
+    expect(selected()).toEqual([[0, 0, MAX_ROW, SheetDimensions.maxColumns - 1]]);
+  });
+
+  it('selects the whole sheet at once when it is empty', async () => {
+    const app = await makeApp();
+    app.selectAll();
+    expect(app.selection.state.peek().ranges[0]!.bottom).toBe(MAX_ROW);
+  });
+});
+
 describe('freeze first column', () => {
   it('freezes column A on its own, or next to a frozen top row, and unfreezes only the column', async () => {
     const app = await makeApp();

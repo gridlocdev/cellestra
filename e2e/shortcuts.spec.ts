@@ -61,9 +61,13 @@ test.describe('The keyboard', () => {
     await holds(page, 'H20', 'typed');
   });
 
-  test('Select all, then Esc shrinks the selection to a cell', async ({ page }) => {
+  test('Select all takes the cells with data, then the whole sheet, and Esc shrinks it to a cell', async ({
+    page,
+  }) => {
     await pressOn(page, 'B2', 'ControlOrMeta+KeyA');
-    await expect(nameBox(page)).toHaveValue(/^A1:/);
+    await expect(nameBox(page)).toHaveValue(/^A1:[A-Z]\d+$/);
+    await page.keyboard.press('ControlOrMeta+KeyA');
+    await expect(nameBox(page)).toHaveValue(/^A1:XFD1048576$|^1:1048576$|^A:XFD$/);
     await page.keyboard.press('Escape');
     await expect(nameBox(page)).not.toHaveValue(/:/);
   });

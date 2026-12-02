@@ -26,6 +26,7 @@ export {
   requireSheet,
 } from './editCommand.ts';
 export {
+  clampToContent,
   clampToUsed,
   coversWholeColumns,
   coversWholeRows,

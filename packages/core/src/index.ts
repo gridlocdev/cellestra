@@ -339,6 +339,7 @@ export {
   ChartEditCommands,
   type ChartTablePlan,
   seedChartFromRange,
+  clampToContent,
   clampToUsed,
   ClipboardBlock,
   type ClipboardCell,
