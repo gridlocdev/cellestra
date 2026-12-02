@@ -508,6 +508,16 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       active: () => (s.version.value, app.sheet.frozenRows > 0 || app.sheet.frozenColumns > 0),
     },
     {
+      id: 'view.freezeFirstColumn',
+      title: 'Freeze First Column',
+      description: 'Keep column A in view while scrolling right; frozen rows stay frozen',
+      group: 'View',
+      icon: 'panel-left',
+      keywords: 'freeze lock pin column first',
+      run: () => app.toggleFreezeFirstColumn(),
+      active: () => (s.version.value, app.sheet.frozenColumns === 1),
+    },
+    {
       id: 'view.zoomIn',
       title: 'Zoom In',
       description: 'Make the grid bigger',

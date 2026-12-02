@@ -1489,6 +1489,13 @@ export class AppController {
     this.run(EditCommands.setFrozenPanes(this.sheetName, row, column));
   }
 
+  /** Freezes column A, or unfreezes it when it is the frozen column. Frozen rows stay as they are either way. */
+  toggleFreezeFirstColumn(): void {
+    const sheet = this.sheet;
+    const columns = sheet.frozenColumns === 1 ? 0 : 1;
+    this.run(EditCommands.setFrozenPanes(this.sheetName, sheet.frozenRows, columns));
+  }
+
   merge(): void {
     const { row, column } = this.selection.active.peek();
     if (this.sheet.findMerge(row, column))

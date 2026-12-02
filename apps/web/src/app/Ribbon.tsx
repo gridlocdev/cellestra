@@ -547,6 +547,7 @@ function ViewTab(ctx: Ctx) {
         <div class="rb-row">
           <Big {...ctx} id="view.freezePanes" label="Freeze panes" />
           <Col>
+            <Small {...ctx} id="view.freezeFirstColumn" label="Freeze first column" />
             <Small {...ctx} id="view.showFormulas" label="Formulas" />
             <Small {...ctx} id="view.goToSheet" label="Go to sheet…" />
           </Col>

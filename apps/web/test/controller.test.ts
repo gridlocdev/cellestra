@@ -950,6 +950,29 @@ describe('zoom', () => {
   });
 });
 
+describe('freeze first column', () => {
+  it('freezes column A on its own, or next to a frozen top row, and unfreezes only the column', async () => {
+    const app = await makeApp();
+    const sheet = app.session.activeSheet.peek();
+    const frozen = () => [sheet.frozenRows, sheet.frozenColumns];
+    app.selection.select(5, 4); // the cursor doesn't matter
+    app.toggleFreezeFirstColumn();
+    expect(frozen()).toEqual([0, 1]);
+    app.toggleFreezeFirstColumn();
+    expect(frozen()).toEqual([0, 0]);
+
+    app.run(EditCommands.setFrozenPanes(sheet.name, 1, 0)); // the top row
+    app.toggleFreezeFirstColumn();
+    expect(frozen()).toEqual([1, 1]);
+    app.toggleFreezeFirstColumn();
+    expect(frozen()).toEqual([1, 0]);
+
+    app.run(EditCommands.setFrozenPanes(sheet.name, 2, 3)); // other columns frozen: just column A
+    app.toggleFreezeFirstColumn();
+    expect(frozen()).toEqual([2, 1]);
+  });
+});
+
 describe('autofit columns', () => {
   it('fits rotated text by its turned box, even when it wraps', async () => {
     // A fake canvas: every character is 10px wide.
