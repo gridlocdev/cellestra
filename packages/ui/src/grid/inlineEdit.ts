@@ -97,7 +97,7 @@ export type EditorKeyResult =
       readonly kind: 'end';
       readonly commit: boolean;
       readonly move: readonly [number, number];
-      /** Enter and Tab: the step cycles in a selected range and follows a Tab run; arrows just step. */
+      /** Enter and Tab: the step cycles in a selected range; arrows just step. */
       readonly cycle: boolean;
     }
   | { readonly kind: 'newline' }

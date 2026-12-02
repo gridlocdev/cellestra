@@ -59,7 +59,6 @@ In a browser tab, `⌘W` (`Ctrl+W`) belongs to the browser and closes the tab, s
 | Extend the selection           | `Shift` + arrow                               |
 | Move down / up after a cell    | `Enter` / `Shift+Enter`                       |
 | Move right / left after a cell | `Tab` / `Shift+Tab`                           |
-| Next row, back where Tab began | `Enter` after one or more `Tab`               |
 | Select the whole row / column  | `Shift+Space` / `⌃Space` or `Ctrl+Space`      |
 | Shrink the selection to a cell | `Esc` (the first press clears a copy outline) |
 | Page down / up                 | `Page Down` / `Page Up`                       |

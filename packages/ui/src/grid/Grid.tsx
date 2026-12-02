@@ -14,7 +14,7 @@ import {
 } from './render.ts';
 import { CELL_PAD_X, CELL_PAD_Y } from './cellText.ts';
 import { canvasRowMeasure, ContentHeights } from './rowHeights.ts';
-import { afterTab, enterOrigin, startsComposition, type TabRun } from './keys.ts';
+import { startsComposition } from './keys.ts';
 import { contentEnd, sheetLayout, type SheetLayout } from './sheetLayout.ts';
 import { firstVisible, gridKeyAction, growOverMerges, stepFrom } from './navigation.ts';
 import { insertLineBreak } from '../components/lineBreak.ts';
@@ -169,10 +169,6 @@ export function Grid({ host, selection, zoom, palette, showFormulas, controller 
     /** Cancels the hover tip waiting to show. */
     cancelTip: null as (() => void) | null,
     tipCell: null as { row: number; column: number } | null,
-    /** The Tab presses along the current row, so Enter can go back to where they started. */
-    tabRun: null as TabRun | null,
-    /** The selection the last Tab left; any other move since (a click, the Name Box) ends the run. */
-    tabRunAt: null as unknown,
     /** The last Page Down / Page Up: its size, and the selection and scroll it left, so the next one can reuse it. */
     lastPage: null as { size: number; at: unknown; scrollY: number } | null,
   });
@@ -522,8 +518,6 @@ export function Grid({ host, selection, zoom, palette, showFormulas, controller 
       const m = host.sheet.value.findMerge(row, column);
       return !!m && (m.range.top !== row || m.range.left !== column);
     };
-    const run = state.current.tabRunAt === selection.state.value ? state.current.tabRun : null;
-    state.current.tabRun = null;
     if (cycleInRange && !extend && selection.cycle(dr, dc, skipCell)) {
       const a = selection.active.value;
       reveal(a.row, a.column);
@@ -532,19 +526,11 @@ export function Grid({ host, selection, zoom, palette, showFormulas, controller 
     const v = state.current.viewport ?? viewport();
     const sheet = host.sheet.value;
     const active = selection.active.value;
-    // Enter after a run of Tabs goes down from the column the run started in.
-    const from = extend
-      ? selection.extentCorner
-      : cycleInRange && dr === 1 && dc === 0
-        ? enterOrigin(run, active)
-        : active;
+    const from = extend ? selection.extentCorner : active;
     const { row, column } = jump
       ? host.edge(from.row, from.column, dr, dc)
       : stepFrom(from, dr, dc, extend ? 'extend' : Math.abs(dr) > 1 ? 'page' : 'cell', v, sheet);
     selection.select(row, column, { extend, grow: growOverSheetMerges });
-    if (cycleInRange && !extend && dr === 0 && dc !== 0)
-      state.current.tabRun = afterTab(run, active, selection.active.value);
-    state.current.tabRunAt = selection.state.value;
     // Extending a whole-row (or whole-column) selection must not scroll to its far end.
     reveal(row, column, extend ? { x: dc !== 0, y: dr !== 0 } : undefined);
   };
