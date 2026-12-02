@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useSignal } from '@preact/signals';
 import { Argb, type ArgbColor, type CellStyle } from '@cellestra/core';
 import {
@@ -805,7 +805,8 @@ function Popover(props: {
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const { open, onClose } = props;
-  useEffect(() => {
+  // Before paint, not after: the menu takes focus as it shows, and an Escape pressed at once must close it.
+  useLayoutEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node)) onClose();

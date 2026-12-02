@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Icon, ROVING_GROUP, rovingItem, rovingStep, takeFocus, type CommandCatalog } from '@cellestra/ui';
 import type { AppController } from './controller.ts';
 
@@ -86,7 +86,8 @@ export function GridContextMenu({
     app.grid.current?.focus();
   };
 
-  useEffect(() => {
+  // Before paint, not after: a key pressed as soon as the menu shows must reach it.
+  useLayoutEffect(() => {
     setCurrent(null);
     if (!menu) return;
     const away = (e: PointerEvent) => {
