@@ -153,5 +153,20 @@ describe('clear commands', () => {
       expect(sheet.cellCount).toBe(1);
       expect(sheet.getValue(1, 1)).toEqual(CellValue.number(5));
     });
+
+    it('fills a whole-sheet selection only where cells hold something, not across a styled row', () => {
+      const { workbook, history, sheet } = setup();
+      sheet.setValue(0, 0, CellValue.text('Item'));
+      sheet.setValue(3, 2, CellValue.number(5));
+      const wholeRow = CellRange.fromBounds(1, 0, 1, SheetDimensions.maxColumns - 1);
+      history.execute(
+        EditCommands.applyStyle(workbook, sheet.name, wholeRow, (s) => ({ ...s, bold: true }), 'Bold'),
+      );
+      const all = CellRange.fromBounds(0, 0, SheetDimensions.maxRows - 1, SheetDimensions.maxColumns - 1);
+      history.execute(EditCommands.insertCheckboxes(workbook, sheet.name, all));
+      expect(sheet.getValue(2, 1)).toEqual(CellValue.boolean(false));
+      expect(sheet.getValue(1, 3)).toEqual(CellValue.empty);
+      expect(sheet.getValue(1, SheetDimensions.maxColumns - 1)).toEqual(CellValue.empty);
+    });
   });
 });

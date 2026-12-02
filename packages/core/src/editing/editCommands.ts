@@ -37,6 +37,24 @@ export function clampToUsed(sheet: Worksheet, range: CellRange): CellRange | nul
   return CellRange.fromBounds(top, left, bottom, right);
 }
 
+/**
+ * `range` cut down to the cells in it that hold a value or a formula, or null when none do. Unlike
+ * `clampToUsed`, a cell that only carries a style doesn't count: styling a whole row leaves a styled
+ * cell in every column.
+ */
+export function clampToContent(sheet: Worksheet, range: CellRange): CellRange | null {
+  let [top, left, bottom, right] = [Infinity, Infinity, -1, -1];
+  for (const [row, column, cell] of sheet.enumerateCells()) {
+    if (cell.formula === null && cell.value.kind === 'empty') continue;
+    if (!range.contains(row, column)) continue;
+    top = Math.min(top, row);
+    bottom = Math.max(bottom, row);
+    left = Math.min(left, column);
+    right = Math.max(right, column);
+  }
+  return bottom < 0 ? null : CellRange.fromBounds(top, left, bottom, right);
+}
+
 /** The range to style: verbatim when modest, else clamped to the used range, else its top-left cell. */
 function styleRange(sheet: Worksheet, range: CellRange): CellRange {
   if (range.rowCount * range.columnCount < OVERSIZED_CELL_CAP) return range;
@@ -178,12 +196,13 @@ export const EditCommands = {
   /**
    * Turn a range into checkboxes: the checkbox style on every cell, and FALSE in the empty ones so
    * each shows an unticked box (as in Google Sheets). Other values keep their value and show as
-   * usual. A whole-column or whole-row range fills only up to the sheet's used area.
+   * usual. A whole-column or whole-row range fills only the area of the cells that hold something, so
+   * styled empty cells (a whole row once made bold, say) don't spread FALSE across every column.
    */
   insertCheckboxes(workbook: Workbook, sheet: string, range: CellRange): EditCommand {
     const fillRange = (ws: Worksheet): CellRange | null =>
       coversWholeColumns(range) || coversWholeRows(range) || range.cellCount > OVERSIZED_CELL_CAP
-        ? clampToUsed(ws, range)
+        ? clampToContent(ws, range)
         : range;
     const style = EditCommands.applyStyle(
       workbook,
