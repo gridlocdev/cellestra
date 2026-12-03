@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Better on a touch screen.** On a phone or an iPad, every field uses text big enough that the iPhone doesn't zoom in when you tap it, a cell being typed into included. Keyboard shortcut hints are left out of the menus and the command menu. The app keeps clear of the notch and the home indicator, a scroll at the end of the grid no longer bounces the page, and while the on-screen keyboard is up the app fits in the space above it, with the sheet tabs out of the way.
 - **Sheet groups on a phone and an iPad.** Hold a finger on a sheet tab, a group tab or a sheet in a group's list to open its menu, as a right-click does. Tabs, list rows and menu items are big enough for a finger. On a phone, the group list and these menus open as sheets along the bottom of the screen, dialogs sit at the bottom by your thumb and don't raise the keyboard unless typing is the point, and the status items at the foot of the window step aside so the sheet tabs get the room.
 - **Insert Sheet is now New Sheet**, and the **+** button, the Insert tab's button and the group list's last row say **New Sheet** and **New Sheet in Group** to match. Big ribbon buttons with a two-line label keep their icon level with the others. Searching the command menu for "insert sheet" still finds it.
 - **Name a sheet as you add it.** Turn on **Ask for a name for each new sheet** in **Settings…**, and **New Sheet** (the **+** button, `⇧F11`) and **New Sheet in Group** ask for the new sheet's name first instead of calling it `Sheet5`. It's off by default.

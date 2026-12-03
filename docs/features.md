@@ -77,6 +77,10 @@ The status bar under the grid narrates the last edit ("Pasted A1:C4", "Inserted 
 
 A **sheet group** gathers neighbouring sheets under one name and colour; the tab strip shows each group as one group tab that opens a list of its sheets upwards. **Group Sheets…** (on a tab's right-click menu, the Home tab's **Format** menu and the command menu) makes one, and **Edit Group…**, **Ungroup** and **Remove Sheet from Group** change it; the list's **New Sheet in Group** row, or **New Sheet in Group…** in the command menu (which asks which group), adds a new sheet at the end, and a row's right-click menu moves its sheet up or down within the group. Dragging works too: drag a group tab to move the whole group, drop a tab on a group tab to add it, drag a row within the list to reorder it, or out onto the strip to take it out of the group. A green marker shows where it will land, only between groups, never inside one. **Go to Sheet…** shows each sheet's group and finds sheets by it. On a phone or iPad, hold a finger on a tab, a group tab or a sheet in the list for the same menu as a right-click; on a phone the list, the menus and dialogs open as sheets from the bottom of the screen. The command line's `group` and `ungroup` do the same in files.
 
+## Phones and iPads
+
+Cellestra works with a finger on a phone or an iPad. On a touch screen, buttons and menu rows are big enough for a finger, fields don't make the iPhone zoom in, and keyboard shortcut hints are left out. While the on-screen keyboard is up, the app fits in the space above it and the sheet tabs step aside.
+
 ## Appearance
 
 The app and the cell grid each have their own theme in **Settings…** (`⌘,`): **App appearance** for the window around the sheet, row and column headers included, and **Cell grid** for the cells themselves. Keep the window dark and the cells light, as in Excel, or let the grid match the app, which it does by default.

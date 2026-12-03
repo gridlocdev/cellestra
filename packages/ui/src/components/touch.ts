@@ -1,5 +1,5 @@
 /**
- * Touch screens (PRD §8.20, "Phone and iPad"): the phone-width and finger signals, and a long press that
+ * Touch screens (PRD §6.9): the phone-width, finger and keyboard signals, and a long press that
  * opens the same menu as a right-click. A mouse or pen never starts a long press; it keeps right-click.
  */
 import { signal, type ReadonlySignal } from '@preact/signals';
@@ -23,6 +23,68 @@ function watch(query: string): ReadonlySignal<boolean> {
 
 /** True while the window is phone width. */
 export const phone = watch(PHONE_QUERY);
+
+/** A pointer as broad as a finger: touch sizes and no shortcut hints, at any width (an iPad too). */
+export const COARSE_QUERY = '(pointer: coarse)';
+/** True while the main pointer is a finger. */
+export const coarse = watch(COARSE_QUERY);
+
+/** A visual viewport this much shorter than the window means the on-screen keyboard is up, not a browser bar. */
+export const KEYBOARD_MIN_PX = 100;
+
+/** The part of the page the app fills: what the on-screen keyboard leaves showing. */
+export interface Frame {
+  /** Its height, in px. */
+  readonly height: number;
+  /** How far down the page it starts, in px. */
+  readonly top: number;
+  /** Whether the keyboard is up. */
+  readonly keyboard: boolean;
+}
+
+/** The frame, from the window's height and the visual viewport (null where there is none). */
+export function frameOf(
+  windowHeight: number,
+  viewport: { readonly height: number; readonly pageTop: number } | null,
+): Frame {
+  if (!viewport) return { height: windowHeight, top: 0, keyboard: false };
+  return {
+    height: viewport.height,
+    top: viewport.pageTop,
+    keyboard: windowHeight - viewport.height >= KEYBOARD_MIN_PX,
+  };
+}
+
+const up = signal(false);
+/** True while the on-screen keyboard is up. */
+export const keyboardUp: ReadonlySignal<boolean> = up;
+
+/**
+ * Keeps `--cs-frame-height` and `--cs-frame-top` on the root element in step with the visual viewport (PRD
+ * §6.9): a phone's keyboard covers the page without resizing it, so the app sizes itself to what still shows.
+ * Returns a function that stops.
+ */
+export function followKeyboard(): () => void {
+  const viewport = typeof visualViewport === 'object' ? visualViewport : null;
+  if (!viewport) return () => undefined;
+  const root = document.documentElement;
+  const update = () => {
+    const frame = frameOf(innerHeight, viewport);
+    root.style.setProperty('--cs-frame-height', `${frame.height}px`);
+    root.style.setProperty('--cs-frame-top', `${frame.top}px`);
+    up.value = frame.keyboard;
+  };
+  update();
+  viewport.addEventListener('resize', update);
+  viewport.addEventListener('scroll', update);
+  return () => {
+    viewport.removeEventListener('resize', update);
+    viewport.removeEventListener('scroll', update);
+    root.style.removeProperty('--cs-frame-height');
+    root.style.removeProperty('--cs-frame-top');
+    up.value = false;
+  };
+}
 
 /** Whether a finger that started at (x0, y0) and is now at (x, y) has moved too far to be held still. */
 export const movedTooFar = (x0: number, y0: number, x: number, y: number): boolean =>

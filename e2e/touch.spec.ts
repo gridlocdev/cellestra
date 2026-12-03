@@ -1,6 +1,6 @@
-// Sheet groups on a phone and an iPad (PRD §8.20, "Phone and iPad"): a finger's long press opens the
-// menus a right-click does, targets are 44 pt, and on a phone the menus, the group list and dialogs
-// open as bottom sheets.
+// Phones and iPads (PRD §6.9), and sheet groups on them (§8.20): a finger's long press opens the menus a
+// right-click does, targets are 44 pt, fields are 16 px, and on a phone the menus, the group list and
+// dialogs open as bottom sheets.
 import type { Locator, Page } from '@playwright/test';
 import { expect, hold, openApp, openFile, runCommand, test } from './fixtures.ts';
 
@@ -113,5 +113,63 @@ test.describe('Sheet groups', () => {
     expect(menu.width).toBeLessThan(IPAD_MINI.width / 2);
     // Above the finger, which held the middle of the tab.
     expect(menu.y + menu.height).toBeLessThanOrEqual(tab.y + tab.height / 2);
+  });
+});
+
+/** Stand in for the on-screen keyboard, which Chromium lacks: shrink the visual viewport as a phone does. */
+async function fakeKeyboard(page: Page): Promise<(px: number) => Promise<void>> {
+  await page.evaluate(() => {
+    const viewport = window.visualViewport!;
+    let covered = 0;
+    Object.defineProperty(viewport, 'height', { get: () => innerHeight - covered });
+    Object.defineProperty(viewport, 'pageTop', { get: () => 0 });
+    Object.assign(window, {
+      keyboard: (px: number) => {
+        covered = px;
+        viewport.dispatchEvent(new Event('resize'));
+      },
+    });
+  });
+  return (px) => page.evaluate((h) => (window as unknown as { keyboard(px: number): void }).keyboard(h), px);
+}
+
+test.describe('Phones and iPads', () => {
+  test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
+  test.beforeEach(async ({ seed, page }) => {
+    seed('basic');
+    await openApp(page);
+    await openFile(page, 'budget.ods');
+  });
+
+  test('on a touch screen fields are 16 px, and no shortcut hints show', async ({ page }) => {
+    const fontSize = (target: Locator) => target.evaluate((el) => getComputedStyle(el).fontSize);
+    expect(await fontSize(page.getByRole('textbox', { name: 'Cell reference' }))).toBe('16px');
+    await runCommand(page, 'Find…');
+    const field = page.getByRole('dialog').getByRole('textbox').first();
+    expect(await fontSize(field)).toBe('16px');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('ControlOrMeta+KeyK');
+    const palette = page.locator('.cs-palette');
+    await palette.getByRole('combobox').fill('Bold');
+    await expect(palette.getByRole('option', { name: /Bold/ }).first()).toBeVisible();
+    await expect(palette.locator('.cs-kbd').first()).toBeHidden();
+  });
+
+  test('while the on-screen keyboard is up, the app fits above it and the sheet tabs step aside', async ({
+    page,
+  }) => {
+    const keyboard = await fakeKeyboard(page);
+    const tabs = page.getByRole('tab', { name: 'Sheet1' });
+    await expect(tabs).toBeVisible();
+    await keyboard(300);
+    await expect(tabs).toBeHidden();
+    await expect
+      .poll(async () => {
+        const b = await box(page.locator('.cs-app'));
+        return b.y + b.height;
+      })
+      .toBe(PHONE.height - 300);
+    await keyboard(0);
+    await expect(tabs).toBeVisible();
   });
 });

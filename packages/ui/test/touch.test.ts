@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LONG_PRESS_MS, LongPress, movedTooFar } from '../src/components/touch.ts';
+import { frameOf, LONG_PRESS_MS, LongPress, movedTooFar } from '../src/components/touch.ts';
 
 /** A pointer event as the handlers read it. */
 const pointer = (pointerType: string, x = 10, y = 10, pointerId = 1) =>
@@ -57,5 +57,16 @@ describe('movedTooFar', () => {
   it('lets a finger wobble a little before it counts as moving', () => {
     expect(movedTooFar(0, 0, 3, 4)).toBe(false);
     expect(movedTooFar(0, 0, 6, 8)).toBe(true);
+  });
+});
+
+describe('frameOf', () => {
+  it('fills the window when there is no visual viewport', () => {
+    expect(frameOf(844, null)).toEqual({ height: 844, top: 0, keyboard: false });
+  });
+
+  it('fills what the keyboard leaves, and tells a keyboard from a browser bar', () => {
+    expect(frameOf(844, { height: 500, pageTop: 20 })).toEqual({ height: 500, top: 20, keyboard: true });
+    expect(frameOf(844, { height: 790, pageTop: 0 })).toEqual({ height: 790, top: 0, keyboard: false });
   });
 });

@@ -11,6 +11,7 @@ import {
   FormulaBar,
   Grid,
   NasBrowser,
+  keyboardUp,
   phone,
   QuickPick,
   region,
@@ -253,7 +254,7 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
   }, [app, isMacNative, ribbon]);
 
   return (
-    <div class={`cs-app ${isMacNative ? 'cs-native-mac' : ''}`}>
+    <div class={`cs-app${isMacNative ? ' cs-native-mac' : ''}${keyboardUp.value ? ' cs-keyboard' : ''}`}>
       {ribbon ? (
         <Ribbon app={app} catalog={catalog} macTitleBar={isMacNative} />
       ) : (

@@ -1,5 +1,6 @@
 import { effect } from '@preact/signals';
 import { render } from 'preact';
+import { followKeyboard } from '@cellestra/ui';
 import '@cellestra/ui/styles.css';
 import { App } from './app/App.tsx';
 import { buildCommands } from './app/commands.ts';
@@ -13,6 +14,8 @@ const app = new AppController();
 const catalog = buildCommands(app);
 
 render(<App app={app} catalog={catalog} />, document.getElementById('app')!);
+// A phone's on-screen keyboard: the app fills what it leaves showing (PRD §6.9).
+followKeyboard();
 void app.start();
 // Dev-only handle for poking at the app from the console.
 if (import.meta.env.DEV) Object.assign(globalThis, { cellestra: { app, catalog } });

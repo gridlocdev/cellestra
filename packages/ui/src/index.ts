@@ -128,7 +128,16 @@ export { focusRegion, nextRegion, region, type RegionNode } from './components/r
 export { DESTRUCTIVE, isSubmitKey, submitOnKey } from './components/submitKey.ts';
 export { FormulaBar } from './components/FormulaBar.tsx';
 export { SheetTabs } from './components/SheetTabs.tsx';
-export { LongPress, phone, PHONE_QUERY } from './components/touch.ts';
+export {
+  coarse,
+  followKeyboard,
+  frameOf,
+  keyboardUp,
+  LongPress,
+  phone,
+  PHONE_QUERY,
+  type Frame,
+} from './components/touch.ts';
 export { modifiedText, NasBrowser } from './components/NasBrowser.tsx';
 export {
   type CellPosition,

@@ -23,6 +23,7 @@ import { Viewport, HEADER_HEIGHT, HEADER_WIDTH, type Rect } from './viewport.ts'
 import type { GridPalette } from './palette.ts';
 import { MAX_COLUMN, MAX_ROW, rangeOf, type GridRange, type Selection } from '../session/selection.ts';
 import { after, every } from '../schedule.ts';
+import { coarse } from '../components/touch.ts';
 
 /** What the grid needs from the document. The grid never edits the model itself. */
 export interface GridHost {
@@ -466,7 +467,8 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
     const rect = v.rangeRect(r.top, r.left, r.bottom, r.right);
     const style = host.styles.get(host.sheet.value.effectiveStyleId(editing.row, editing.column));
     const wraps = style.alignment.wrapText;
-    const fontPx = ((style.font.sizePoints * 96) / 72) * v.zoom;
+    // iOS zooms into a field whose text is under 16 px and doesn't zoom back out (PRD §6.9).
+    const fontPx = Math.max(((style.font.sizePoints * 96) / 72) * v.zoom, coarse.peek() ? 16 : 0);
     // The box is exactly the cell, so the vertical padding is whatever room the line leaves
     // (none in a default 20px row), with the text near the bottom as the grid draws it.
     const room = Math.max(0, rect.h - 2 * EDITOR_BORDER - fontPx * EDITOR_LINE_HEIGHT);
