@@ -7,6 +7,7 @@ import { InlineEdit, type CellAt, type FormulaAssist as Assist, type InlineEditD
 import {
   checkboxRect,
   fillHandleRect,
+  touchHandles,
   renderGrid,
   MARQUEE_DASH,
   type DisplayText,
@@ -128,6 +129,10 @@ const EDITOR_BORDER = 2;
 
 const EDITOR_LINE_HEIGHT = 1.2;
 const RESIZE_GRAB = 4;
+/** How near a finger must land to a touch handle to grab it, in px: the nearest one wins. */
+const TOUCH_GRAB = 22;
+/** How near a finger must land to a header's border to resize it. */
+const TOUCH_RESIZE_GRAB = 12;
 /** Extra px around the 7px fill handle that still grabs it. */
 const HANDLE_GRAB = 3;
 /** How long the pointer rests on a cell before its tooltip shows. */
@@ -161,6 +166,8 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
     usedVersion: -1,
     used: null as { bottom: number; right: number } | null,
     drag: null as null | Drag,
+    /** A finger down on a touch handle or a header border: the drag it starts once it moves. */
+    grab: null as null | Drag,
     chrome: [] as ChromeButton[],
     /** Rows their content makes taller, for `contentVersion`. */
     content: new Map<number, number>(),
@@ -322,6 +329,7 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
       conditional: host.conditionalStyle?.bind(host),
       editing,
       showFormulas: showFormulas?.value ?? false,
+      touch: coarse.value,
     });
     updateSpacer(v);
     placeEditor(v);
@@ -669,20 +677,72 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
 
-  const resizeTarget = (x: number, y: number): Drag | null => {
+  const resizeTarget = (x: number, y: number, grab = RESIZE_GRAB): Drag | null => {
     const v = state.current.viewport;
     if (!v) return null;
+    const nearest = <T extends { start: number; size: number }>(bands: readonly T[], at: number) => {
+      let best: T | null = null;
+      for (const b of bands) {
+        const d = Math.abs(b.start + b.size - at);
+        if (d <= grab && (!best || d < Math.abs(best.start + best.size - at))) best = b;
+      }
+      return best;
+    };
     if (y < HEADER_HEIGHT && x > HEADER_WIDTH) {
-      for (const b of v.visibleColumns)
-        if (Math.abs(b.start + b.size - x) <= RESIZE_GRAB)
-          return { kind: 'resizeColumn', index: b.index, origin: x, start: b.size / v.zoom };
+      const b = nearest(v.visibleColumns, x);
+      if (b) return { kind: 'resizeColumn', index: b.index, origin: x, start: b.size / v.zoom };
     }
     if (x < HEADER_WIDTH && y > HEADER_HEIGHT) {
-      for (const b of v.visibleRows)
-        if (Math.abs(b.start + b.size - y) <= RESIZE_GRAB)
-          return { kind: 'resizeRow', index: b.index, origin: y, start: b.size / v.zoom };
+      const b = nearest(v.visibleRows, y);
+      if (b) return { kind: 'resizeRow', index: b.index, origin: y, start: b.size / v.zoom };
     }
     return null;
+  };
+
+  /**
+   * On a touch screen, what a finger landing at (x, y) can drag (PRD §6.9): the fill square, a round
+   * selection handle (the opposite corner stays put) or a header's border, whichever is nearest. The
+   * drag starts only once the finger moves; a finger that lifts where it landed is still a tap.
+   */
+  const touchGrab = (x: number, y: number): Drag | null => {
+    const v = state.current.viewport;
+    if (!v || edit.at) return null;
+    if (hitChrome(state.current.chrome, x, y, TOUCH_REACH)) return null;
+    const sel = selection.state.value;
+    const last = sel.ranges[sel.ranges.length - 1];
+    const h = touchHandles(v, sel);
+    if (h && last) {
+      const far = (p: { x: number; y: number }) => Math.hypot(p.x - x, p.y - y);
+      // The finger's offset from the middle of the cell its handle belongs to, so that cell (not the
+      // one past the corner the finger covers) follows it.
+      const from = (row: number, column: number) => {
+        const r = v.rangeRect(row, column, row, column);
+        return { x: x - (r.x + r.w / 2), y: y - (r.y + r.h / 2) };
+      };
+      const end = from(last.bottom, last.right);
+      const picks: [number, Drag][] = [
+        [
+          far({ x: h.fill.x + h.fill.w / 2, y: h.fill.y + h.fill.h / 2 }),
+          { ...NO_DRAG, kind: 'fill', source: last, offset: end },
+        ],
+        [
+          far(h.end),
+          { ...NO_DRAG, kind: 'cells', anchor: { row: last.top, column: last.left }, offset: end },
+        ],
+        [
+          far(h.start),
+          {
+            ...NO_DRAG,
+            kind: 'cells',
+            anchor: { row: last.bottom, column: last.right },
+            offset: from(last.top, last.left),
+          },
+        ],
+      ];
+      const near = picks.filter(([d]) => d <= TOUCH_GRAB).sort((a, b) => a[0] - b[0])[0];
+      if (near) return near[1];
+    }
+    return resizeTarget(x, y, TOUCH_RESIZE_GRAB);
   };
 
   const handleAt = (x: number, y: number): boolean => {
@@ -784,11 +844,15 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
     const el = scrollerRef.current!;
     const pinch = new Pinch();
     const onTouch = (e: TouchEvent) => {
+      // A finger on a handle or a header border drags it: the grid mustn't scroll under it.
+      if (e.type === 'touchstart' && e.touches.length === 1 && state.current.grab && e.cancelable)
+        e.preventDefault();
       const factor = pinch.move(e.touches);
       if (!pinch.active) return;
       if (e.cancelable) e.preventDefault();
-      // A pinch is neither a tap nor a long press on the cell under either finger.
+      // A pinch is neither a tap, a long press nor a drag of a handle under either finger.
       tap.current = null;
+      state.current.grab = null;
       longPress.current?.stop();
       if (factor !== null) host.zoomBy?.(factor);
     };
@@ -814,6 +878,9 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
       e.preventDefault();
       hold.onPointerDown(e);
       tap.current = e.isPrimary ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+      const { x, y } = point(e);
+      state.current.grab = e.isPrimary ? touchGrab(x, y) : null;
+      if (state.current.grab) capture(e);
       return;
     }
     press(e);
@@ -873,7 +940,8 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
       state.current.drag = resize;
       return;
     }
-    if (handleAt(x, y)) {
+    // A finger's fill square sits out past the corner and is dragged, never tapped (touchGrab).
+    if (e.pointerType !== 'touch' && handleAt(x, y)) {
       const source = selection.range.value;
       if (clicks === 2) {
         const target = fillDownTarget(host.sheet.value, source);
@@ -938,8 +1006,15 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
     if (e.pointerType === 'touch') {
       hold.onPointerMove(e);
       const t = tap.current;
-      if (t?.id === e.pointerId && movedTooFar(t.x, t.y, e.clientX, e.clientY)) tap.current = null;
-      return;
+      if (t?.id === e.pointerId && movedTooFar(t.x, t.y, e.clientX, e.clientY)) {
+        tap.current = null;
+        // A grabbed handle or border follows the finger from here.
+        const grab = state.current.grab;
+        state.current.grab = null;
+        if (grab?.anchor) selection.select(grab.anchor.row, grab.anchor.column);
+        if (grab) state.current.drag = grab;
+      }
+      if (!state.current.drag) return;
     }
     const { x, y } = point(e);
     const v = state.current.viewport;
@@ -971,8 +1046,8 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
         return;
       }
       case 'cells': {
-        const row = v.rowAt(y);
-        const column = v.columnAt(x);
+        const row = v.rowAt(y - (drag.offset?.y ?? 0));
+        const column = v.columnAt(x - (drag.offset?.x ?? 0));
         selection.select(row, column, { extend: true, grow: growOverSheetMerges });
         return;
       }
@@ -983,7 +1058,11 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
         selection.extendLines('rows', v.rowAt(y));
         return;
       case 'fill': {
-        const target = fillTarget(drag.source!, v.rowAt(y), v.columnAt(x));
+        const target = fillTarget(
+          drag.source!,
+          v.rowAt(y - (drag.offset?.y ?? 0)),
+          v.columnAt(x - (drag.offset?.x ?? 0)),
+        );
         const f = state.current.fill;
         if (
           !f ||
@@ -1012,6 +1091,11 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
       hold.onPointerUp(e);
       const t = tap.current;
       tap.current = null;
+      state.current.grab = null;
+      if (state.current.drag) {
+        endDrag();
+        return;
+      }
       if (t?.id !== e.pointerId) return;
       press(e);
     }
@@ -1022,6 +1106,7 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
   const onPointerCancel = (e: PointerEvent) => {
     hold.onPointerCancel(e);
     tap.current = null;
+    state.current.grab = null;
     endDrag();
   };
 
@@ -1253,4 +1338,11 @@ interface Drag {
   readonly start: number;
   /** The size a resize drag has reached so far. */
   readonly size?: number;
+  /** A touch handle's drag: the corner that stays put while the other follows the finger. */
+  readonly anchor?: { readonly row: number; readonly column: number };
+  /** A touch handle's drag: how far the finger is from the middle of the cell that follows it. */
+  readonly offset?: { readonly x: number; readonly y: number };
 }
+
+/** The fields a drag that isn't a resize leaves at zero. */
+const NO_DRAG = { index: 0, origin: 0, start: 0 } as const;

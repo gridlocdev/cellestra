@@ -52,6 +52,8 @@ export interface RenderInput {
   readonly chrome?: readonly ChromeButton[];
   /** Transient marks drawn over the cells (drag previews, the copy marquee, formula references). */
   readonly overlay?: GridOverlay;
+  /** A touch screen: the selection gets round corner handles and a fill square a finger can grab. */
+  readonly touch?: boolean;
 }
 
 type Range = RenderSelection['ranges'][number];
@@ -119,6 +121,7 @@ export function renderGrid(input: RenderInput): void {
 
   if (input.chrome?.length) drawChrome(ctx, input.chrome, palette);
   drawHeaders(input);
+  if (input.touch) drawTouchHandles(input);
 
   if (v.frozenRows > 0 || v.frozenColumns > 0) {
     ctx.strokeStyle = palette.freezeDivider;
@@ -380,6 +383,42 @@ export function fillHandleRect(v: Viewport, selection: RenderSelection): Rect | 
   if (last.bottom >= v.rows.count - 1 || last.right >= v.columns.count - 1) return null;
   const rr = v.rangeRect(last.top, last.left, last.bottom, last.right);
   return { x: rr.x + rr.w - 4, y: rr.y + rr.h - 4, w: 7, h: 7 };
+}
+
+/** The round handles' radius on a touch screen. */
+export const TOUCH_HANDLE_RADIUS = 7;
+/** How far the touch fill square's centre sits past the bottom-right corner, down and right: clear of that corner's handle for a finger. */
+export const TOUCH_FILL_OFFSET = 22;
+const TOUCH_FILL_SIZE = 12;
+
+/** On a touch screen, the selection's handles (PRD §6.9): round ones on two corners, and the fill square. */
+export interface TouchHandles {
+  /** The top-left corner of the last selected range. */
+  readonly start: { readonly x: number; readonly y: number };
+  /** Its bottom-right corner. */
+  readonly end: { readonly x: number; readonly y: number };
+  /** The fill square, out past the bottom-right corner. */
+  readonly fill: Rect;
+}
+
+/** The touch handles of the last selected range, or null for whole columns or rows (no corner on screen). */
+export function touchHandles(v: Viewport, selection: RenderSelection): TouchHandles | null {
+  const last = selection.ranges[selection.ranges.length - 1];
+  if (!last) return null;
+  if (last.bottom >= v.rows.count - 1 || last.right >= v.columns.count - 1) return null;
+  const rr = v.rangeRect(last.top, last.left, last.bottom, last.right);
+  const end = { x: rr.x + rr.w, y: rr.y + rr.h };
+  const half = TOUCH_FILL_SIZE / 2;
+  return {
+    start: { x: rr.x, y: rr.y },
+    end,
+    fill: {
+      x: end.x + TOUCH_FILL_OFFSET - half,
+      y: end.y + TOUCH_FILL_OFFSET - half,
+      w: TOUCH_FILL_SIZE,
+      h: TOUCH_FILL_SIZE,
+    },
+  };
 }
 
 /**
@@ -801,6 +840,8 @@ function drawSelection(input: RenderInput, pane: Range): void {
     last.bottom <= pane.bottom &&
     last.right >= pane.left &&
     last.right <= pane.right;
+  // A finger's handles draw over every pane and the headers, once (renderGrid).
+  if (input.touch) return;
   const handle = input.overlay?.fill || !inPane ? null : fillHandleRect(v, selection);
   if (handle) {
     ctx.fillStyle = palette.activeOutline;
@@ -809,6 +850,49 @@ function drawSelection(input: RenderInput, pane: Range): void {
     ctx.lineWidth = 1;
     ctx.strokeRect(handle.x - 0.5, handle.y - 0.5, handle.w + 1, handle.h + 1);
   }
+}
+
+/**
+ * Whether the cell at (`row`, `column`) shows: a scrolled one passed under the frozen lines (or the
+ * headers) doesn't, so neither does its handle.
+ */
+function cellShows(v: Viewport, row: number, column: number): boolean {
+  const r = v.rangeRect(row, column, row, column);
+  const x0 = column < v.frozenColumns ? HEADER_WIDTH : v.paneX;
+  const y0 = row < v.frozenRows ? HEADER_HEIGHT : v.paneY;
+  return r.x + r.w > x0 && r.x < v.width && r.y + r.h > y0 && r.y < v.height;
+}
+
+/** The touch handles, over the cells and the headers, so a handle on the sheet's edge shows whole. */
+function drawTouchHandles(input: RenderInput): void {
+  const { ctx, viewport: v, palette, selection } = input;
+  const h = touchHandles(v, selection);
+  const last = selection.ranges[selection.ranges.length - 1];
+  if (!h || !last) return;
+  ctx.save();
+  ctx.setLineDash([]);
+  const dot = (p: { x: number; y: number }) => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, TOUCH_HANDLE_RADIUS, 0, Math.PI * 2);
+    ctx.fillStyle = palette.activeOutline;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = palette.canvas;
+    ctx.stroke();
+  };
+  if (cellShows(v, last.top, last.left)) dot(h.start);
+  if (cellShows(v, last.bottom, last.right)) {
+    dot(h.end);
+    if (!input.overlay?.fill) {
+      const f = h.fill;
+      ctx.fillStyle = palette.activeOutline;
+      ctx.fillRect(f.x, f.y, f.w, f.h);
+      ctx.strokeStyle = palette.canvas;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(f.x - 0.5, f.y - 0.5, f.w + 1, f.h + 1);
+    }
+  }
+  ctx.restore();
 }
 
 function drawHeaders(input: RenderInput): void {

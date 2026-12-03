@@ -235,6 +235,28 @@ async function cellAt(page: Page, column: number, row: number): Promise<{ x: num
   return { x: main.x + 46 + 82.5 * (column + 0.5), y: main.y + 22 + 26 * (row + 0.5) };
 }
 
+/** The bottom-right corner of a cell on screen at the default zoom, where its touch handle sits. */
+async function cornerOf(page: Page, column: number, row: number): Promise<{ x: number; y: number }> {
+  const c = await cellAt(page, column, row);
+  return { x: c.x + 82.5 / 2, y: c.y + 13 };
+}
+
+/** Drag one finger from `from` to `to` in small steps, as a hand does. */
+async function slide(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+  for (let i = 1; i <= 8; i++) {
+    const at = { x: from.x + ((to.x - from.x) * i) / 8, y: from.y + ((to.y - from.y) * i) / 8 };
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [at] });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+
 /** Slide a finger up the grid from `from` by `by` px, scrolling it down as a phone does. */
 async function swipeUp(page: Page, from: { x: number; y: number }, by: number): Promise<void> {
   const cdp = await page.context().newCDPSession(page);
@@ -417,6 +439,60 @@ test.describe('Phones and iPads', () => {
     await show.getByRole('radio', { name: 'Chart' }).tap();
     await expect(host).toBeVisible();
     await expect(panel).toBeHidden();
+  });
+
+  test('on a touch screen, a finger drags the selection’s corner handles, the fill square and a column’s border', async ({
+    page,
+  }) => {
+    const nameBox = page.getByRole('textbox', { name: 'Cell reference' });
+    const contents = page.getByRole('textbox', { name: 'Cell contents' });
+    const scroller = page.locator('.cs-grid-scroller');
+    const b8 = await cellAt(page, 1, 7);
+    await page.touchscreen.tap(b8.x, b8.y);
+    await expect(nameBox).toHaveValue('B8');
+
+    // The bottom-right handle grows the range, without scrolling the grid.
+    await slide(page, await cornerOf(page, 1, 7), await cornerOf(page, 2, 9));
+    await expect(nameBox).toHaveValue('B8:C10');
+    expect(await scroller.evaluate((el) => el.scrollTop)).toBe(0);
+    // The top-left one moves the other corner.
+    const b8Box = await cellAt(page, 1, 7);
+    await slide(page, { x: b8Box.x - 41, y: b8Box.y - 13 }, { x: b8Box.x - 41, y: b8Box.y + 13 });
+    await expect(nameBox).toHaveValue('B9:C10');
+
+    // The fill square, out past the corner, copies a cell down.
+    const a12 = await cellAt(page, 0, 11);
+    await page.touchscreen.tap(a12.x, a12.y);
+    await page.keyboard.type('7');
+    await page.getByRole('button', { name: 'Enter', exact: true }).tap();
+    await expect(nameBox).toHaveValue('A12');
+    const corner = await cornerOf(page, 0, 11);
+    await slide(page, { x: corner.x + 22, y: corner.y + 22 }, { x: corner.x + 22, y: corner.y + 22 + 52 });
+    const a14 = await cellAt(page, 0, 13);
+    await page.touchscreen.tap(a14.x, a14.y);
+    await expect(nameBox).toHaveValue('A14');
+    await expect(contents).toHaveValue('7');
+
+    // Column B's border in the header widens it: what was C1's middle is now in B.
+    const main = await box(page.getByRole('main'));
+    const border = { x: main.x + 46 + 82.5 * 2, y: main.y + 11 };
+    await slide(page, border, { x: border.x + 60, y: border.y });
+    const c1 = await cellAt(page, 2, 0);
+    await page.touchscreen.tap(c1.x, c1.y);
+    await expect(nameBox).toHaveValue('B1');
+  });
+
+  test('on a touch screen, a finger that lifts where it landed on a handle is still a tap', async ({
+    page,
+  }) => {
+    const nameBox = page.getByRole('textbox', { name: 'Cell reference' });
+    const b3 = await cellAt(page, 1, 2);
+    await page.touchscreen.tap(b3.x, b3.y);
+    const corner = await cornerOf(page, 1, 2);
+    await page.touchscreen.tap(corner.x - 4, corner.y - 4);
+    await expect(nameBox).toHaveValue('B3');
+    await page.touchscreen.tap(corner.x + 4, corner.y + 4);
+    await expect(nameBox).toHaveValue('C4');
   });
 
   test('on a phone, a tap points at a cell while a formula is typed', async ({ page }) => {

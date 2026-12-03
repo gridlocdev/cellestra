@@ -6,6 +6,8 @@ import { darkPalette, lightPalette } from '../src/grid/palette.ts';
 import {
   checkboxRect,
   fillHandleRect,
+  touchHandles,
+  TOUCH_FILL_OFFSET,
   overflowEdge,
   renderGrid,
   stickyHeaderTitles,
@@ -191,6 +193,37 @@ describe('fillHandleRect', () => {
     ).toBeNull();
     expect(
       fillHandleRect(v, { row: 0, column: 0, ranges: [{ top: 3, left: 0, bottom: 3, right: 16383 }] }),
+    ).toBeNull();
+  });
+});
+
+describe('touchHandles', () => {
+  const v = new Viewport({
+    columns: new Axis(16384, 64, []),
+    rows: new Axis(1048576, 20, []),
+    frozenColumns: 0,
+    frozenRows: 0,
+    scrollX: 0,
+    scrollY: 0,
+    zoom: 1,
+    width: 800,
+    height: 600,
+  });
+
+  it('puts round handles on the last range’s corners and the fill square out past the bottom-right one', () => {
+    const h = touchHandles(v, { row: 1, column: 1, ranges: [{ top: 1, left: 1, bottom: 2, right: 3 }] })!;
+    expect(h.start).toEqual({ x: HEADER_WIDTH + 64, y: HEADER_HEIGHT + 20 });
+    expect(h.end).toEqual({ x: HEADER_WIDTH + 256, y: HEADER_HEIGHT + 60 });
+    expect(h.fill.x + h.fill.w / 2).toBe(h.end.x + TOUCH_FILL_OFFSET);
+    expect(h.fill.y + h.fill.h / 2).toBe(h.end.y + TOUCH_FILL_OFFSET);
+  });
+
+  it('is absent for whole rows and columns', () => {
+    expect(
+      touchHandles(v, { row: 0, column: 2, ranges: [{ top: 0, left: 2, bottom: 1048575, right: 2 }] }),
+    ).toBeNull();
+    expect(
+      touchHandles(v, { row: 3, column: 0, ranges: [{ top: 3, left: 0, bottom: 3, right: 16383 }] }),
     ).toBeNull();
   });
 });
