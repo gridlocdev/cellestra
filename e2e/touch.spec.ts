@@ -177,6 +177,31 @@ test.describe('Phones and iPads', () => {
     await openApp(page);
   });
 
+  test('on an iPad, every ribbon control is a finger high, in one row that scrolls sideways', async ({
+    page,
+  }) => {
+    for (const tab of ['Home', 'Insert', 'Formulas', 'Data', 'Review', 'View']) {
+      await page.getByRole('tab', { name: tab, exact: true }).tap();
+      const small = await page.evaluate(() =>
+        [
+          ...document.querySelectorAll<HTMLElement>(
+            '.rb button, .rb input, .rb select, .cs-formula-bar input',
+          ),
+        ]
+          .filter((el) => el.offsetParent)
+          .map((el) => ({
+            name: el.getAttribute('aria-label') ?? el.textContent!.trim(),
+            r: el.getBoundingClientRect(),
+          }))
+          .filter(({ r }) => r.height < 44 || r.width < 44)
+          .map(({ name, r }) => `${name} ${Math.round(r.width)}×${Math.round(r.height)}`),
+      );
+      expect(small, tab).toEqual([]);
+    }
+    const body = page.locator('.rb-body');
+    expect(await body.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  });
+
   test('on an iPad, a held cell opens its menu beside the finger, and the ribbon stays', async ({ page }) => {
     await expect(page.getByRole('tablist', { name: 'Ribbon' })).toBeVisible();
     const at = await cellAt(page, 2, 3);

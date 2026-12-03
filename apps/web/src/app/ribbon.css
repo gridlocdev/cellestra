@@ -629,3 +629,118 @@
 .rb-table-name input {
   width: 110px;
 }
+
+/* Touch screens (PRD §6.9): every control is a finger's size, 44 px. Stacked small buttons line up in
+   one row, as in a tablet office app, and the body scrolls sideways with a shadow at an edge that has
+   more beyond it. */
+@media (pointer: coarse) {
+  .rb-top {
+    height: 52px;
+  }
+  .rb-search {
+    height: 46px;
+  }
+  .rb-search input {
+    align-self: stretch;
+  }
+  .rb-tabs {
+    height: 45px;
+  }
+  .rb-tab {
+    font-size: 15px;
+  }
+  .rb-body {
+    height: auto;
+    padding: 4px;
+    background:
+      linear-gradient(to right, var(--rb-body) 30%, transparent) left / 40px 100% no-repeat local,
+      linear-gradient(to left, var(--rb-body) 30%, transparent) right / 40px 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 22%), transparent) left / 14px 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 22%), transparent) right / 14px 100% no-repeat
+        scroll,
+      var(--rb-body);
+    scrollbar-width: none;
+  }
+  .rb-grp {
+    padding: 0 8px;
+  }
+  .rb-stack,
+  .rb-col {
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+  }
+  .rb-tb,
+  .rb-sm,
+  .rb-sm.tall,
+  .rb-dd,
+  .rb-size,
+  .rb-big-top,
+  .rb-big-bottom,
+  .rb-menu-item,
+  .rb-size-list .rb-menu-item,
+  .rb-swatch-reset {
+    height: 44px;
+    min-height: 44px;
+  }
+  .rb-tb {
+    min-width: 44px;
+  }
+  .rb-sm {
+    padding: 0 10px 0 8px;
+    font-size: 14px;
+  }
+  .rb-split .rb-chev,
+  .rb-size-open {
+    min-width: 44px;
+    height: 44px;
+  }
+  .rb-size .rb-size-input {
+    width: 48px;
+    height: 44px;
+  }
+  .rb-big {
+    width: auto;
+    height: 44px;
+    flex-direction: row;
+    gap: 6px;
+    padding: 0 10px;
+    font-size: 14px;
+  }
+  .rb-big > .cs-icon,
+  .rb-big-top > .cs-icon {
+    width: 22px;
+    height: 22px;
+  }
+  .rb-big.split {
+    width: auto;
+    flex-direction: row;
+  }
+  .rb-big-top,
+  .rb-big-bottom {
+    width: auto;
+    min-width: 44px;
+    padding: 0 8px;
+  }
+  .rb-big-bottom {
+    font-size: 14px;
+  }
+  .rb-swatch {
+    width: 44px;
+    height: 44px;
+  }
+  .rb-big.split .rb-pop {
+    width: auto;
+  }
+  .rb-big-top {
+    border-radius: 6px 0 0 6px;
+  }
+  .rb-big-bottom {
+    border-radius: 0 6px 6px 0;
+  }
+  .rb-collapse {
+    width: 44px;
+    height: 44px;
+    align-self: center;
+  }
+}

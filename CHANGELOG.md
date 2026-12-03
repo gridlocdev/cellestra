@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **A ribbon for fingers on an iPad.** On a touch screen the ribbon's tabs, buttons, drop-downs, menus and colour swatches are big enough for a finger, in one row that slides sideways, and a shadow at the edge shows there's more (the cut-off ribbon on an iPad mini upright gave no sign). The formula bar and the calculation badge in the status bar are a finger tall too.
 - **Open, Find and filters with a finger.** On a phone or an iPad, one tap in the Open dialog opens a file or a folder. A filter arrow opens for a finger that lands near it, not only on its few pixels. On a phone, the Find and Replace buttons wrap onto two rows instead of breaking their labels, and dialog buttons on a touch screen are tall enough for a finger.
 - **A tap away from a menu only closes it.** On a phone or an iPad, tapping outside the cell menu, a sheet tab's menu, the group list or the File sheet closes it without also selecting the cell or tab underneath.
 - **Move sheets without dragging.** A sheet tab's menu (right-click, or hold a finger on it) has **Move Left** and **Move Right**, and a group tab's has **Move Group Left** and **Move Group Right**; each steps past a whole group and is one undo step. **Delete** is now last on the menu, away from the everyday items.

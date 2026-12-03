@@ -1155,6 +1155,18 @@ input[type='number']::-webkit-inner-spin-button {
   .cs-btn {
     min-height: 44px;
   }
+  /* The formula bar is a finger tall: FormulaBar.tsx sizes the field with the same line and padding. */
+  .cs-formula-bar {
+    height: 45px;
+  }
+  .cs-formula-input {
+    padding: 11px 8px;
+    line-height: 22px;
+  }
+  .cs-footer .cs-calc-badge {
+    min-width: 44px;
+    min-height: 44px;
+  }
   .cs-palette li {
     min-height: 44px;
   }

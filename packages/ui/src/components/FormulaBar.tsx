@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { FormulaBarDraft } from './formulaBarDraft.ts';
 import { insertLineBreak } from './lineBreak.ts';
-import { PLAIN_FIELD } from './touch.ts';
+import { coarse, PLAIN_FIELD } from './touch.ts';
 
 const FIELD_LINE = 18;
 const FIELD_PAD = 10;
+/** On a touch screen one line comes to 44 px, a finger's height (styles.css matches). */
+const TOUCH_LINE = 22;
+const TOUCH_PAD = 22;
 const MAX_LINES = 8;
 
 /** Name box (address / go to) + the active cell's content. Commits on Enter, reverts on Escape; ⌥↩ adds a line. */
@@ -84,7 +87,11 @@ export function FormulaBar(props: {
           rows={1}
           disabled={props.disabled}
           value={props.disabled ? '' : text}
-          style={{ height: `${FIELD_PAD + lines * FIELD_LINE}px` }}
+          style={{
+            height: coarse.value
+              ? `${TOUCH_PAD + lines * TOUCH_LINE}px`
+              : `${FIELD_PAD + lines * FIELD_LINE}px`,
+          }}
           onFocus={() => setFocused(true)}
           onBlur={() => {
             setFocused(false);
