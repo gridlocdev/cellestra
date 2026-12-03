@@ -16,13 +16,17 @@ export function FormulaBar(props: {
   readonly content: string;
   /** Identifies the active cell in its sheet and document; typing never carries over to another. */
   readonly target: string;
-  readonly onCommit: (text: string) => void;
+  /** The bar's text to put in the active cell; `stay` (✓) keeps the cell active instead of moving down. */
+  readonly onCommit: (text: string, stay?: boolean) => void;
   readonly onGoTo: (reference: string) => boolean;
   readonly onDone: () => void;
   /** Nothing to show or edit (a chart sheet is active): both fields are blank and disabled. */
   readonly disabled?: boolean;
   /** Filled with the Name Box, so Go To can focus it. */
   readonly nameBoxRef?: { current: HTMLInputElement | null };
+  /** The grid's own cell editor is open; ✓ and ✕ then end that edit through `onGridEdit`. */
+  readonly gridEditing?: boolean;
+  readonly onGridEdit?: (commit: boolean) => void;
 }) {
   const draft = useRef<FormulaBarDraft | null>(null);
   draft.current ??= new FormulaBarDraft(props.content);
@@ -41,6 +45,28 @@ export function FormulaBar(props: {
   useEffect(() => {
     if (!nameEditing.current) setName(props.address);
   }, [props.address]);
+
+  /** Enter: put the bar's text in the cell; ✓ (`stay`) leaves the same cell active. */
+  const accept = (stay: boolean) => {
+    const commit = draft.current!.take(props.content);
+    setText(draft.current!.text);
+    if (commit !== null) props.onCommit(commit, stay);
+    props.onDone();
+  };
+  /** Escape: the cell keeps what it had. */
+  const cancel = () => {
+    draft.current!.reset(props.content);
+    setText(props.content);
+    props.onDone();
+  };
+  // A finger has no Enter or Escape key to end an edit: ✕ and ✓ stand in for them (PRD §6.9).
+  const editing = coarse.value && !props.disabled && (focused || !!props.gridEditing);
+  const end = (commit: boolean) => {
+    if (focused) {
+      if (commit) accept(true);
+      else cancel();
+    } else props.onGridEdit?.(commit);
+  };
 
   return (
     <div class="cs-formula-bar">
@@ -76,9 +102,16 @@ export function FormulaBar(props: {
           }
         }}
       />
-      <span class="cs-fx" aria-hidden="true">
-        fx
-      </span>
+      {editing ? (
+        <>
+          <EditButton label="Cancel Edit" glyph="✕" onPress={() => end(false)} />
+          <EditButton label="Enter" glyph="✓" onPress={() => end(true)} />
+        </>
+      ) : (
+        <span class="cs-fx" aria-hidden="true">
+          fx
+        </span>
+      )}
       <div class="cs-formula-field">
         <textarea
           class={`cs-formula-input cs-focus-inset${lines > 1 ? ' cs-formula-input-open' : ''}`}
@@ -112,19 +145,31 @@ export function FormulaBar(props: {
               insertLineBreak(e.currentTarget);
             } else if (e.key === 'Enter') {
               e.preventDefault();
-              const commit = draft.current!.take(props.content);
-              setText(draft.current!.text);
-              if (commit !== null) props.onCommit(commit);
-              props.onDone();
+              accept(false);
             } else if (e.key === 'Escape') {
               e.preventDefault();
-              draft.current!.reset(props.content);
-              setText(props.content);
-              props.onDone();
+              cancel();
             }
           }}
         />
       </div>
     </div>
+  );
+}
+
+/** ✕ or ✓ beside the field. It takes no focus, so the editor and its on-screen keyboard stay put until it acts. */
+function EditButton(props: { readonly label: string; readonly glyph: string; readonly onPress: () => void }) {
+  return (
+    <button
+      type="button"
+      class="cs-edit-button"
+      aria-label={props.label}
+      title={props.label}
+      onPointerDown={(e) => e.preventDefault()}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={props.onPress}
+    >
+      <span aria-hidden="true">{props.glyph}</span>
+    </button>
   );
 }

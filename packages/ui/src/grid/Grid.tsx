@@ -19,6 +19,7 @@ import { contentEnd, sheetLayout, type SheetLayout } from './sheetLayout.ts';
 import { firstVisible, gridKeyAction, growOverMerges, stepFrom } from './navigation.ts';
 import { insertLineBreak } from '../components/lineBreak.ts';
 import { ClickCounter } from './clickCounter.ts';
+import { Pinch } from './pinch.ts';
 import { Viewport, HEADER_HEIGHT, HEADER_WIDTH, type Rect } from './viewport.ts';
 import type { GridPalette } from './palette.ts';
 import { MAX_COLUMN, MAX_ROW, rangeOf, type GridRange, type Selection } from '../session/selection.ts';
@@ -87,6 +88,8 @@ export interface GridHost {
   contextMenu?(zone: 'cell' | 'columnHeader' | 'rowHeader', at: { x: number; y: number }): void;
   /** The hover tooltip for a cell (an error's reason, a link's hint), or null. */
   hoverTip?(row: number, column: number): string | null;
+  /** Two fingers pinching the grid: scale the zoom by `factor`. */
+  zoomBy?(factor: number): void;
 }
 
 export interface GridProps {
@@ -112,6 +115,8 @@ export interface GridController {
    * False when the value was refused (a stop validation rule) and the editor stays open.
    */
   commitEdit(): boolean;
+  /** Close the open inline edit, if any, leaving the cell as it was (Escape, or ✕ on a touch screen). */
+  cancelEdit(): void;
   /** Open the active cell's list, as clicking its chip's chevron does. False when it has none. */
   openList(): boolean;
 }
@@ -773,6 +778,29 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
     });
   };
 
+  // Two fingers on the grid pinch its zoom, not the page's (PRD §6.9). Touch events, not pointer
+  // events: the browser cancels the pointers once it pans, but still reports the touches.
+  useEffect(() => {
+    const el = scrollerRef.current!;
+    const pinch = new Pinch();
+    const onTouch = (e: TouchEvent) => {
+      const factor = pinch.move(e.touches);
+      if (!pinch.active) return;
+      if (e.cancelable) e.preventDefault();
+      // A pinch is neither a tap nor a long press on the cell under either finger.
+      tap.current = null;
+      longPress.current?.stop();
+      if (factor !== null) host.zoomBy?.(factor);
+    };
+    const options = { passive: false } as const;
+    for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const)
+      el.addEventListener(type, onTouch, options);
+    return () => {
+      for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const)
+        el.removeEventListener(type, onTouch);
+    };
+  }, [host]);
+
   const hold = (longPress.current ??= new LongPress()).on((clientX, clientY) => {
     tap.current = null;
     openMenuAt(clientX, clientY);
@@ -1085,6 +1113,7 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
         reveal(row, column);
       },
       commitEdit: () => endEdit(true),
+      cancelEdit: () => void endEdit(false),
       openList: () => {
         const { row, column } = selection.active.peek();
         reveal(row, column);

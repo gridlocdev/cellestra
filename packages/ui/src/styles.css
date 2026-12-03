@@ -169,8 +169,8 @@ input[type='number']::-webkit-inner-spin-button {
   /* Clear of the notch, the home indicator and an iPadOS window's controls (PRD §6.9). */
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
-  /* Two quick taps press a button twice instead of zooming the page; pinch zoom stays. */
-  touch-action: manipulation;
+  /* Two quick taps press a button twice, and a pinch zooms the sheet instead of the page (PRD §6.9). */
+  touch-action: pan-x pan-y;
 }
 .cs-main {
   flex: 1;
@@ -196,6 +196,8 @@ input[type='number']::-webkit-inner-spin-button {
   position: absolute;
   inset: 0;
   overflow: auto;
+  /* One finger scrolls; two pinch the grid's own zoom, never the page's. */
+  touch-action: pan-x pan-y;
   /* The grid sets the cursor for what is under the pointer (cells, headers, edges, the fill handle). */
   cursor: default;
 }
@@ -448,6 +450,24 @@ input[type='number']::-webkit-inner-spin-button {
   color: var(--cs-text-2);
   font-style: italic;
   border-right: 1px solid var(--cs-border);
+}
+/* ✕ and ✓ while a cell is edited on a touch screen, in the place of fx. */
+.cs-edit-button {
+  flex: none;
+  min-width: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--cs-border);
+  background: none;
+  color: var(--cs-text);
+  font-size: 18px;
+  -webkit-tap-highlight-color: transparent;
+}
+.cs-edit-button:active {
+  background: var(--cs-hover);
 }
 .cs-formula-field {
   flex: 1;

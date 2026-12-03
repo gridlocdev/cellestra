@@ -84,7 +84,7 @@ With the mouse, double-click a sheet tab to rename it, drag it to move it (a gre
 
 On a touch screen, hold a finger on a sheet tab, a group tab or a sheet in the group list to open its menu, the same one a right-click opens. Moving a sheet along the strip (**Move Left**, **Move Right**, which step past a whole group), a group (**Move Group Left**, **Move Group Right**), or a sheet within its group or out of it (**Move Up**, **Move Down**, **Remove from Group**) is on that menu, so nothing needs dragging.
 
-In the grid, a tap selects, a double tap edits, and a held finger on a cell or a header opens its menu. A tap away from an open menu or list closes it and does nothing else. In the Open dialog, one tap opens a file or a folder. Sliding a finger scrolls the grid rather than selecting a range.
+In the grid, a tap selects, a double tap edits, and a held finger on a cell or a header opens its menu. A tap away from an open menu or list closes it and does nothing else. In the Open dialog, one tap opens a file or a folder. Sliding a finger scrolls the grid rather than selecting a range, and pinching it with two fingers zooms the sheet. While a cell is edited, **✕** (Cancel Edit) and **✓** (Enter) in the formula bar stand in for Escape and Return.
 
 On a phone, tap the workbook's name at the top for the File sheet, and **⋯** at the right end of the bottom toolbar for every command. In a browser, Back closes the dialog, menu or list on top.
 

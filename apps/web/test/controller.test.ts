@@ -495,6 +495,7 @@ describe('grid focus at launch', () => {
       beginEdit: () => {},
       isEditing: () => false,
       commitEdit: () => true,
+      cancelEdit: () => undefined,
       revealActive: () => {},
       openList: () => false,
     };

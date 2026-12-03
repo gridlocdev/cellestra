@@ -256,6 +256,27 @@ test.describe('Phones and iPads', () => {
     await openFile(page, 'budget.ods');
   });
 
+  test('on a touch screen, two fingers spread on the grid zoom the sheet, not the page', async ({ page }) => {
+    const zoom = page.getByTitle('Zoom');
+    await expect(zoom).toHaveText('100%');
+    const mid = await cellAt(page, 1, 4);
+    const cdp = await page.context().newCDPSession(page);
+    const fingers = (spread: number) => [
+      { x: mid.x - spread, y: mid.y, id: 0 },
+      { x: mid.x + spread, y: mid.y, id: 1 },
+    ];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(20) });
+    for (const spread of [30, 40, 50, 60])
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(spread) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+    await expect(zoom).toHaveText('300%');
+    expect(await page.evaluate(() => visualViewport?.scale)).toBe(1);
+    // Neither finger tapped a cell or held one for its menu.
+    await expect(page.getByRole('textbox', { name: 'Cell reference' })).toHaveValue('A1');
+    await expect(page.getByRole('menu')).toBeHidden();
+  });
+
   test('on a touch screen fields are 16 px, and no shortcut hints show', async ({ page }) => {
     const fontSize = (target: Locator) => target.evaluate((el) => getComputedStyle(el).fontSize);
     expect(await fontSize(page.getByRole('textbox', { name: 'Cell reference' }))).toBe('16px');
@@ -333,6 +354,48 @@ test.describe('Phones and iPads', () => {
     await page.touchscreen.tap(b3.x + 6, b3.y + 4);
     await expect(page.locator('.cs-grid-editor')).toBeFocused();
     await expect(nameBox).toHaveValue('B3');
+  });
+
+  test('on a touch screen, ✕ and ✓ end an edit in the cell or the bar, leaving the same cell active', async ({
+    page,
+  }) => {
+    const nameBox = page.getByRole('textbox', { name: 'Cell reference' });
+    const contents = page.getByRole('textbox', { name: 'Cell contents' });
+    const editor = page.locator('.cs-grid-editor');
+    const cancel = page.getByRole('button', { name: 'Cancel Edit' });
+    const enter = page.getByRole('button', { name: 'Enter', exact: true });
+    await expect(cancel).toBeHidden();
+    const c5 = await cellAt(page, 2, 4);
+    await page.touchscreen.tap(c5.x, c5.y);
+    await expect(nameBox).toHaveValue('C5');
+    const before = await contents.inputValue();
+
+    // In the cell's own editor: ✕ puts the cell back, ✓ keeps what was typed.
+    await page.keyboard.type('41');
+    await expect(editor).toBeFocused();
+    expect((await box(cancel)).width).toBeGreaterThanOrEqual(44);
+    await cancel.tap();
+    await expect(editor).toBeHidden();
+    await expect(contents).toHaveValue(before);
+    await expect(cancel).toBeHidden();
+    await page.keyboard.type('42');
+    await enter.tap();
+    await expect(editor).toBeHidden();
+    await expect(nameBox).toHaveValue('C5');
+    await expect(contents).toHaveValue('42');
+
+    // In the bar: the same two buttons.
+    await contents.tap();
+    await contents.fill('43');
+    await cancel.tap();
+    await expect(contents).toHaveValue('42');
+    await contents.tap();
+    await contents.fill('44');
+    await enter.tap();
+    await expect(contents).not.toBeFocused();
+    await expect(nameBox).toHaveValue('C5');
+    await expect(contents).toHaveValue('44');
+    await expect(cancel).toBeHidden();
   });
 
   test('on a phone, a tap points at a cell while a formula is typed', async ({ page }) => {

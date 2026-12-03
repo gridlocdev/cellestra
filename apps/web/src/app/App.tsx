@@ -121,6 +121,7 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
       autofitColumn: (column) => app.autofitColumn(column),
       contextMenu: (zone, at) => (app.contextMenu.value = { zone, ...at }),
       hoverTip: (row, column) => app.hoverTip(row, column),
+      zoomBy: (factor) => app.zoomBy(factor),
     }),
     [app, catalog, s, draft],
   );
@@ -397,10 +398,15 @@ function FormulaBarConnected({
       address={address.value}
       content={content.value}
       target={target.value}
-      onCommit={(text) => {
+      onCommit={(text, stay) => {
         const { row, column } = app.selection.active.peek();
-        if (!app.commit(row, column, text)) return;
+        if (!app.commit(row, column, text) || stay) return;
         app.selection.select(Math.min(row + 1, 1_048_575), column);
+      }}
+      gridEditing={draft.value !== null}
+      onGridEdit={(commit) => {
+        if (commit) app.grid.current?.commitEdit();
+        else app.grid.current?.cancelEdit();
       }}
       nameBoxRef={app.nameBox}
       onGoTo={(ref) => app.goTo(ref)}
