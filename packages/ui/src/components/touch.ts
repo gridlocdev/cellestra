@@ -1,0 +1,98 @@
+/**
+ * Touch screens (PRD §8.20, "Phone and iPad"): the phone-width and finger signals, and a long press that
+ * opens the same menu as a right-click. A mouse or pen never starts a long press; it keeps right-click.
+ */
+import { signal, type ReadonlySignal } from '@preact/signals';
+import { after } from '../schedule.ts';
+
+/** Narrower than this is a phone: menus and lists open as bottom sheets. Matches the stylesheet. */
+export const PHONE_QUERY = '(max-width: 600px)';
+/** How long a finger rests on an item before its menu opens. */
+export const LONG_PRESS_MS = 500;
+/** How far a finger moves before it is a scroll or a drag rather than a long press. */
+export const SLOP_PX = 8;
+
+function watch(query: string): ReadonlySignal<boolean> {
+  const matches = signal(false);
+  if (typeof matchMedia !== 'function') return matches;
+  const media = matchMedia(query);
+  matches.value = media.matches;
+  media.addEventListener('change', (e) => (matches.value = e.matches));
+  return matches;
+}
+
+/** True while the window is phone width. */
+export const phone = watch(PHONE_QUERY);
+
+/** Whether a finger that started at (x0, y0) and is now at (x, y) has moved too far to be held still. */
+export const movedTooFar = (x0: number, y0: number, x: number, y: number): boolean =>
+  Math.hypot(x - x0, y - y0) >= SLOP_PX;
+
+/** Pointer handlers for one item, to spread on its element. */
+export interface HoldHandlers {
+  onPointerDown(e: PointerEvent): void;
+  onPointerMove(e: PointerEvent): void;
+  onPointerUp(e: PointerEvent): void;
+  onPointerCancel(e: PointerEvent): void;
+  onClickCapture(e: MouseEvent): void;
+}
+
+/**
+ * Long presses on a set of items, such as the tabs of a strip: one finger at a time. The click that
+ * follows a long press is swallowed, so the item doesn't also act as if tapped.
+ */
+export class LongPress {
+  #id = -1;
+  #x = 0;
+  #y = 0;
+  #cancel: (() => void) | null = null;
+  #swallow = false;
+
+  /** Handlers that call `onHold` with the finger's point once it has rested `LONG_PRESS_MS`. */
+  on(onHold: (x: number, y: number) => void): HoldHandlers {
+    return {
+      onPointerDown: (e) => {
+        this.#swallow = false;
+        if (e.pointerType !== 'touch' || !e.isPrimary) return;
+        this.#stop();
+        this.#id = e.pointerId;
+        this.#x = e.clientX;
+        this.#y = e.clientY;
+        const x = e.clientX;
+        const y = e.clientY;
+        this.#cancel = after(LONG_PRESS_MS, () => {
+          this.#cancel = null;
+          this.#id = -1;
+          this.#swallow = true;
+          onHold(x, y);
+        });
+      },
+      onPointerMove: (e) => {
+        if (e.pointerId === this.#id && movedTooFar(this.#x, this.#y, e.clientX, e.clientY)) this.#stop();
+      },
+      onPointerUp: (e) => {
+        if (e.pointerId === this.#id) this.#stop();
+      },
+      onPointerCancel: (e) => {
+        if (e.pointerId === this.#id) this.#stop();
+      },
+      onClickCapture: (e) => {
+        if (!this.#swallow) return;
+        this.#swallow = false;
+        e.preventDefault();
+        e.stopPropagation();
+      },
+    };
+  }
+
+  /** Drop a press in progress, as when the strip goes away. */
+  stop(): void {
+    this.#stop();
+  }
+
+  #stop(): void {
+    this.#cancel?.();
+    this.#cancel = null;
+    this.#id = -1;
+  }
+}

@@ -4,6 +4,7 @@ import type { SheetGroupView } from '../session/workbookSession.ts';
 import { Icon } from './Icon.tsx';
 import { region } from './regions.ts';
 import { followFocus, ROVING_GROUP, rovingItem, rovingStep, takeFocus } from './roving.ts';
+import { LongPress, phone } from './touch.ts';
 
 /** Scroll a tab into view within the strip, only as far as needed. */
 const reveal = (tab: HTMLElement | null): void =>
@@ -138,6 +139,8 @@ export function SheetTabs(props: SheetTabsProps) {
   /** The group whose list is open, by name, and the group tab it opens from. */
   const [open, setOpen] = useState<{ name: string; anchor: HTMLElement } | null>(null);
   const groupTabs = useRef(new Map<string, HTMLElement>());
+  /** A finger held on a tab, group tab or list row opens its menu, as a right-click does. */
+  const hold = useRef(new LongPress()).current;
   const groups = props.groups ?? [];
   const items = stripItems(props.names.length, groups);
   const current = Math.max(
@@ -290,6 +293,7 @@ export function SheetTabs(props: SheetTabsProps) {
                   e.preventDefault();
                   props.onGroupMenu?.(g.name, e.clientX, e.clientY);
                 }}
+                {...hold.on((x, y) => props.onGroupMenu?.(g.name, x, y))}
               >
                 <span class="cs-group-name cs-tab-name" data-name={g.name}>
                   {g.name}
@@ -347,6 +351,7 @@ export function SheetTabs(props: SheetTabsProps) {
                 e.preventDefault();
                 props.onMenu(i, e.clientX, e.clientY);
               }}
+              {...hold.on((x, y) => props.onMenu(i, x, y))}
               onDragStart={(e) => {
                 startDrag(e, name);
                 setOpen(null);
@@ -400,6 +405,7 @@ export function SheetTabs(props: SheetTabsProps) {
           drag={drag}
           onDragRow={(index) => setDrag(index === null ? null : { kind: 'row', index })}
           onDragEnd={endDrag}
+          hold={hold}
           onPlaceInGroup={(index, position) => {
             endDrag();
             props.onPlaceInGroup?.(index, position);
@@ -429,6 +435,8 @@ function GroupList(props: {
   readonly onDragRow: (index: number | null) => void;
   readonly onDragEnd: () => void;
   readonly onPlaceInGroup: (index: number, position: number) => void;
+  /** Long presses on the rows, which open a row's menu as a right-click does. */
+  readonly hold: LongPress;
 }) {
   const { group } = props;
   const count = group.last - group.first + 1;
@@ -461,12 +469,17 @@ function GroupList(props: {
   return (
     <div
       ref={list}
-      class="cs-group-list"
-      style={{
-        left: `${rect.left}px`,
-        bottom: `${window.innerHeight - rect.top + 4}px`,
-        maxHeight: `${Math.max(rect.top - 8, 80)}px`,
-      }}
+      // On a phone, a bottom sheet across the width; elsewhere, a popover just above its group tab.
+      class={`cs-group-list${phone.value ? ' cs-sheet' : ''}`}
+      style={
+        phone.value
+          ? undefined
+          : {
+              left: `${rect.left}px`,
+              bottom: `${window.innerHeight - rect.top + 4}px`,
+              maxHeight: `${Math.max(rect.top - 8, 80)}px`,
+            }
+      }
       {...ROVING_GROUP}
       onDragLeave={(e) => {
         if (!(e.currentTarget as Node).contains(e.relatedTarget as Node | null)) setRowDrop(null);
@@ -543,6 +556,7 @@ function GroupList(props: {
                 e.preventDefault();
                 props.onMenu(i, e.clientX, e.clientY);
               }}
+              {...props.hold.on((x, y) => props.onMenu(i, x, y))}
             >
               <span
                 class="cs-tab-swatch"

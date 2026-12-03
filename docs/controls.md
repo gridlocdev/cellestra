@@ -82,6 +82,8 @@ Only the current item in each group is a `Tab` stop, and it carries the focus ou
 
 With the mouse, double-click a sheet tab to rename it, drag it to move it (a green marker shows where; drop it on a group tab to add it to the group), and right-click it for **Rename…**, **Duplicate**, **Tab Colour…**, **Delete** and **Group Sheets…**. Click a group tab to open its list of sheets; right-click the group tab for **Edit Group…**, **New Sheet in Group** and **Ungroup**, and a sheet in the list for the sheet's own items plus **Move Up**, **Move Down** and **Remove from Group**. Drag a group tab to move the whole group; drag a sheet in the list up or down to reorder it, or out onto the tab strip to take it out of the group. In **Tab Colour…** the arrow keys move between the colours.
 
+On a touch screen, hold a finger on a sheet tab, a group tab or a sheet in the group list to open its menu, the same one a right-click opens. Moving a sheet within its group, or out of it, is on that menu (**Move Up**, **Move Down**, **Remove from Group**), so nothing needs dragging.
+
 ## Dialogs and panels
 
 |                                               | Key                     |

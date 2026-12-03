@@ -5,7 +5,7 @@
 //
 // The grid draws on a canvas, so a cell is read the way a keyboard user reads it: go to it with the Name Box,
 // then read the formula bar.
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as base, type Locator, type Page } from '@playwright/test';
 import { NOW, seedData } from './server.ts';
 
 export { expect };
@@ -70,6 +70,21 @@ export async function runCommand(page: Page, name: string): Promise<void> {
   await page.keyboard.type(name);
   await page.keyboard.press('Enter');
   await expect(menu).toBeHidden();
+}
+
+/**
+ * Hold a finger on the middle of `target` for a long press, then lift it. The clock moves on instead of
+ * waiting. The page must be a touch screen (`hasTouch`).
+ */
+export async function hold(page: Page, target: Locator): Promise<void> {
+  const box = await target.boundingBox();
+  if (!box) throw new Error('hold: the target is not on screen');
+  const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+  await page.clock.runFor(600);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
 }
 
 /** Open a workbook from the E2E folder with Open… (⌘O), the way a user picks it from the NAS. */

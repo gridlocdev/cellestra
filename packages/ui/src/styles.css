@@ -491,8 +491,10 @@ input[type='number']::-webkit-inner-spin-button {
   white-space: nowrap;
   color: var(--cs-text-2);
 }
-.cs-tab:hover {
-  color: var(--cs-text);
+@media (hover: hover) {
+  .cs-tab:hover {
+    color: var(--cs-text);
+  }
 }
 /* The selected tab: full-strength text and an underline in the accent colour. A coloured tab's own
    bar (.cs-tab-color, drawn over this one) stays its colour, as in Excel. */
@@ -640,6 +642,10 @@ input[type='number']::-webkit-inner-spin-button {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--cs-border);
+}
+/* On a touch screen the box holds the focus while no field has it (Dialog.tsx); it needs no ring. */
+.cs-dialog:focus {
+  outline: none;
 }
 .cs-dialog h2 {
   font-size: 15px;
@@ -855,9 +861,14 @@ input[type='number']::-webkit-inner-spin-button {
   width: 15px;
   height: 15px;
 }
-.cs-context-item:hover:not(:disabled) {
-  background: var(--cs-accent);
-  color: var(--cs-accent-text);
+@media (hover: hover) {
+  .cs-context-item:hover:not(:disabled) {
+    background: var(--cs-accent);
+    color: var(--cs-accent-text);
+  }
+  .cs-context-item:hover:not(:disabled) .cs-context-key {
+    color: inherit;
+  }
 }
 .cs-context-item:disabled {
   opacity: 0.4;
@@ -869,9 +880,6 @@ input[type='number']::-webkit-inner-spin-button {
   margin-left: 16px;
   color: var(--cs-text-2);
   font-size: 12px;
-}
-.cs-context-item:hover:not(:disabled) .cs-context-key {
-  color: inherit;
 }
 .cs-context-check {
   width: 15px;
@@ -1002,9 +1010,11 @@ input[type='number']::-webkit-inner-spin-button {
   border-radius: 5px;
   cursor: default;
 }
-.cs-group-row:hover {
-  background: var(--cs-accent);
-  color: var(--cs-accent-text);
+@media (hover: hover) {
+  .cs-group-row:hover {
+    background: var(--cs-accent);
+    color: var(--cs-accent-text);
+  }
 }
 .cs-group-row .cs-tab-swatch {
   width: 12px;
@@ -1067,4 +1077,70 @@ input[type='number']::-webkit-inner-spin-button {
 .cs-tab.cs-drop-into {
   background: color-mix(in srgb, var(--cs-drop) 16%, transparent);
   box-shadow: inset 0 0 0 1.5px var(--cs-drop);
+}
+
+/* Touch screens (PRD §8.20, "Phone and iPad"). A finger gets 44 pt targets, and a held tab or row
+   doesn't start iOS's text selection or callout. */
+@media (pointer: coarse) {
+  .cs-footer {
+    height: 44px;
+  }
+  .cs-tab {
+    min-height: 44px;
+    padding: 0 14px;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .cs-tab[aria-selected='true']::after {
+    bottom: 4px;
+  }
+  .cs-footer .cs-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .cs-group-row,
+  .cs-context-item {
+    height: 44px;
+    -webkit-touch-callout: none;
+  }
+}
+
+/* A phone: menus and the group list open as bottom sheets across the width, and dialogs dock to the
+   bottom with their buttons by the thumb. */
+@media (max-width: 600px) {
+  /* The sheet tabs get the footer's width: the status items step aside (the title bar shows Edited),
+     all but a cell's input message and a circular reference warning. */
+  .cs-footer > .cs-status:not(.cs-input-message, .cs-circular),
+  .cs-footer > .cs-calc-badge {
+    display: none;
+  }
+  .cs-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    min-width: 0;
+    max-width: none;
+    max-height: 70dvh;
+    overflow: auto;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -8px 24px rgb(0 0 0 / 18%);
+  }
+  .cs-backdrop {
+    align-items: flex-end;
+    padding-top: 0;
+  }
+  .cs-backdrop > .cs-dialog {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    max-height: 90dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-width: 1px 0 0;
+    border-radius: 14px 14px 0 0;
+  }
 }

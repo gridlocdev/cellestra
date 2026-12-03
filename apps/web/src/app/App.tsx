@@ -11,6 +11,7 @@ import {
   FormulaBar,
   Grid,
   NasBrowser,
+  phone,
   QuickPick,
   region,
   SheetTabs,
@@ -476,7 +477,7 @@ function Footer({ app }: { readonly app: AppController }) {
         </span>
       )}
       {s.hasCircularReference.value && (
-        <span class="cs-status" style={{ color: 'var(--cs-danger)' }}>
+        <span class="cs-status cs-circular" style={{ color: 'var(--cs-danger)' }}>
           Circular reference
         </span>
       )}
@@ -560,9 +561,14 @@ function SheetMenu(props: { x: number; y: number; entries: readonly MenuEntry[];
       removeEventListener('pointerdown', close);
     };
   }, []);
-  // Open above the tab that was clicked (the tab bar is at the bottom), kept inside the window.
+  // Open above the tab that was clicked (the tab bar is at the bottom), kept inside the window. On a
+  // phone it is a bottom sheet across the width instead.
   const ref = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  const sheet = phone.value;
+  // An item acts only on a press that started on it after the menu opened: the finger whose long
+  // press opened the menu must not pick whatever is under it as it lifts.
+  const pressed = useRef<EventTarget | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     const w = el?.offsetWidth ?? 180;
@@ -575,15 +581,19 @@ function SheetMenu(props: { x: number; y: number; entries: readonly MenuEntry[];
   return (
     <div
       ref={ref}
-      class="cs-context-menu"
+      class={`cs-context-menu${sheet ? ' cs-sheet' : ''}`}
       role="menu"
       aria-label="Sheet actions"
-      style={{
-        left: `${(at ?? props).x}px`,
-        top: `${(at ?? props).y}px`,
-        minWidth: '180px',
-        visibility: at ? 'visible' : 'hidden',
-      }}
+      style={
+        sheet
+          ? undefined
+          : {
+              left: `${(at ?? props).x}px`,
+              top: `${(at ?? props).y}px`,
+              minWidth: '180px',
+              visibility: at ? 'visible' : 'hidden',
+            }
+      }
       onContextMenu={(e) => e.preventDefault()}
     >
       {props.entries.map((entry, i) =>
@@ -600,8 +610,11 @@ function SheetMenu(props: { x: number; y: number; entries: readonly MenuEntry[];
               // Keep the window listener from closing the menu before the click lands.
               e.stopPropagation();
               e.preventDefault();
+              pressed.current = e.currentTarget;
             }}
-            onClick={() => {
+            onClick={(e) => {
+              // A click from the keyboard (Enter, Space) has no press.
+              if (e.detail !== 0 && pressed.current !== e.currentTarget) return;
               props.onClose();
               entry.run();
             }}

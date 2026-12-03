@@ -171,7 +171,7 @@ e2e *args: build-web-nas
 e2e-update *args: build-web-nas
     pnpm exec playwright test -c e2e/playwright.config.ts --project=web --update-snapshots {{ args }}
 
-# Drive the app headlessly for a quick look: just drive click:budget.ods cmd:"Bold" shot:after aria
+# Drive the app headlessly for a quick look: just drive click:budget.ods cmd:"Bold" shot:after aria (--phone, --ipad-mini or --ipad for a touch screen)
 [group('quality')]
 [positional-arguments]
 drive *steps: build-web-nas

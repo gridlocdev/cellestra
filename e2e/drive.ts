@@ -1,13 +1,16 @@
 // Drive the app from the command line for a quick look, instead of writing a one-off browser script.
 // Starts the NAS server on a fixture, opens one headless browser, runs the steps, prints what happened.
 //
-//   just drive [--fixture basic] [--dark] <step>…
+//   just drive [--fixture basic] [--dark] [--phone|--ipad-mini|--ipad] <step>…
+//
+//   --phone, --ipad-mini, --ipad   a 390 × 844, 744 × 1133 or 820 × 1180 touch screen instead of a 1280 × 800 desktop
 //
 //   cmd:<command name>   run a command from the ⌘K menu       key:<chord>     press keys (ControlOrMeta+KeyS: key codes, not letters)
 //   type:<text>          type text                           click:<text>    click the first element showing it
 //   wait:<text>          wait until the text shows           shot:<name>     screenshot to .e2e-results/drive/
 //   aria                 print the page's accessibility tree (cheap to read, names every control)
 //   eval:<expression>    print the value of a JavaScript expression in the page
+//   tap:<text>           tap the first element showing it    size:<w>x<h>    resize the window (turn an iPad round)
 //
 // Errors (uncaught, console, failed requests) are printed at the end. Fixture data only, never the owner's files.
 import { spawn } from 'node:child_process';
@@ -25,17 +28,31 @@ const SERVER_START_MS = 15_000;
  */
 const STEP_PAUSE_MS = 50;
 
-function parseArgs(args: string[]): { fixture: string; dark: boolean; steps: string[] } {
+/** The touch screens `--phone`, `--ipad-mini` and `--ipad` stand for, upright. */
+const DEVICES: Record<string, { width: number; height: number }> = {
+  '--phone': { width: 390, height: 844 },
+  '--ipad-mini': { width: 744, height: 1133 },
+  '--ipad': { width: 820, height: 1180 },
+};
+
+function parseArgs(args: string[]): {
+  fixture: string;
+  dark: boolean;
+  device: { width: number; height: number } | null;
+  steps: string[];
+} {
   let fixture = 'basic';
   let dark = false;
+  let device: { width: number; height: number } | null = null;
   const steps: string[] = [];
   for (let i = 0; i < args.length; i++) {
     const arg = args[i] ?? '';
     if (arg === '--fixture') fixture = args[++i] ?? fixture;
     else if (arg === '--dark') dark = true;
+    else if (DEVICES[arg]) device = DEVICES[arg];
     else steps.push(arg);
   }
-  return { fixture, dark, steps };
+  return { fixture, dark, device, steps };
 }
 
 async function waitForServer(): Promise<void> {
@@ -51,10 +68,10 @@ async function waitForServer(): Promise<void> {
   throw new Error(`the server did not answer on ${BASE_URL}; run \`just build-web-nas\` first`);
 }
 
-const { fixture, dark, steps } = parseArgs(process.argv.slice(2));
+const { fixture, dark, device, steps } = parseArgs(process.argv.slice(2));
 if (steps.length === 0) {
   console.error(
-    'usage: just drive [--fixture basic] [--dark] cmd:<name> key:<chord> type:<text> shot:<name> aria …',
+    'usage: just drive [--fixture basic] [--dark] [--phone|--ipad-mini|--ipad] cmd:<name> key:<chord> type:<text> shot:<name> aria …',
   );
   process.exit(2);
 }
@@ -82,7 +99,8 @@ try {
   await waitForServer();
   const browser = await chromium.launch();
   const page = await browser.newPage({
-    viewport: { width: 1280, height: 800 },
+    viewport: device ?? { width: 1280, height: 800 },
+    ...(device && { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }),
     colorScheme: dark ? 'dark' : 'light',
     reducedMotion: 'reduce',
   });
@@ -119,6 +137,15 @@ try {
       case 'click':
         await page.getByText(value).first().click();
         break;
+      case 'tap':
+        await page.getByText(value).first().tap();
+        break;
+      case 'size': {
+        const [width, height] = value.split('x').map(Number);
+        if (!width || !height) throw new Error(`size:${value} is not <width>x<height>`);
+        await page.setViewportSize({ width, height });
+        break;
+      }
       case 'wait':
         await page.getByText(value).first().waitFor({ timeout: 5000 });
         break;

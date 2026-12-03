@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Sheet groups on a phone and an iPad.** Hold a finger on a sheet tab, a group tab or a sheet in a group's list to open its menu, as a right-click does. Tabs, list rows and menu items are big enough for a finger. On a phone, the group list and these menus open as sheets along the bottom of the screen, dialogs sit at the bottom by your thumb and don't raise the keyboard unless typing is the point, and the status items at the foot of the window step aside so the sheet tabs get the room.
 - **Insert Sheet is now New Sheet**, and the **+** button, the Insert tab's button and the group list's last row say **New Sheet** and **New Sheet in Group** to match. Big ribbon buttons with a two-line label keep their icon level with the others. Searching the command menu for "insert sheet" still finds it.
 - **Name a sheet as you add it.** Turn on **Ask for a name for each new sheet** in **Settings…**, and **New Sheet** (the **+** button, `⇧F11`) and **New Sheet in Group** ask for the new sheet's name first instead of calling it `Sheet5`. It's off by default.
 - **New Sheet in Group…** (the command menu and the Home tab's **Format** menu) lists the workbook's groups; pick one to add a new sheet at the end of it and switch to it.

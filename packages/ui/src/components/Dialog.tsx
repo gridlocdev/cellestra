@@ -16,16 +16,20 @@ export function Dialog(props: {
   readonly onSubmit?: () => void;
 }) {
   const ref = useRef<HTMLFormElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   // Before the next key event: keys typed right after the dialog opens must not reach what is behind it.
   useLayoutEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     // The control marked autofocus wins, then a list's current item, then the first control: a
-    // selector list would pick whichever comes first in the page, such as a Don't Save button.
+    // selector list would pick whichever comes first in the page, such as a Don't Save button. On a
+    // touch screen only autofocus takes a field, so opening a dialog doesn't throw the on-screen
+    // keyboard over it; the dialog itself holds focus instead.
     const form = ref.current;
+    const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     const first =
       form?.querySelector<HTMLElement>('[autofocus]') ??
       form?.querySelector<HTMLElement>('[data-focused]') ??
-      form?.querySelector<HTMLElement>('input, select, button');
+      (touch ? box.current : form?.querySelector<HTMLElement>('input, select, button'));
     first?.focus();
     return () => {
       if (previous?.isConnected && previous !== document.body) previous.focus();
@@ -38,19 +42,27 @@ export function Dialog(props: {
         if (e.target === e.currentTarget) props.onClose();
       }}
     >
-      <div class={`cs-dialog ${props.class ?? ''}`} role="dialog" aria-modal="true" aria-label={props.title}>
+      <div
+        ref={box}
+        class={`cs-dialog ${props.class ?? ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={props.title}
+        tabIndex={-1}
+        // On the box, not the form: on a touch screen the box itself can hold the focus.
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            props.onClose();
+          } else if (ref.current && !submitOnKey(ref.current, e)) {
+            trapTab(ref.current, e);
+          }
+        }}
+      >
         <form
           ref={ref}
           style={{ display: 'contents' }}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.preventDefault();
-              e.stopPropagation();
-              props.onClose();
-            } else if (ref.current && !submitOnKey(ref.current, e)) {
-              trapTab(ref.current, e);
-            }
-          }}
           onSubmit={(e) => {
             e.preventDefault();
             props.onSubmit?.();

@@ -1,0 +1,117 @@
+// Sheet groups on a phone and an iPad (PRD §8.20, "Phone and iPad"): a finger's long press opens the
+// menus a right-click does, targets are 44 pt, and on a phone the menus, the group list and dialogs
+// open as bottom sheets.
+import type { Locator, Page } from '@playwright/test';
+import { expect, hold, openApp, openFile, runCommand, test } from './fixtures.ts';
+
+const PHONE = { width: 390, height: 844 };
+const IPAD_MINI = { width: 744, height: 1133 };
+
+/** Open budget.ods with Sheet1 to Sheet4, then group Sheet2 and Sheet3 as Q1 from Sheet2's held tab. */
+async function setUp(page: Page): Promise<void> {
+  await openApp(page);
+  await openFile(page, 'budget.ods');
+  for (let i = 0; i < 3; i++) await runCommand(page, 'New Sheet');
+  await hold(page, page.getByRole('tab', { name: 'Sheet2' }));
+  await page.getByRole('menuitem', { name: 'Group Sheets…' }).tap();
+  const dialog = page.getByRole('dialog', { name: 'Group Sheets' });
+  await dialog.getByLabel('Name').fill('Q1');
+  await dialog.getByLabel('To').selectOption({ label: 'Sheet3' });
+  await dialog.getByRole('button', { name: 'OK' }).tap();
+  await expect(dialog).toBeHidden();
+}
+
+async function box(target: Locator) {
+  const b = await target.boundingBox();
+  if (!b) throw new Error('not on screen');
+  return b;
+}
+
+/** Whether `target` is a bottom sheet: the window's full width, resting on its bottom edge. */
+async function expectSheet(page: Page, target: Locator): Promise<void> {
+  const b = await box(target);
+  const size = page.viewportSize()!;
+  expect(b.x).toBe(0);
+  expect(b.width).toBe(size.width);
+  expect(Math.round(b.y + b.height)).toBe(size.height);
+}
+
+// On a phone.
+test.describe('Sheet groups', () => {
+  test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
+  test.beforeEach(async ({ seed, page }) => {
+    seed('basic');
+    await setUp(page);
+  });
+
+  test('on a phone, a held tab opens its menu as a bottom sheet, and its dialogs dock to the bottom', async ({
+    page,
+  }) => {
+    const tab = page.getByRole('tab', { name: 'Sheet4' });
+    expect((await box(tab)).height).toBeGreaterThanOrEqual(44);
+    await hold(page, tab);
+    const menu = page.getByRole('menu', { name: 'Sheet actions' });
+    // The finger that opened it picked nothing as it lifted.
+    await expect(menu).toBeVisible();
+    await expectSheet(page, menu);
+    expect((await box(menu.getByRole('menuitem', { name: 'Rename…' }))).height).toBeGreaterThanOrEqual(44);
+    await menu.getByRole('menuitem', { name: 'Tab Colour…' }).tap();
+    const dialog = page.getByRole('dialog', { name: 'Tab Colour' });
+    await expectSheet(page, dialog);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  });
+
+  test('on a phone, the group list is a bottom sheet whose held rows move sheets without dragging', async ({
+    page,
+  }) => {
+    const group = page.getByRole('tab', { name: 'Q1, group of 2 sheets' });
+    expect((await box(group)).height).toBeGreaterThanOrEqual(44);
+    await group.tap();
+    const list = page.getByRole('listbox', { name: 'Sheets in Q1' });
+    await expectSheet(page, page.locator('.cs-group-list'));
+    const row = list.getByRole('option', { name: 'Sheet2' });
+    expect((await box(row)).height).toBeGreaterThanOrEqual(44);
+
+    await hold(page, row);
+    const menu = page.getByRole('menu', { name: 'Sheet actions' });
+    await expectSheet(page, menu);
+    await menu.getByRole('menuitem', { name: 'Move Down' }).tap();
+    await expect(list.getByRole('option')).toHaveText(['Sheet3', 'Sheet2']);
+  });
+
+  test('on a phone, a held group tab opens the group menu', async ({ page }) => {
+    await hold(page, page.getByRole('tab', { name: 'Q1, group of 2 sheets' }));
+    const menu = page.getByRole('menu', { name: 'Sheet actions' });
+    await expect(menu.getByRole('menuitem', { name: 'Edit Group…' })).toBeVisible();
+    // A long press doesn't also open the list, as a tap would.
+    await expect(page.getByRole('listbox', { name: 'Sheets in Q1' })).toBeHidden();
+  });
+});
+
+// On an iPad mini, upright.
+test.describe('Sheet groups', () => {
+  test.use({ viewport: IPAD_MINI, hasTouch: true, isMobile: true });
+  test.beforeEach(async ({ seed, page }) => {
+    seed('basic');
+    await setUp(page);
+  });
+
+  test('on an iPad, menus and the group list open beside their tab, at touch sizes', async ({ page }) => {
+    const group = page.getByRole('tab', { name: 'Q1, group of 2 sheets' });
+    const tab = await box(group);
+    await group.tap();
+    const list = await box(page.locator('.cs-group-list'));
+    expect(list.width).toBeLessThan(IPAD_MINI.width / 2);
+    expect(list.y + list.height).toBeLessThanOrEqual(tab.y);
+    const row = page.getByRole('listbox', { name: 'Sheets in Q1' }).getByRole('option', { name: 'Sheet3' });
+    expect((await box(row)).height).toBeGreaterThanOrEqual(44);
+
+    await page.keyboard.press('Escape');
+    await hold(page, page.getByRole('tab', { name: 'Sheet4' }));
+    const menu = await box(page.getByRole('menu', { name: 'Sheet actions' }));
+    expect(menu.width).toBeLessThan(IPAD_MINI.width / 2);
+    // Above the finger, which held the middle of the tab.
+    expect(menu.y + menu.height).toBeLessThanOrEqual(tab.y + tab.height / 2);
+  });
+});
