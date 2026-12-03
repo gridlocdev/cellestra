@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Insert Sheet is now New Sheet**, and the **+** button and the group list's last row say **New Sheet** and **New Sheet in Group** to match. Searching the command menu for "insert sheet" still finds it.
+- **Insert Sheet is now New Sheet**, and the **+** button, the Insert tab's button and the group list's last row say **New Sheet** and **New Sheet in Group** to match. Big ribbon buttons with a two-line label keep their icon level with the others. Searching the command menu for "insert sheet" still finds it.
 - **Name a sheet as you add it.** Turn on **Ask for a name for each new sheet** in **Settings…**, and **New Sheet** (the **+** button, `⇧F11`) and **New Sheet in Group** ask for the new sheet's name first instead of calling it `Sheet5`. It's off by default.
 - **New Sheet in Group…** (the command menu and the Home tab's **Format** menu) lists the workbook's groups; pick one to add a new sheet at the end of it and switch to it.
 - **Drag sheets and groups.** Drag a group tab to move all its sheets, or drop a sheet tab on a group tab to add it to the end of the group. In an open group list, drag a sheet up or down to reorder it, or out onto the tab strip to take it out of the group. A green marker shows where it will land and only offers places that keep each group together. Moving a sheet tab by dragging is now one undo step instead of clearing the undo history.

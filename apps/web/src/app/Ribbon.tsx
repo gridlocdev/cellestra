@@ -415,7 +415,7 @@ function InsertTab(ctx: Ctx) {
     <>
       <Group label="Sheets">
         <div class="rb-row">
-          <Big {...ctx} id="insert.sheet" label="Sheet" />
+          <Big {...ctx} id="insert.sheet" label="New sheet" />
           <Big {...ctx} id="insert.chartSheet" label="Chart" />
         </div>
       </Group>

@@ -344,15 +344,16 @@
   height: 12px;
 }
 
+/* Icons sit at the same height whether the label takes one line or two, level with a split button's. */
 .rb-big {
   width: 60px;
   height: 70px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 4px;
-  padding: 4px 2px;
+  padding: 7px 2px 4px;
   border-radius: 6px;
   font-size: 12px;
   font-weight: 500;
