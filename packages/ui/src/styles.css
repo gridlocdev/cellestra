@@ -493,6 +493,23 @@ input[type='number']::-webkit-inner-spin-button {
   box-shadow: 0 0 0 1px var(--cs-border);
   font-weight: 500;
 }
+/* A thin bar between neighbouring tabs, in the gap. It hides beside the selected or hovered tab,
+   whose own background already sets it apart. */
+.cs-tab + .cs-tab::before {
+  content: '';
+  position: absolute;
+  left: -1.5px;
+  top: 25%;
+  height: 50%;
+  width: 1px;
+  background: var(--cs-border);
+}
+.cs-tab[aria-selected='true']::before,
+.cs-tab[aria-selected='true'] + .cs-tab::before,
+.cs-tab:hover::before,
+.cs-tab:hover + .cs-tab::before {
+  visibility: hidden;
+}
 /* A tab's colour: a straight bar under the name, clear of the rounded corners (PRD §8.20). */
 .cs-tab-color {
   position: absolute;
