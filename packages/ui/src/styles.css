@@ -276,9 +276,10 @@ input[type='number']::-webkit-inner-spin-button {
   z-index: 2;
   margin: 0;
   border: 2px solid var(--cs-accent);
-  /* Same colours as the grid canvas (palette.ts), so it follows the theme. */
-  background: var(--cs-bg);
-  color: var(--cs-text);
+  /* Same colours as the grid canvas (palette.ts, set on .cs-grid), so it follows the grid's theme. */
+  background: var(--cs-grid-canvas, var(--cs-bg));
+  color: var(--cs-grid-text, var(--cs-text));
+  color-scheme: var(--cs-grid-scheme, inherit);
   resize: none;
   outline: none;
   overflow: hidden;

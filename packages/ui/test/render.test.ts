@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CellRange, CellStyles, CellValue, DataEditCommands, Workbook, table } from '@cellestra/core';
 import { Axis } from '../src/grid/axis.ts';
 import { fitText } from '../src/grid/cellText.ts';
-import { lightPalette } from '../src/grid/palette.ts';
+import { darkPalette, lightPalette } from '../src/grid/palette.ts';
 import {
   checkboxRect,
   fillHandleRect,
@@ -82,6 +82,61 @@ describe('selection outline', () => {
         ],
       }),
     ).not.toContain(2);
+  });
+});
+
+describe('header colours', () => {
+  /** Every fillRect, with the fill colour at the time. */
+  function fills(headerPalette?: typeof lightPalette) {
+    const rects: { rect: number[]; color: unknown }[] = [];
+    const state: Record<string | symbol, unknown> = {};
+    const ctx = new Proxy(state, {
+      get(target, key) {
+        if (key in target) return target[key];
+        if (key === 'measureText') return (text: string) => ({ width: text.length * 6 });
+        if (key === 'fillRect') return (...rect: number[]) => rects.push({ rect, color: target.fillStyle });
+        return () => {};
+      },
+      set(target, key, value) {
+        target[key] = value;
+        return true;
+      },
+    }) as unknown as CanvasRenderingContext2D;
+    const workbook = Workbook.createNew();
+    renderGrid({
+      ctx,
+      viewport: new Viewport({
+        columns: new Axis(16384, 64, []),
+        rows: new Axis(1048576, 20, []),
+        frozenColumns: 0,
+        frozenRows: 0,
+        scrollX: 0,
+        scrollY: 0,
+        zoom: 1,
+        width: HEADER_WIDTH + 64 * 10,
+        height: HEADER_HEIGHT + 20 * 20,
+      }),
+      sheet: workbook.worksheets[0]!,
+      styles: workbook.styles,
+      palette: lightPalette,
+      headerPalette,
+      selection: ONE_CELL,
+      display: () => ({ text: '' }),
+    });
+    const corner = rects.filter((r) => r.rect[0] === 0 && r.rect[1] === 0).at(-1);
+    return { corner: corner?.color, colors: new Set(rects.map((r) => r.color)) };
+  }
+
+  it('draws the headers in the cells’ colours when they have none of their own', () => {
+    expect(fills().corner).toBe(lightPalette.headerFill);
+  });
+
+  it('frames light cells in dark headers when the window is dark', () => {
+    const { corner, colors } = fills(darkPalette);
+    expect(corner).toBe(darkPalette.headerFill);
+    expect(colors).toContain(darkPalette.activeHeaderFill);
+    expect(colors).toContain(lightPalette.canvas);
+    expect(colors).not.toContain(lightPalette.headerFill);
   });
 });
 

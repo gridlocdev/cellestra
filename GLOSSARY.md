@@ -84,6 +84,10 @@ Cellestra is a spreadsheet editor for OpenDocument spreadsheets (`.ods`) that ru
 
 **Compact toolbar**: The one-row layout chosen in **Settings…** in place of the **Ribbon**. _Avoid_: toolbar (for the ribbon)
 
+**App appearance**: The theme (light, dark or the system's) of the window around the sheet. Set in **Settings…**; **Toggle Dark Mode** switches it.
+
+**Grid theme**: The theme the cells and chart sheets draw in (the row and column headers follow the **App appearance**), shown as **Cell grid** in **Settings…**. It follows the **App appearance** unless it is set on its own. _Avoid_: sheet theme, document theme (a document has no theme of its own)
+
 **Formula bar**: The line above the grid that shows and edits the **Active cell**'s contents.
 
 **Name Box**: The box at the left of the **Formula bar** that shows the **Active cell**'s address and goes to an address, **Name** or **Table** typed into it.

@@ -61,3 +61,36 @@ test.describe('Sheets and the grid', () => {
     await expect(page).toHaveScreenshot('budget-dark.png');
   });
 });
+
+test.describe('Appearance', () => {
+  test.beforeEach(async ({ seed, page }) => {
+    seed('basic');
+    await openApp(page);
+    await openFile(page, 'budget.ods');
+  });
+
+  test('the cell grid can stay light while the app around it is dark', async ({ page }) => {
+    await runCommand(page, 'Settings…');
+    const settings = page.getByRole('dialog', { name: 'Settings' });
+    await settings.getByLabel('App appearance').selectOption('dark');
+    await settings.getByLabel('Cell grid').selectOption('light');
+    await settings.getByRole('button', { name: 'Done' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    // The blank cells far from the data draw in the light canvas colour.
+    const corner = await page.locator('.cs-grid-canvas').evaluate((c: HTMLCanvasElement) => {
+      const px = c.getContext('2d')!.getImageData(c.width - 40, c.height - 20, 1, 1).data;
+      return [px[0], px[1], px[2]];
+    });
+    expect(corner).toEqual([255, 255, 255]);
+    // The row and column headers stay dark, so the window wraps round the cells.
+    const header = await page.locator('.cs-grid-canvas').evaluate((c: HTMLCanvasElement) => {
+      const px = c.getContext('2d')!.getImageData(2, c.height - 20, 1, 1).data;
+      return [px[0], px[1], px[2]];
+    });
+    expect(header).toEqual([0x2a, 0x2a, 0x2a]);
+    // So does the cell editor.
+    await goTo(page, 'H20');
+    await page.keyboard.press('F2');
+    await expect(page.locator('.cs-grid-editor')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  });
+});

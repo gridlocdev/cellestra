@@ -73,6 +73,10 @@ A workbook has any number of sheets: **Insert Sheet**, **Rename Sheet…**, **Du
 
 The status bar under the grid narrates the last edit ("Pasted A1:C4", "Inserted rows", "Undid Sort"), sums the selection, and shows the calculation mode (Auto or Manual), the zoom, and when the file was last saved ("Saved 14:05", or "Edited" once it has changed since).
 
+## Appearance
+
+The app and the cell grid each have their own theme in **Settings…** (`⌘,`): **App appearance** for the window around the sheet, row and column headers included, and **Cell grid** for the cells themselves. Keep the window dark and the cells light, as in Excel, or let the grid match the app, which it does by default.
+
 ## The keyboard
 
 Every command can be reached from the keyboard. `⌘K` opens the command menu, which searches every command and shows its shortcut, and `⌘⇧P` switches sheets. **Keyboard Shortcuts** (`⌘/`) lists them all in the app, and **Look Up a Key…** there tells you what any key does. In a dialog, `⌘Enter` runs its main button from any field. See [Controls](controls.md) for the full list.

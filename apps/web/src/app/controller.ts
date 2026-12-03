@@ -113,6 +113,13 @@ import { findMatches, nextMatch, replaceIn, replaceableText, type FindMatch } fr
 export const NAS_BUILD = import.meta.env.VITE_CELLESTRA_NAS === '1';
 
 export type Theme = 'system' | 'light' | 'dark';
+/** The cell grid's theme: the app's own (`'app'`) or its own choice, so dark chrome can frame light cells. */
+export type GridTheme = 'app' | Theme;
+
+/** A stored grid theme, or `'app'` when it is missing or not one of the choices. */
+export function parseGridTheme(raw: string | null): GridTheme {
+  return raw === 'system' || raw === 'light' || raw === 'dark' ? raw : 'app';
+}
 
 /** The one modal at a time. Promise-backed dialogs resolve through `resolve`. */
 export type DialogState =
@@ -203,6 +210,7 @@ const BASE_GRID_ZOOM = 1.3;
 export const MIN_ZOOM = 0.25;
 export const MAX_ZOOM = 4;
 const THEME_KEY = 'cellestra.theme';
+const GRID_THEME_KEY = 'cellestra.gridTheme';
 const LAYOUT_KEY = 'cellestra.layout';
 const RIBBON_COLLAPSED_KEY = 'cellestra.ribbonCollapsed';
 const AUTO_SAVE_KEY = 'cellestra.autoSaveSeconds';
@@ -327,7 +335,16 @@ export class AppController {
   readonly isDark = computed(() =>
     this.theme.value === 'system' ? this.prefersDark.value : this.theme.value === 'dark',
   );
-  readonly palette = computed(() => (this.isDark.value ? darkPalette : lightPalette));
+  readonly gridTheme = signal<GridTheme>(parseGridTheme(stored(GRID_THEME_KEY)));
+  /** Whether the cells (and a chart sheet) draw dark: the app's theme unless the grid has its own. */
+  readonly isGridDark = computed(() => {
+    const t = this.gridTheme.value;
+    if (t === 'app') return this.isDark.value;
+    return t === 'system' ? this.prefersDark.value : t === 'dark';
+  });
+  readonly palette = computed(() => (this.isGridDark.value ? darkPalette : lightPalette));
+  /** The row and column headers are part of the window, as in Excel: they follow the app's theme. */
+  readonly headerPalette = computed(() => (this.isDark.value ? darkPalette : lightPalette));
   readonly layout = signal<Layout>(stored(LAYOUT_KEY) === 'bar' ? 'bar' : 'ribbon');
   /** The ribbon shows only its tabs; clicking one opens it. */
   readonly ribbonCollapsed = signal(stored(RIBBON_COLLAPSED_KEY) === 'true');
@@ -379,6 +396,7 @@ export class AppController {
       store(THEME_KEY, this.theme.value);
       document.documentElement.dataset.theme = this.isDark.value ? 'dark' : 'light';
     });
+    effect(() => store(GRID_THEME_KEY, this.gridTheme.value));
     effect(() => {
       store(LAYOUT_KEY, this.layout.value);
       store(RIBBON_COLLAPSED_KEY, String(this.ribbonCollapsed.value));

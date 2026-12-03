@@ -9,7 +9,7 @@ export function ChartPane({ app }: { readonly app: AppController }) {
       workbook={s.workbook.value}
       sheet={s.activeSheet.value}
       version={s.version.value}
-      dark={app.isDark.value}
+      dark={app.isGridDark.value}
       onChange={(next, notice) => app.setChart(next, notice)}
       onPick={(field) => app.startChartPick(field)}
       onMakeTable={(name) => app.makeChartTable(name)}

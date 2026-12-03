@@ -159,7 +159,7 @@ test.describe('The keyboard', () => {
     // From a dropdown too, where plain Enter would not submit.
     await runCommand(page, 'Settings…');
     const settings = page.getByRole('dialog', { name: 'Settings' });
-    await settings.getByLabel('Appearance').focus();
+    await settings.getByLabel('App appearance').focus();
     await page.keyboard.press('ControlOrMeta+Enter');
     await expect(settings).toBeHidden();
 

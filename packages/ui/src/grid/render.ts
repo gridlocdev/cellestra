@@ -35,6 +35,11 @@ export interface RenderInput {
   readonly sheet: Worksheet;
   readonly styles: StylePool;
   readonly palette: GridPalette;
+  /**
+   * The row and column headers' colours, when they follow the app rather than the cells: a dark
+   * window round light cells frames them in dark headers. Omitted, the headers use `palette`.
+   */
+  readonly headerPalette?: GridPalette;
   readonly selection: RenderSelection;
   /** Formatted text for a cell's value (number formats, dates, locale). */
   readonly display: (value: CellValue, style: CellStyle) => DisplayText;
@@ -807,7 +812,8 @@ function drawSelection(input: RenderInput, pane: Range): void {
 }
 
 function drawHeaders(input: RenderInput): void {
-  const { ctx, viewport: v, palette, selection } = input;
+  const { ctx, viewport: v, selection } = input;
+  const palette = input.headerPalette ?? input.palette;
   const inSel = (pred: (r: RenderSelection['ranges'][number]) => boolean) => selection.ranges.some(pred);
   ctx.font = `${11 * Math.min(1.5, Math.max(0.75, v.zoom))}px system-ui, -apple-system, sans-serif`;
   ctx.textBaseline = 'middle';

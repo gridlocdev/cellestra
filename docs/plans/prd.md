@@ -323,6 +323,14 @@ Two keyboard-summoned overlays are the fast path to "do a thing" and "go somewhe
 
 Neither palette is the *only* way to do anything: every command is still in the menu bar and the command bar, and sheets are still switchable from the tab strip (§6.1).
 
+### 6.8 Appearance
+
+Settings… holds two themes, as Excel and Numbers let a dark window frame light cells:
+- **App appearance** (Match system · Light · Dark) colours the chrome: the ribbon or toolbar, formula bar, the row and column headers, sheet tabs, status bar, dialogs and menus. The headers belong to the window, as in Excel, so a dark window wraps light cells on all sides. **Toggle Dark Mode** switches this one.
+- **Cell grid** (Match app · Match system · Light · Dark) colours what the document draws on: the cells, gridlines, table bands, chips, the cell editor and a chart sheet. **Match app** is the default, so the grid follows the app until it is given its own.
+
+Both are kept per user in the browser's storage, not in the document.
+
 ## 7. User experience principles (Jakob Nielsen's 10 heuristics)
 
 I use Nielsen's heuristics as a checklist to keep the design honest. Each below is a *product requirement*. (Implementation is in `architecture.md`.)

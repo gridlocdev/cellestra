@@ -26,6 +26,7 @@ import {
   autoSaveFromInput,
   wheelZoomFactor,
   type AppController,
+  type GridTheme,
   type Layout,
   type Theme,
 } from './controller.ts';
@@ -268,6 +269,7 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
             selection={app.selection}
             zoom={app.gridZoom}
             palette={app.palette}
+            headerPalette={app.headerPalette}
             showFormulas={app.showFormulas}
             controller={app.grid}
           />
@@ -1104,6 +1106,9 @@ function FindDialog({ app }: { readonly app: AppController }) {
 
 function SettingsDialog({ app, onClose }: { readonly app: AppController; readonly onClose: () => void }) {
   const themes: Theme[] = ['system', 'light', 'dark'];
+  const gridThemes: GridTheme[] = ['app', ...themes];
+  const themeLabel = (t: GridTheme) =>
+    t === 'app' ? 'Match app' : t === 'system' ? 'Match system' : t[0]!.toUpperCase() + t.slice(1);
   return (
     <Dialog
       title="Settings"
@@ -1117,14 +1122,27 @@ function SettingsDialog({ app, onClose }: { readonly app: AppController; readonl
     >
       <div style={{ display: 'grid', gap: '12px', minWidth: '320px' }}>
         <label style={{ display: 'grid', gap: '4px' }}>
-          Appearance
+          App appearance
           <select
             value={app.theme.value}
             onChange={(e) => (app.theme.value = e.currentTarget.value as Theme)}
           >
             {themes.map((t) => (
               <option key={t} value={t}>
-                {t === 'system' ? 'Match system' : t[0]!.toUpperCase() + t.slice(1)}
+                {themeLabel(t)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label style={{ display: 'grid', gap: '4px' }}>
+          Cell grid
+          <select
+            value={app.gridTheme.value}
+            onChange={(e) => (app.gridTheme.value = e.currentTarget.value as GridTheme)}
+          >
+            {gridThemes.map((t) => (
+              <option key={t} value={t}>
+                {themeLabel(t)}
               </option>
             ))}
           </select>

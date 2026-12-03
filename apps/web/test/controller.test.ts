@@ -110,6 +110,35 @@ describe('blocked storage', () => {
   });
 });
 
+describe('the grid theme', () => {
+  it('follows the app until it is given its own', async () => {
+    const app = await makeApp();
+    expect(app.gridTheme.value).toBe('app');
+    app.theme.value = 'dark';
+    expect(app.isGridDark.value).toBe(true);
+    expect(app.palette.value.dark).toBe(true);
+    app.gridTheme.value = 'light';
+    expect(app.isDark.value).toBe(true);
+    expect(app.isGridDark.value).toBe(false);
+    expect(app.palette.value.dark).toBe(false);
+    app.theme.value = 'light';
+    app.gridTheme.value = 'dark';
+    expect(app.palette.value.dark).toBe(true);
+    app.gridTheme.value = 'system'; // matchMedia says light here
+    expect(app.palette.value.dark).toBe(false);
+    app.gridTheme.value = 'app';
+    app.theme.value = 'system';
+  });
+
+  it('reads back what was stored, and anything else as following the app', async () => {
+    const { parseGridTheme } = await import('../src/app/controller.ts');
+    expect(parseGridTheme('light')).toBe('light');
+    expect(parseGridTheme('system')).toBe('system');
+    expect(parseGridTheme(null)).toBe('app');
+    expect(parseGridTheme('sepia')).toBe('app');
+  });
+});
+
 describe('saving', () => {
   it('keeps edits made during an in-flight save dirty', async () => {
     const app = await makeApp();

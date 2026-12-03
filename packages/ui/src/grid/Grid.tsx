@@ -93,6 +93,8 @@ export interface GridProps {
   readonly selection: Selection;
   readonly zoom: ReadonlySignal<number>;
   readonly palette: ReadonlySignal<GridPalette>;
+  /** The row and column headers' colours, when they differ from the cells' (see `RenderInput`). */
+  readonly headerPalette?: ReadonlySignal<GridPalette>;
   readonly showFormulas?: ReadonlySignal<boolean>;
   /** Imperative handle: the formula bar asks the grid to start / end editing. */
   readonly controller?: { current: GridController | null };
@@ -131,7 +133,7 @@ const reducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
-export function Grid({ host, selection, zoom, palette, showFormulas, controller }: GridProps) {
+export function Grid({ host, selection, zoom, palette, headerPalette, showFormulas, controller }: GridProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   /** The line shown while dragging a column/row edge; the size is committed once, on release. */
   const guideRef = useRef<HTMLDivElement>(null);
@@ -305,6 +307,7 @@ export function Grid({ host, selection, zoom, palette, showFormulas, controller 
       sheet: host.sheet.value,
       styles: host.styles,
       palette: palette.value,
+      headerPalette: headerPalette?.value,
       selection: sel,
       display: (val, style) => host.display(val, style),
       conditional: host.conditionalStyle?.bind(host),
@@ -338,7 +341,10 @@ export function Grid({ host, selection, zoom, palette, showFormulas, controller 
   };
 
   // Redraw on any signal the frame reads.
-  useEffect(() => effect(() => draw()), [size, editing, host, selection, zoom, palette, showFormulas]);
+  useEffect(
+    () => effect(() => draw()),
+    [size, editing, host, selection, zoom, palette, headerPalette, showFormulas],
+  );
 
   // The marquee's ants march while it is up, unless the system asks for reduced motion: then the
   // dashes stand still.
@@ -1029,6 +1035,12 @@ export function Grid({ host, selection, zoom, palette, showFormulas, controller 
     <div
       ref={rootRef}
       class="cs-grid"
+      // The cell editor takes the grid's colours, which can differ from the app's theme.
+      style={{
+        '--cs-grid-canvas': palette.value.canvas,
+        '--cs-grid-text': palette.value.defaultText,
+        '--cs-grid-scheme': palette.value.dark ? 'dark' : 'light',
+      }}
       tabIndex={0}
       role="grid"
       aria-label="Spreadsheet"
