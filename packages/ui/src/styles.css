@@ -131,7 +131,8 @@ input[type='number']::-webkit-inner-spin-button {
 /*
  * Focus. The app draws it in --cs-focus; the browser's own ring never shows. Buttons and fields get
  * the ring from :focus-visible. A tab strip, list or menu marks its current item from app state
- * ([data-focused] inside [data-roving], see roving.ts), and DOM focus follows that state. The grid
+ * ([data-focused] inside [data-roving], see roving.ts), ringed while the keyboard is in the group, and
+ * DOM focus follows that state. The grid
  * shows its focus as the cell cursor; text fields with no border of their own get an inset ring.
  */
 :focus {
@@ -141,7 +142,8 @@ input[type='number']::-webkit-inner-spin-button {
   outline: 2px solid var(--cs-focus);
   outline-offset: 1px;
 }
-[data-roving]:focus-within [data-focused] {
+/* Only while the keyboard has the group: a mouse press on an item never draws a ring. */
+[data-roving]:has(:focus-visible) [data-focused] {
   outline: 2px solid var(--cs-focus);
   outline-offset: -2px;
 }

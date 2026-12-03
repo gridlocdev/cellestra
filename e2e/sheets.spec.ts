@@ -67,6 +67,32 @@ test.describe('Sheets and the grid', () => {
     await expect(tab.locator('.cs-tab-color')).toHaveCount(0);
   });
 
+  test('clicking tabs never draws a focus box; the keyboard still does', async ({ page }) => {
+    await runCommand(page, 'Insert Sheet');
+    await runCommand(page, 'Insert Sheet');
+    const strip = page.getByRole('tablist', { name: 'Sheets' });
+    /** Names of the tabs with an outline drawn. */
+    const outlined = () =>
+      strip
+        .getByRole('tab')
+        .evaluateAll((tabs) =>
+          tabs.filter((t) => getComputedStyle(t).outlineStyle !== 'none').map((t) => t.textContent),
+        );
+    const box = (await strip.getByRole('tab', { name: 'Sheet1' }).boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    expect(await outlined(), 'while the mouse is down').toEqual([]);
+    await page.mouse.up();
+    await expect(strip.getByRole('tab', { name: 'Sheet1', selected: true })).toBeVisible();
+    expect(await outlined(), 'after the click').toEqual([]);
+
+    await strip.getByRole('tab', { name: 'Sheet1' }).click();
+    await page.keyboard.press('F6'); // from the grid to the sheet tabs
+    await page.keyboard.press('ArrowRight');
+    await expect(strip.getByRole('tab', { name: 'Sheet2', selected: true })).toBeFocused();
+    expect(await outlined(), 'from the keyboard').toEqual(['Sheet2']);
+  });
+
   test('the status bar sums the selection', async ({ page }) => {
     await goTo(page, 'B2:C3');
     await expect(page.getByText('Sum 2,995')).toBeVisible();
@@ -112,6 +138,10 @@ test.describe('Sheet groups', () => {
     await group.click();
     const list = page.getByRole('listbox', { name: 'Sheets in Q1' });
     await expect(list.getByRole('option')).toHaveText(['Sheet2', 'Sheet3']);
+    const ringed = await list
+      .getByRole('option')
+      .evaluateAll((rows) => rows.filter((r) => getComputedStyle(r).outlineStyle !== 'none').length);
+    expect(ringed, 'a list opened with the mouse draws no focus box').toBe(0);
     const [listBox, tabBox] = [await list.boundingBox(), await group.boundingBox()];
     expect(listBox!.y + listBox!.height, 'the list opens upwards').toBeLessThanOrEqual(tabBox!.y);
     await list.getByRole('option', { name: 'Sheet3' }).click();
