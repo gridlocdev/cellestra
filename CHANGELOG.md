@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Name a sheet as you add it.** Turn on **Ask for a name when adding a sheet** in **Settings…**, and the **+** button, **Insert Sheet** and the ways to add a sheet to a group ask for the new sheet's name first instead of calling it `Sheet5`. It's off by default.
 - **New Sheet in Group…** (the command menu and the Home tab's **Format** menu) lists the workbook's groups; pick one to add a new sheet at the end of it and switch to it.
 - **Drag sheets and groups.** Drag a group tab to move all its sheets, or drop a sheet tab on a group tab to add it to the end of the group. In an open group list, drag a sheet up or down to reorder it, or out onto the tab strip to take it out of the group. A green marker shows where it will land and only offers places that keep each group together. Moving a sheet tab by dragging is now one undo step instead of clearing the undo history.
 - Clicking a sheet tab, a menu item or a list entry no longer draws a focus box around the item that had the keyboard. The box shows only while you use the keyboard.

@@ -629,7 +629,7 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       group: 'Insert',
       shortcut: 'shift+f11',
       icon: 'plus',
-      run: () => s.addSheet(),
+      run: () => void app.newSheet(),
     },
     {
       id: 'insert.function',

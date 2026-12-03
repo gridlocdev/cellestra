@@ -542,9 +542,10 @@ export class WorkbookSession {
     this.#activeIndex.value = index;
   }
 
-  addSheet(): void {
+  /** A new sheet at the end, shown: `name`, or the next `SheetN`. */
+  addSheet(name?: string): void {
     const wb = this.#workbook.peek();
-    wb.addSheet();
+    wb.addSheet(name);
     this.#structural();
     this.setActiveSheet(wb.sheetCount - 1);
   }
@@ -636,11 +637,11 @@ export class WorkbookSession {
   }
 
   /** A new sheet at the end of a group's run, shown. Like every new sheet, it clears the history. */
-  addSheetToGroup(name: string): void {
+  addSheetToGroup(name: string, sheetName?: string): void {
     const wb = this.#workbook.peek();
     const run = wb.findSheetGroup(name);
     if (!run) return;
-    const sheet = wb.addSheet();
+    const sheet = wb.addSheet(sheetName);
     moveSheet(wb, wb.indexOf(sheet), run.last + 1);
     sheet.group = run.group;
     this.#structural();

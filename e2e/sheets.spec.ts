@@ -359,6 +359,40 @@ test.describe('Sheet groups', () => {
     ).toBeVisible();
   });
 
+  test('with Ask for a name on, adding a sheet asks for its name first, in a group too', async ({ page }) => {
+    await groupQ1(page);
+    await runCommand(page, 'Settings…');
+    const settings = page.getByRole('dialog', { name: 'Settings' });
+    await settings.getByLabel('Ask for a name when adding a sheet').check();
+    await settings.getByRole('button', { name: 'Done' }).click();
+
+    await page.getByRole('button', { name: 'Add sheet' }).click();
+    const dialog = page.getByRole('dialog', { name: 'New Sheet' });
+    const name = dialog.getByLabel('Name');
+    await expect(name).toHaveValue('Sheet5');
+    await expect(name).toBeFocused();
+    await name.fill('sheet1');
+    await expect(dialog.getByRole('button', { name: 'Add' })).toBeDisabled();
+    await expect(dialog.getByRole('status')).toHaveText("A worksheet named 'sheet1' already exists.");
+    await name.fill('Budget');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('tab', { name: 'Budget', selected: true })).toBeVisible();
+
+    await runCommand(page, 'New Sheet in Group…');
+    await page.keyboard.press('Enter');
+    const inGroup = page.getByRole('dialog', { name: 'New Sheet in Q1' });
+    await inGroup.getByLabel('Name').fill('April');
+    await inGroup.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('tab', { name: 'Q1, group of 2 sheets' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Q1' }).click();
+    await page.getByRole('button', { name: 'Add Sheet to Group' }).click();
+    await inGroup.getByLabel('Name').fill('April');
+    await inGroup.getByRole('button', { name: 'Add' }).click();
+    await expect(
+      page.getByRole('tab', { name: 'Q1, group of 3 sheets, April showing', selected: true }),
+    ).toBeVisible();
+  });
+
   test('Go to sheet shows each sheet’s group and finds a sheet by it', async ({ page }) => {
     await groupQ1(page);
     await page.keyboard.press('ControlOrMeta+Shift+KeyP');

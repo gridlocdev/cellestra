@@ -45,6 +45,7 @@ import { Ribbon } from './Ribbon.tsx';
 import { GridContextMenu } from './ContextMenu.tsx';
 import { TabColorDialog } from './TabColorDialog.tsx';
 import { GroupDialog } from './GroupDialog.tsx';
+import { NewSheetDialog } from './NewSheetDialog.tsx';
 import { ShortcutsDialog } from './ShortcutsDialog.tsx';
 import { Toolbar } from './Toolbar.tsx';
 
@@ -445,8 +446,7 @@ function Footer({ app }: { readonly app: AppController }) {
         }}
         onAdd={() => {
           if (!(app.grid.current?.commitEdit() ?? true)) return;
-          s.addSheet();
-          queueMicrotask(() => app.grid.current?.focus());
+          if (app.newSheet()) queueMicrotask(() => app.grid.current?.focus());
         }}
         onRename={(i, name) => s.renameSheet(i, name)}
         onPlace={(index, before) => s.placeSheet(index, before)}
@@ -458,8 +458,7 @@ function Footer({ app }: { readonly app: AppController }) {
         onGroupMenu={(name, x, y) => setMenu({ kind: 'group', name, x, y })}
         onAddToGroup={(name) => {
           if (!(app.grid.current?.commitEdit() ?? true)) return;
-          s.addSheetToGroup(name);
-          queueMicrotask(() => app.grid.current?.focus());
+          if (app.newSheet(name)) queueMicrotask(() => app.grid.current?.focus());
         }}
       />
       {s.lastAction.value && (
@@ -543,7 +542,7 @@ function groupMenu(app: AppController, name: string): MenuEntry[] {
   const s = app.session;
   return [
     { label: 'Edit Group…', run: () => void (app.dialog.value = { kind: 'editGroup', name }) },
-    { label: 'Add Sheet to Group', run: () => s.addSheetToGroup(name) },
+    { label: 'Add Sheet to Group', run: () => void app.newSheet(name) },
     { label: 'Ungroup', run: () => s.ungroup(name) },
   ];
 }
@@ -742,7 +741,7 @@ function Overlays({ app, catalog }: { readonly app: AppController; readonly cata
           detail={(g) => `${g.last - g.first + 1} sheet${g.last === g.first ? '' : 's'}`}
           name="New sheet in group"
           placeholder="Add a new sheet to group…"
-          onPick={(g) => s.addSheetToGroup(g.name)}
+          onPick={(g) => void app.newSheet(g.name)}
           onClose={() => {
             app.groupPickerOpen.value = false;
             refocus();
@@ -1021,6 +1020,7 @@ function Overlays({ app, catalog }: { readonly app: AppController; readonly cata
       {d?.kind === 'tabColor' && <TabColorDialog app={app} index={d.index} />}
       {(d?.kind === 'groupSheets' || d?.kind === 'editGroup') && <GroupDialog app={app} mode={d} />}
       {d?.kind === 'functions' && <FunctionPicker app={app} />}
+      {d?.kind === 'newSheet' && <NewSheetDialog app={app} group={d.group} />}
       {d?.kind === 'settings' && (
         <SettingsDialog
           app={app}
@@ -1221,6 +1221,14 @@ function SettingsDialog({ app, onClose }: { readonly app: AppController; readonl
             <option value="ribbon">Ribbon (tabs)</option>
             <option value="bar">Compact toolbar</option>
           </select>
+        </label>
+        <label class="cs-check">
+          <input
+            type="checkbox"
+            checked={app.askSheetName.value}
+            onChange={(e) => (app.askSheetName.value = e.currentTarget.checked)}
+          />
+          Ask for a name when adding a sheet
         </label>
         <label style={{ display: 'grid', gap: '4px' }}>
           Auto-save (seconds)

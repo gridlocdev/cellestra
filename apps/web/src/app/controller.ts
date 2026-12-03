@@ -186,7 +186,8 @@ export type DialogState =
   | { readonly kind: 'tabColor'; readonly index: number }
   | { readonly kind: 'groupSheets'; readonly index: number }
   | { readonly kind: 'editGroup'; readonly name: string }
-  | { readonly kind: 'functions' };
+  | { readonly kind: 'functions' }
+  | { readonly kind: 'newSheet'; readonly group: string | null };
 
 /** A chart field being picked on a data sheet: the chart sheet to return to and the field to set. */
 export interface ChartPick {
@@ -217,6 +218,7 @@ const GRID_THEME_KEY = 'cellestra.gridTheme';
 const LAYOUT_KEY = 'cellestra.layout';
 const RIBBON_COLLAPSED_KEY = 'cellestra.ribbonCollapsed';
 const AUTO_SAVE_KEY = 'cellestra.autoSaveSeconds';
+const ASK_SHEET_NAME_KEY = 'cellestra.askSheetName';
 
 /** How fast pinching or ⌘/Ctrl-scrolling zooms: the zoom doubles every this many wheel px. */
 const WHEEL_PX_PER_DOUBLING = 200;
@@ -354,6 +356,8 @@ export class AppController {
   readonly layout = signal<Layout>(stored(LAYOUT_KEY) === 'bar' ? 'bar' : 'ribbon');
   /** The ribbon shows only its tabs; clicking one opens it. */
   readonly ribbonCollapsed = signal(stored(RIBBON_COLLAPSED_KEY) === 'true');
+  /** Adding a sheet asks for its name first, instead of naming it `SheetN`. */
+  readonly askSheetName = signal(stored(ASK_SHEET_NAME_KEY) === 'true');
   /** Seconds of no editing before the document is saved in place; 0 is off. */
   readonly autoSaveSeconds = signal(
     normalizeAutoSave(Number(stored(AUTO_SAVE_KEY) ?? AutoSaveSeconds.default)),
@@ -408,6 +412,7 @@ export class AppController {
       store(RIBBON_COLLAPSED_KEY, String(this.ribbonCollapsed.value));
     });
     effect(() => store(AUTO_SAVE_KEY, String(this.autoSaveSeconds.value)));
+    effect(() => store(ASK_SHEET_NAME_KEY, String(this.askSheetName.value)));
     this.lifecycle = new DocumentLifecycle({
       session: this.session,
       stores: this.stores,
@@ -508,6 +513,20 @@ export class AppController {
       // Typing right after launch edits the active cell, with no click first.
       queueMicrotask(() => this.focusGridIfIdle());
     }
+  }
+
+  /**
+   * Add a new sheet, at the end or at the end of `group`, and show it. With **Ask for a name** on,
+   * this opens the New Sheet dialog instead; returns whether the sheet was added already.
+   */
+  newSheet(group: string | null = null): boolean {
+    if (this.askSheetName.peek()) {
+      this.dialog.value = { kind: 'newSheet', group };
+      return false;
+    }
+    if (group === null) this.session.addSheet();
+    else this.session.addSheetToGroup(group);
+    return true;
   }
 
   /** Give the grid the keyboard when nothing else has it (focus sits on the page itself). */
