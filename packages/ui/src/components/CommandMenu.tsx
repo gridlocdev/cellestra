@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { compact, type CommandCatalog } from '../commands/command.ts';
 import { Icon } from './Icon.tsx';
 import { listStep } from './listStep.ts';
+import { PLAIN_FIELD } from './touch.ts';
 
 /** ⌘K: search and run any command. Recent commands come first when the query is empty. */
 export function CommandMenu({
@@ -153,6 +154,7 @@ function ListPopup(props: {
         <input
           ref={input}
           class="cs-focus-inset"
+          {...PLAIN_FIELD}
           value={props.query}
           placeholder={props.placeholder}
           onInput={(e) => props.onQuery((e.target as HTMLInputElement).value)}

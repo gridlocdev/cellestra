@@ -300,6 +300,28 @@ test.describe('Phones and iPads', () => {
     // Neither finger tapped a cell or held one for its menu.
     await expect(page.getByRole('textbox', { name: 'Cell reference' })).toHaveValue('A1');
     await expect(page.getByRole('menu')).toBeHidden();
+    // The cell between the fingers stayed under them.
+    await page.touchscreen.tap(mid.x, mid.y);
+    await expect(page.getByRole('textbox', { name: 'Cell reference' })).toHaveValue('B5');
+  });
+
+  test("Safari's gesture events zoom once: the grid's own touches already did, elsewhere they zoom", async ({
+    page,
+  }) => {
+    const zoom = page.getByTitle('Zoom');
+    await expect(zoom).toHaveText('100%');
+    const gesture = (target: Locator, scale: number) =>
+      target.evaluate((el, scale) => {
+        for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+          const e = new Event(type, { bubbles: true, cancelable: true });
+          Object.defineProperty(e, 'scale', { value: type === 'gesturestart' ? 1 : scale });
+          el.dispatchEvent(e);
+        }
+      }, scale);
+    await gesture(page.locator('.cs-grid-scroller'), 2);
+    await expect(zoom).toHaveText('100%');
+    await gesture(page.getByRole('toolbar', { name: 'Commands' }), 2);
+    await expect(zoom).toHaveText('200%');
   });
 
   test('text follows the reader’s text size, and touch fields stay at least 16 px', async ({ page }) => {
@@ -673,6 +695,16 @@ test.describe('Phones and iPads', () => {
       await expect(field).toHaveAttribute('autocapitalize', 'off');
       await expect(field).toHaveAttribute('spellcheck', 'false');
     }
+  });
+
+  test("on a phone, the command menu's search doesn't autocorrect or capitalise command names", async ({
+    page,
+  }) => {
+    await page.getByRole('toolbar', { name: 'Commands' }).getByRole('button', { name: 'All Commands' }).tap();
+    const search = page.getByRole('dialog', { name: 'Command menu' }).getByRole('combobox');
+    await expect(search).toHaveAttribute('autocorrect', 'off');
+    await expect(search).toHaveAttribute('autocapitalize', 'off');
+    await expect(search).toHaveAttribute('spellcheck', 'false');
   });
 
   test('while the on-screen keyboard is up, the app fits above it and the sheet tabs step aside', async ({

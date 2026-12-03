@@ -20,7 +20,7 @@ import { contentEnd, sheetLayout, type SheetLayout } from './sheetLayout.ts';
 import { firstVisible, gridKeyAction, growOverMerges, stepFrom } from './navigation.ts';
 import { insertLineBreak } from '../components/lineBreak.ts';
 import { ClickCounter } from './clickCounter.ts';
-import { Pinch } from './pinch.ts';
+import { anchorScroll, type Finger, Pinch } from './pinch.ts';
 import { Viewport, HEADER_HEIGHT, HEADER_WIDTH, type Rect } from './viewport.ts';
 import type { GridPalette } from './palette.ts';
 import { MAX_COLUMN, MAX_ROW, rangeOf, type GridRange, type Selection } from '../session/selection.ts';
@@ -838,6 +838,29 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
     });
   };
 
+  /** Zoom by `factor`, keeping the spot of the sheet under `centre` (client px) where it is. */
+  const zoomAbout = (factor: number, centre: Finger) => {
+    const before = viewport();
+    host.zoomBy?.(factor);
+    const z = zoom.peek();
+    if (z === before.zoom) return;
+    const after = viewport();
+    const r = canvasRef.current!.getBoundingClientRect();
+    const x = centre.clientX - r.left;
+    const y = centre.clientY - r.top;
+    const s = state.current;
+    const zooms = { from: before.zoom, to: z };
+    s.scrollX = anchorScroll(s.scrollX, { from: x - before.paneX, to: x - after.paneX }, zooms);
+    s.scrollY = anchorScroll(s.scrollY, { from: y - before.paneY, to: y - after.paneY }, zooms);
+    const el = scrollerRef.current!;
+    draw();
+    el.scrollLeft = s.scrollX * z;
+    el.scrollTop = s.scrollY * z;
+  };
+  // The touch listeners are added once; they reach this render's sizes through the ref.
+  const zoomAboutRef = useRef(zoomAbout);
+  zoomAboutRef.current = zoomAbout;
+
   // Two fingers on the grid pinch its zoom, not the page's (PRD §6.9). Touch events, not pointer
   // events: the browser cancels the pointers once it pans, but still reports the touches.
   useEffect(() => {
@@ -854,14 +877,22 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
       tap.current = null;
       state.current.grab = null;
       longPress.current?.stop();
-      if (factor !== null) host.zoomBy?.(factor);
+      if (factor !== null) zoomAboutRef.current(factor, pinch.centre);
+    };
+    // Safari also reports the same pinch as gesture events, which the app zooms by everywhere else:
+    // on the grid the touches above already zoomed, so they stop here.
+    const onGesture = (e: Event) => {
+      e.preventDefault();
+      e.stopPropagation();
     };
     const options = { passive: false } as const;
-    for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const)
-      el.addEventListener(type, onTouch, options);
+    const touches = ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const;
+    const gestures = ['gesturestart', 'gesturechange', 'gestureend'] as const;
+    for (const type of touches) el.addEventListener(type, onTouch, options);
+    for (const type of gestures) el.addEventListener(type, onGesture, options);
     return () => {
-      for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const)
-        el.removeEventListener(type, onTouch);
+      for (const type of touches) el.removeEventListener(type, onTouch);
+      for (const type of gestures) el.removeEventListener(type, onGesture);
     };
   }, [host]);
 

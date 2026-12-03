@@ -32,7 +32,6 @@ export const COARSE_QUERY = '(pointer: coarse)';
 /** True while the main pointer is a finger. */
 export const coarse = watch(COARSE_QUERY);
 
-/** A visual viewport this much shorter than the window means the on-screen keyboard is up, not a browser bar. */
 /**
  * Attributes for a field that takes formulas, references or names: no autocorrect, capitals, curly quotes or
  * spelling marks. `autoCorrect` is camel-cased so Preact sets the attribute: Chromium's `autocorrect` property
@@ -45,6 +44,7 @@ export const PLAIN_FIELD = {
   autocapitalize: 'off',
 } as const;
 
+/** A visual viewport this much shorter than the window means the on-screen keyboard is up, not a browser bar. */
 export const KEYBOARD_MIN_PX = 100;
 
 /** The part of the page the app fills: what the on-screen keyboard leaves showing. */
