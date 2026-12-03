@@ -521,7 +521,7 @@ function Footer({ app }: { readonly app: AppController }) {
 /** One item of a sheet or group menu, or `'-'` for a separator. */
 type MenuEntry = { readonly label: string; readonly disabled?: boolean; readonly run: () => void } | '-';
 
-/** A sheet's menu, on its tab or its row in a group list: the group items when it's in one. */
+/** A sheet's menu, on its tab or its row in a group list: the group items when it's in one. Delete is last. */
 function sheetMenu(app: AppController, index: number): MenuEntry[] {
   const s = app.session;
   const group = s.sheetGroups.peek().find((g) => g.first <= index && index <= g.last);
@@ -529,13 +529,19 @@ function sheetMenu(app: AppController, index: number): MenuEntry[] {
     { label: 'Rename…', run: () => void app.renameSheet(index) },
     { label: 'Duplicate', run: () => s.duplicateSheet(index) },
     { label: 'Tab Colour…', run: () => void (app.dialog.value = { kind: 'tabColor', index }) },
-    { label: 'Delete', disabled: s.sheetNames.peek().length <= 1, run: () => void app.deleteSheet(index) },
     '-',
+  ];
+  const remove: MenuEntry[] = [
+    '-',
+    { label: 'Delete', disabled: s.sheetNames.peek().length <= 1, run: () => void app.deleteSheet(index) },
   ];
   if (!group)
     return [
       ...entries,
+      { label: 'Move Left', disabled: !s.canStepSheet(index, -1), run: () => s.stepSheet(index, -1) },
+      { label: 'Move Right', disabled: !s.canStepSheet(index, 1), run: () => s.stepSheet(index, 1) },
       { label: 'Group Sheets…', run: () => void (app.dialog.value = { kind: 'groupSheets', index }) },
+      ...remove,
     ];
   return [
     ...entries,
@@ -544,6 +550,7 @@ function sheetMenu(app: AppController, index: number): MenuEntry[] {
     { label: 'Remove from Group', run: () => s.removeFromGroup(index) },
     '-',
     ...groupMenu(app, group.name),
+    ...remove,
   ];
 }
 
@@ -553,6 +560,8 @@ function groupMenu(app: AppController, name: string): MenuEntry[] {
   return [
     { label: 'Edit Group…', run: () => void (app.dialog.value = { kind: 'editGroup', name }) },
     { label: 'New Sheet in Group', run: () => void app.newSheet(name) },
+    { label: 'Move Group Left', disabled: !s.canStepGroup(name, -1), run: () => s.stepGroup(name, -1) },
+    { label: 'Move Group Right', disabled: !s.canStepGroup(name, 1), run: () => s.stepGroup(name, 1) },
     { label: 'Ungroup', run: () => s.ungroup(name) },
   ];
 }

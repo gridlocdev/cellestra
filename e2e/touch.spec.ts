@@ -62,6 +62,18 @@ test.describe('Sheet groups', () => {
     await expect(dialog).toBeHidden();
   });
 
+  test('on a phone, a held tab moves its sheet past a whole group, and Delete comes last', async ({
+    page,
+  }) => {
+    await hold(page, page.getByRole('tab', { name: 'Sheet4' }));
+    const menu = page.getByRole('menu', { name: 'Sheet actions' });
+    await expect(menu.getByRole('menuitem').last()).toHaveText('Delete');
+    await expect(menu.getByRole('menuitem', { name: 'Move Right' })).toBeDisabled();
+    await menu.getByRole('menuitem', { name: 'Move Left' }).tap();
+    await expect(menu).toBeHidden();
+    await expect(page.getByRole('tab', { name: /^Sheet4$|^Q1,/ })).toHaveText([/^Sheet4$/, /^Q1/]);
+  });
+
   test('on a phone, the group list is a bottom sheet whose held rows move sheets without dragging', async ({
     page,
   }) => {

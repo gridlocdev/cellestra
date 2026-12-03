@@ -674,6 +674,47 @@ export class WorkbookSession {
     this.execute(SheetGroupCommands.moveGroup(name, before === null ? null : (names[before] ?? null)));
   }
 
+  /**
+   * Where an ungrouped sheet or a group's run from `first` to `last` lands one step left (-1) or right (1),
+   * as the `before` of placeSheet and moveGroup: a neighbouring group is stepped over whole. Undefined at
+   * either end, where it can't move.
+   */
+  #stepTarget(first: number, last: number, step: -1 | 1): number | null | undefined {
+    const count = this.sheetNames.peek().length;
+    const runOf = (i: number) => this.sheetGroups.peek().find((g) => g.first <= i && i <= g.last);
+    if (step < 0) {
+      if (first === 0) return undefined;
+      return runOf(first - 1)?.first ?? first - 1;
+    }
+    if (last >= count - 1) return undefined;
+    const after = (runOf(last + 1)?.last ?? last + 1) + 1;
+    return after >= count ? null : after;
+  }
+
+  /** Whether the ungrouped sheet at `index` can move a step left (-1) or right (1). */
+  canStepSheet(index: number, step: -1 | 1): boolean {
+    return this.#stepTarget(index, index, step) !== undefined;
+  }
+
+  /** Move the ungrouped sheet at `index` a step left or right, past a whole group (the tab menu's Move Left). */
+  stepSheet(index: number, step: -1 | 1): void {
+    const before = this.#stepTarget(index, index, step);
+    if (before !== undefined) this.placeSheet(index, before);
+  }
+
+  /** Whether a group can move a step left (-1) or right (1). */
+  canStepGroup(name: string, step: -1 | 1): boolean {
+    const run = this.sheetGroups.peek().find((g) => SheetGroup.sameName(g.name, name));
+    return run !== undefined && this.#stepTarget(run.first, run.last, step) !== undefined;
+  }
+
+  /** Move a group's run a step left or right, past a whole neighbouring group. */
+  stepGroup(name: string, step: -1 | 1): void {
+    const run = this.sheetGroups.peek().find((g) => SheetGroup.sameName(g.name, name));
+    const before = run && this.#stepTarget(run.first, run.last, step);
+    if (before !== undefined) this.moveGroup(name, before);
+  }
+
   /** Move the ungrouped sheet at `index` to the end of a group's run, joining it (a tab dropped on a group tab). */
   dropIntoGroup(index: number, name: string): void {
     const sheet = this.sheetNames.peek()[index];

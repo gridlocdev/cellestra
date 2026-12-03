@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Move sheets without dragging.** A sheet tab's menu (right-click, or hold a finger on it) has **Move Left** and **Move Right**, and a group tab's has **Move Group Left** and **Move Group Right**; each steps past a whole group and is one undo step. **Delete** is now last on the menu, away from the everyday items.
 - **Formulas stay as typed on an iPhone or iPad.** The cell editor, the formula bar and the cell reference box no longer autocorrect words, capitalise the first letter or turn straight quotes into curly ones. A tapped button or list row no longer stays highlighted after your finger lifts.
 - **Back closes what's on top.** In a browser, the Back button (or Android's Back) closes the open dialog, command menu, menu or group list instead of leaving Cellestra. On a phone the command menu drops from the top of the screen, clear of the on-screen keyboard, with rows big enough for a finger.
 - **The grid with a finger.** Sliding a finger across the grid scrolls it instead of selecting the cells it passes over. A tap selects a cell, a double tap starts typing in it, and a tap while you type a formula puts that cell's reference in. Hold a finger on a cell or a header for its menu, which opens along the bottom on a phone and beside your finger on an iPad; lifting the finger doesn't pick anything from it.

@@ -195,6 +195,27 @@ describe('WorkbookSession sheet groups', () => {
     expect(session.sheetNames.value[1]).toBe('Sheet3');
   });
 
+  it('steps a sheet or a group left and right, past a whole group, as one undo each', () => {
+    const session = session5();
+    session.groupSheets('Q1', null, 1, 2); // Sheet1 [Sheet2 Sheet3] Sheet4 Sheet5
+    expect(session.canStepSheet(0, -1)).toBe(false);
+    session.stepSheet(0, 1);
+    expect(session.sheetNames.value).toEqual(['Sheet2', 'Sheet3', 'Sheet1', 'Sheet4', 'Sheet5']);
+    expect(session.sheetGroups.value[0]).toMatchObject({ first: 0, last: 1 });
+    session.stepSheet(4, -1);
+    expect(session.sheetNames.value).toEqual(['Sheet2', 'Sheet3', 'Sheet1', 'Sheet5', 'Sheet4']);
+    expect(session.canStepSheet(4, 1)).toBe(false);
+    expect(session.canStepGroup('Q1', -1)).toBe(false);
+    session.stepGroup('Q1', 1);
+    expect(session.sheetNames.value).toEqual(['Sheet1', 'Sheet2', 'Sheet3', 'Sheet5', 'Sheet4']);
+    session.stepGroup('Q1', 1);
+    session.stepGroup('Q1', 1);
+    expect(session.sheetNames.value).toEqual(['Sheet1', 'Sheet5', 'Sheet4', 'Sheet2', 'Sheet3']);
+    expect(session.canStepGroup('Q1', 1)).toBe(false);
+    session.undo();
+    expect(session.sheetNames.value).toEqual(['Sheet1', 'Sheet5', 'Sheet2', 'Sheet3', 'Sheet4']);
+  });
+
   it('adds a new sheet to the end of a group and shows it', () => {
     const session = session5();
     session.groupSheets('Q1', null, 0, 1);
