@@ -22,9 +22,11 @@ import {
   type Worksheet,
 } from '@cellestra/core';
 import type { ComponentChildren } from 'preact';
+import { signal } from '@preact/signals';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Icon } from '../components/Icon.tsx';
 import { submitOnKey } from '../components/submitKey.ts';
+import { phone } from '../components/touch.ts';
 import { ChartSvg } from './ChartSvg.tsx';
 import { ChartTableFields } from './ChartTableFields.tsx';
 
@@ -355,6 +357,12 @@ function MakeTableOffer(props: {
  * preview while typing and commit on change (blur/Enter); pickers, toggles, and add/remove series
  * commit at once.
  */
+/**
+ * Which half of a chart sheet a phone shows (PRD §6.9): the chart, or its data panel. Kept across
+ * chart sheets and a trip to the grid to pick cells, so ⌖ comes back to the panel it left.
+ */
+const phonePane = signal<'chart' | 'data'>('chart');
+
 export function ChartSheetView(props: ChartSheetViewProps) {
   const source = props.sheet.chart;
   const [draft, setDraft] = useState<ChartDefinition>(() => source ?? createChart());
@@ -575,7 +583,25 @@ export function ChartSheetView(props: ChartSheetViewProps) {
   const sliceValues = { kind: 'values', series: 0 } as const;
 
   return (
-    <div class="cs-chart-sheet">
+    <div
+      class={phone.value ? `cs-chart-sheet cs-chart-one cs-chart-show-${phonePane.value}` : 'cs-chart-sheet'}
+    >
+      {phone.value && (
+        <div class="cs-chart-mode cs-chart-panes" role="radiogroup" aria-label="Show">
+          {(['chart', 'data'] as const).map((pane) => (
+            <button
+              key={pane}
+              type="button"
+              role="radio"
+              aria-checked={phonePane.value === pane}
+              class={phonePane.value === pane ? 'cs-chart-mode-on' : ''}
+              onClick={() => (phonePane.value = pane)}
+            >
+              {pane === 'chart' ? 'Chart' : 'Data'}
+            </button>
+          ))}
+        </div>
+      )}
       <div class="cs-chart-host" ref={host}>
         {size.width > 0 && size.height > 0 && (
           <ChartSvg chart={resolved} width={size.width} height={size.height} dark={props.dark} interactive />

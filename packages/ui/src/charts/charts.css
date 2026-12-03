@@ -160,6 +160,29 @@
   flex-direction: column;
   gap: 10px;
 }
+/* A phone shows one half at a time, switched by Chart and Data above it (PRD §6.9). */
+.cs-chart-one {
+  flex-direction: column;
+}
+.cs-chart-panes {
+  flex: none;
+  margin: 8px 8px 0;
+}
+.cs-chart-one .cs-chart-panel {
+  flex: 1;
+  min-height: 0;
+  width: auto;
+  border-left: 0;
+}
+.cs-chart-show-chart .cs-chart-panel,
+.cs-chart-show-data .cs-chart-host {
+  display: none;
+}
+@media (pointer: coarse) {
+  .cs-chart-mode > button {
+    min-height: 44px;
+  }
+}
 .cs-chart-panel > * {
   flex-shrink: 0; /* a long panel scrolls; its parts never squash */
 }

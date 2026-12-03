@@ -398,6 +398,27 @@ test.describe('Phones and iPads', () => {
     await expect(cancel).toBeHidden();
   });
 
+  test('on a phone, a chart sheet shows the chart or its data panel, switched by Chart and Data', async ({
+    page,
+  }) => {
+    await runCommand(page, 'Chart Sheet');
+    const panel = page.getByRole('complementary', { name: 'Chart data' });
+    const host = page.locator('.cs-chart-host');
+    const show = page.getByRole('radiogroup', { name: 'Show' });
+    await expect(host).toBeVisible();
+    await expect(panel).toBeHidden();
+    // The chart has the whole width, not what a desktop's side panel would leave it.
+    expect((await box(host)).width).toBeGreaterThan(PHONE.width - 40);
+    expect((await box(show.getByRole('radio', { name: 'Data' }))).height).toBeGreaterThanOrEqual(44);
+    await show.getByRole('radio', { name: 'Data' }).tap();
+    await expect(panel).toBeVisible();
+    await expect(host).toBeHidden();
+    expect((await box(panel)).width).toBeGreaterThan(PHONE.width - 20);
+    await show.getByRole('radio', { name: 'Chart' }).tap();
+    await expect(host).toBeVisible();
+    await expect(panel).toBeHidden();
+  });
+
   test('on a phone, a tap points at a cell while a formula is typed', async ({ page }) => {
     const a1 = await cellAt(page, 0, 0);
     await page.touchscreen.tap(a1.x, a1.y);
