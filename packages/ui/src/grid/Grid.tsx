@@ -23,7 +23,7 @@ import { Viewport, HEADER_HEIGHT, HEADER_WIDTH, type Rect } from './viewport.ts'
 import type { GridPalette } from './palette.ts';
 import { MAX_COLUMN, MAX_ROW, rangeOf, type GridRange, type Selection } from '../session/selection.ts';
 import { after, every } from '../schedule.ts';
-import { coarse } from '../components/touch.ts';
+import { coarse, LongPress, movedTooFar } from '../components/touch.ts';
 
 /** What the grid needs from the document. The grid never edits the model itself. */
 export interface GridHost {
@@ -179,6 +179,9 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
   /** The formula aids under the editor: function names matching what is typed, or the argument hint. */
   const [assist, setAssist] = useState<Assist | null>(null);
   const clickCounter = useRef<ClickCounter | null>(null);
+  // A finger's press waits for the lift: a drag scrolls, and only a still tap selects (PRD §6.9).
+  const tap = useRef<{ id: number; x: number; y: number } | null>(null);
+  const longPress = useRef<LongPress | null>(null);
   // The functions the edit calls are declared below; it only calls them from handlers.
   const editDeps: InlineEditDeps = {
     host: {
@@ -770,13 +773,37 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
     });
   };
 
+  const hold = (longPress.current ??= new LongPress()).on((clientX, clientY) => {
+    tap.current = null;
+    openMenuAt(clientX, clientY);
+  });
+
   const onPointerDown = (e: PointerEvent) => {
     hideTip();
+    if (e.pointerType === 'touch') {
+      // No mousedown after the lift to pull focus to the grid: the tap's own press sets it, and while
+      // a formula is typed the editor (and the on-screen keyboard) keeps it.
+      e.preventDefault();
+      hold.onPointerDown(e);
+      tap.current = e.isPrimary ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+      return;
+    }
+    press(e);
+  };
+
+  /** Hold the pointer for a drag; a finger's tap acts on its lift, when the pointer is already gone. */
+  const capture = (e: PointerEvent) => {
+    if (e.type === 'pointerdown') (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+
+  /** A press: a mouse button going down, or a finger's tap as it lifts. */
+  const press = (e: PointerEvent) => {
     if (e.button !== 0) return;
     // Ctrl-click on macOS is the context menu, not an added selection.
     if (IS_MAC && e.ctrlKey) return;
     const { x, y } = point(e);
-    const clicks = (clickCounter.current ??= new ClickCounter()).press(e.timeStamp, x, y, e.detail);
+    const slop = e.pointerType === 'touch' ? ClickCounter.touchSlop : ClickCounter.slop;
+    const clicks = (clickCounter.current ??= new ClickCounter()).press(e.timeStamp, x, y, e.detail, slop);
     const v = state.current.viewport;
     if (!v) return;
     // Typing a formula where a reference can go: a click points at the cell instead of leaving.
@@ -784,7 +811,7 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
       const hit = v.hitTest(x, y);
       if (hit.zone === 'cell' && (edit.canPoint() || e.shiftKey)) {
         e.preventDefault();
-        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        capture(e);
         const p = edit.activePoint;
         const to = { row: hit.row, column: hit.column };
         if (e.shiftKey && p) edit.pointAt(p.anchor, to);
@@ -801,7 +828,7 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
       return;
     }
     rootRef.current!.focus();
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    capture(e);
     const resize = resizeTarget(x, y);
     if (resize) {
       if (clicks === 2) {
@@ -873,6 +900,12 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
   };
 
   const onPointerMove = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') {
+      hold.onPointerMove(e);
+      const t = tap.current;
+      if (t?.id === e.pointerId && movedTooFar(t.x, t.y, e.clientX, e.clientY)) tap.current = null;
+      return;
+    }
     const { x, y } = point(e);
     const v = state.current.viewport;
     const drag = state.current.drag;
@@ -939,7 +972,25 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
     }
   };
 
-  const onPointerUp = () => {
+  const onPointerUp = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') {
+      hold.onPointerUp(e);
+      const t = tap.current;
+      tap.current = null;
+      if (t?.id !== e.pointerId) return;
+      press(e);
+    }
+    endDrag();
+  };
+
+  /** A finger that turns into a scroll, or a press the browser takes back: nothing is picked. */
+  const onPointerCancel = (e: PointerEvent) => {
+    hold.onPointerCancel(e);
+    tap.current = null;
+    endDrag();
+  };
+
+  const endDrag = () => {
     const drag = state.current.drag;
     state.current.drag = null;
     if (guideRef.current) guideRef.current.style.display = 'none';
@@ -974,13 +1025,20 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
 
   const onContextMenu = (e: MouseEvent) => {
     e.preventDefault();
+    // A finger's long press opens the menu itself, once it has rested long enough.
+    if ((e as PointerEvent).pointerType === 'touch') return;
+    openMenuAt(e.clientX, e.clientY);
+  };
+
+  /** Open the menu for what is at (clientX, clientY), selecting it first when it is outside the selection. */
+  const openMenuAt = (clientX: number, clientY: number) => {
     hideTip();
     if (!host.contextMenu) return;
     if (edit.at && !endEdit(true)) return;
     const r = canvasRef.current!.getBoundingClientRect();
     const v = state.current.viewport;
     if (!v) return;
-    const hit = v.hitTest(e.clientX - r.left, e.clientY - r.top);
+    const hit = v.hitTest(clientX - r.left, clientY - r.top);
     if (hit.zone === 'corner') return;
     const ranges = selection.state.value.ranges;
     const inside = (row: number, column: number) =>
@@ -1005,7 +1063,7 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
     )
       selection.selectRange(rangeOf(hit.row, 0, hit.row, MAX_COLUMN));
     rootRef.current?.focus();
-    host.contextMenu(hit.zone, { x: e.clientX, y: e.clientY });
+    host.contextMenu(hit.zone, { x: clientX, y: clientY });
   };
 
   const onEditorInput = (e: Event) => edit.input((e as InputEvent).inputType === 'insertText');
@@ -1061,7 +1119,7 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
+        onPointerCancel={onPointerCancel}
         onPointerLeave={onPointerLeave}
         onContextMenu={onContextMenu}
       >

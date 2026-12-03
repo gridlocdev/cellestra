@@ -1139,6 +1139,12 @@ input[type='number']::-webkit-inner-spin-button {
     height: 44px;
     -webkit-touch-callout: none;
   }
+  /* A held cell opens the grid's menu, not the system's text callout. */
+  .cs-grid-scroller {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
 }
 
 /* A phone: menus and the group list open as bottom sheets across the width, and dialogs dock to the

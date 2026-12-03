@@ -1,5 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { Icon, ROVING_GROUP, rovingItem, rovingStep, takeFocus, type CommandCatalog } from '@cellestra/ui';
+import {
+  Icon,
+  phone,
+  ROVING_GROUP,
+  rovingItem,
+  rovingStep,
+  takeFocus,
+  type CommandCatalog,
+} from '@cellestra/ui';
 import type { AppController } from './controller.ts';
 
 /** What each part of the grid offers on right-click, as command ids (`|` is a separator). */
@@ -80,6 +88,9 @@ export function GridContextMenu({
   // right-click leaves the keyboard on the grid.
   const [current, setCurrent] = useState<number | null>(null);
   const pickable = useRef<readonly string[]>([]);
+  // An item acts only on a press that started on it after the menu opened: the finger whose long
+  // press opened the menu must not pick whatever is under it as it lifts.
+  const pressed = useRef<EventTarget | null>(null);
 
   const close = () => {
     app.contextMenu.value = null;
@@ -89,6 +100,7 @@ export function GridContextMenu({
   // Before paint, not after: a key pressed as soon as the menu shows must reach it.
   useLayoutEffect(() => {
     setCurrent(null);
+    pressed.current = null;
     if (!menu) return;
     const away = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node)) close();
@@ -145,18 +157,24 @@ export function GridContextMenu({
     return c !== undefined && !c.hidden && catalog.isEnabled(c);
   });
   const focused = current === null ? undefined : pickable.current[current];
+  // On a phone, a sheet along the bottom; elsewhere, beside the pointer or the finger.
+  const sheet = phone.value;
   return (
     <div
       ref={ref}
-      class="cs-context-menu"
+      class={`cs-context-menu${sheet ? ' cs-sheet' : ''}`}
       role="menu"
       aria-label="Cell actions"
       {...ROVING_GROUP}
-      style={{
-        left: `${(at ?? menu).x}px`,
-        top: `${(at ?? menu).y}px`,
-        visibility: at ? 'visible' : 'hidden',
-      }}
+      style={
+        sheet
+          ? undefined
+          : {
+              left: `${(at ?? menu).x}px`,
+              top: `${(at ?? menu).y}px`,
+              visibility: at ? 'visible' : 'hidden',
+            }
+      }
       onContextMenu={(e) => e.preventDefault()}
     >
       {items.map((id, i) => {
@@ -173,8 +191,13 @@ export function GridContextMenu({
             class="cs-context-item"
             disabled={!catalog.isEnabled(c)}
             {...rovingItem(id === focused, takeFocus)}
-            onPointerDown={(e) => e.preventDefault()}
-            onClick={() => {
+            onPointerDown={(e) => {
+              e.preventDefault();
+              pressed.current = e.currentTarget;
+            }}
+            onClick={(e) => {
+              // A click from the keyboard (Enter, Space) has no press.
+              if (e.detail !== 0 && pressed.current !== e.currentTarget) return;
               close();
               catalog.run(id);
             }}

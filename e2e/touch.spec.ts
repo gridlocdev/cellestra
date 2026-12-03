@@ -116,6 +116,24 @@ test.describe('Sheet groups', () => {
   });
 });
 
+// On an iPad mini, upright.
+test.describe('Phones and iPads', () => {
+  test.use({ viewport: IPAD_MINI, hasTouch: true, isMobile: true });
+  test.beforeEach(async ({ seed, page }) => {
+    seed('basic');
+    await openApp(page);
+  });
+
+  test('on an iPad, a held cell opens its menu beside the finger, and the ribbon stays', async ({ page }) => {
+    await expect(page.getByRole('tablist', { name: 'Ribbon' })).toBeVisible();
+    const at = await cellAt(page, 2, 3);
+    await hold(page, at);
+    const menu = await box(page.getByRole('menu', { name: 'Cell actions' }));
+    expect(menu.width).toBeLessThan(IPAD_MINI.width / 2);
+    expect(Math.abs(menu.x - at.x)).toBeLessThan(8);
+  });
+});
+
 /** Stand in for the on-screen keyboard, which Chromium lacks: shrink the visual viewport as a phone does. */
 async function fakeKeyboard(page: Page): Promise<(px: number) => Promise<void>> {
   await page.evaluate(() => {
@@ -131,6 +149,25 @@ async function fakeKeyboard(page: Page): Promise<(px: number) => Promise<void>> 
     });
   });
   return (px) => page.evaluate((h) => (window as unknown as { keyboard(px: number): void }).keyboard(h), px);
+}
+
+/** The middle of a cell on screen at the default zoom: `column` and `row` count from 0. */
+async function cellAt(page: Page, column: number, row: number): Promise<{ x: number; y: number }> {
+  const main = await box(page.getByRole('main'));
+  return { x: main.x + 46 + 82.5 * (column + 0.5), y: main.y + 22 + 26 * (row + 0.5) };
+}
+
+/** Slide a finger up the grid from `from` by `by` px, scrolling it down as a phone does. */
+async function swipeUp(page: Page, from: { x: number; y: number }, by: number): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.synthesizeScrollGesture', {
+    x: from.x,
+    y: from.y,
+    yDistance: -by,
+    gestureSourceType: 'touch',
+    speed: 2000,
+  });
+  await cdp.detach();
 }
 
 test.describe('Phones and iPads', () => {
@@ -198,6 +235,59 @@ test.describe('Phones and iPads', () => {
     await expect(last).toBeInViewport();
     await bar.getByRole('button', { name: 'All Commands' }).tap();
     await expect(page.getByRole('dialog', { name: 'Command menu' })).toBeVisible();
+  });
+
+  test('on a phone, a tap selects on lift, a drag scrolls without selecting, and a double tap edits', async ({
+    page,
+  }) => {
+    const nameBox = page.getByRole('textbox', { name: 'Cell reference' });
+    const b3 = await cellAt(page, 1, 2);
+    await page.touchscreen.tap(b3.x, b3.y);
+    await expect(nameBox).toHaveValue('B3');
+
+    const scroller = page.locator('.cs-grid-scroller');
+    await swipeUp(page, await cellAt(page, 2, 10), 300);
+    await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await expect(nameBox).toHaveValue('B3');
+
+    await scroller.evaluate((el) => (el.scrollTop = 0));
+    await page.touchscreen.tap(b3.x, b3.y);
+    await page.touchscreen.tap(b3.x + 6, b3.y + 4);
+    await expect(page.locator('.cs-grid-editor')).toBeFocused();
+    await expect(nameBox).toHaveValue('B3');
+  });
+
+  test('on a phone, a tap points at a cell while a formula is typed', async ({ page }) => {
+    const a1 = await cellAt(page, 0, 0);
+    await page.touchscreen.tap(a1.x, a1.y);
+    await page.keyboard.type('=');
+    const editor = page.locator('.cs-grid-editor');
+    await expect(editor).toBeFocused();
+    const c4 = await cellAt(page, 2, 3);
+    await page.touchscreen.tap(c4.x, c4.y);
+    await expect(editor).toHaveValue('=C4');
+    await expect(editor).toBeFocused();
+  });
+
+  test('on a phone, a held cell or header opens its menu as a bottom sheet, picking nothing as the finger lifts', async ({
+    page,
+  }) => {
+    const nameBox = page.getByRole('textbox', { name: 'Cell reference' });
+    await hold(page, await cellAt(page, 3, 4));
+    await expect(nameBox).toHaveValue('D5');
+    const menu = page.getByRole('menu', { name: 'Cell actions' });
+    await expect(menu).toBeVisible();
+    await expectSheet(page, menu);
+    // No item is marked, and the lift picked none.
+    await expect(menu.locator(':focus')).toHaveCount(0);
+    expect((await box(menu.getByRole('menuitem', { name: 'Copy' }))).height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+
+    const main = await box(page.getByRole('main'));
+    await hold(page, { x: main.x + 46 + 82.5 * 2.5, y: main.y + 11 });
+    await expect(nameBox).toHaveValue('C1:C1048576');
+    await expect(menu.getByRole('menuitem', { name: 'Column Width…' })).toBeVisible();
   });
 
   test('while the on-screen keyboard is up, the app fits above it and the sheet tabs step aside', async ({

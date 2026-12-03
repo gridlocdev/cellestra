@@ -73,13 +73,16 @@ export async function runCommand(page: Page, name: string): Promise<void> {
 }
 
 /**
- * Hold a finger on the middle of `target` for a long press, then lift it. The clock moves on instead of
+ * Hold a finger on the middle of `target` (or on a point of the page) for a long press, then lift it. The clock moves on instead of
  * waiting. The page must be a touch screen (`hasTouch`).
  */
-export async function hold(page: Page, target: Locator): Promise<void> {
-  const box = await target.boundingBox();
-  if (!box) throw new Error('hold: the target is not on screen');
-  const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+export async function hold(page: Page, target: Locator | { x: number; y: number }): Promise<void> {
+  let point = target as { x: number; y: number };
+  if ('boundingBox' in target) {
+    const box = await target.boundingBox();
+    if (!box) throw new Error('hold: the target is not on screen');
+    point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  }
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
   await page.clock.runFor(600);

@@ -21,4 +21,11 @@ describe('ClickCounter', () => {
     expect(clicks.press(1000, 100, 20, 2)).toBe(2);
     expect(clicks.press(5000, 300, 20, 1)).toBe(1);
   });
+
+  it('lets a finger land a little further off for a double tap', () => {
+    const clicks = new ClickCounter();
+    clicks.press(1000, 100, 20, 0, ClickCounter.touchSlop);
+    expect(clicks.press(1200, 110, 30, 0, ClickCounter.touchSlop)).toBe(2);
+    expect(clicks.press(1350, 140, 30, 0, ClickCounter.touchSlop)).toBe(1);
+  });
 });
