@@ -203,3 +203,4 @@ export { printInFrame } from './print/printFrame.ts';
 export { draftOf, type PageSetupDraft, setupOf } from './components/pageSetupForm.ts';
 export { PageSetupDialog } from './components/PageSetupDialog.tsx';
 export { after, debounce, every, nextFrame, wait } from './schedule.ts';
+export { BackStack, followBack, type BackHistory } from './components/backStack.ts';

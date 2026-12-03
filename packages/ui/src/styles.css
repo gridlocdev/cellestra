@@ -1134,6 +1134,9 @@ input[type='number']::-webkit-inner-spin-button {
     min-width: 44px;
     min-height: 44px;
   }
+  .cs-palette li {
+    min-height: 44px;
+  }
   .cs-group-row,
   .cs-context-item {
     height: 44px;
@@ -1260,5 +1263,18 @@ input[type='number']::-webkit-inner-spin-button {
     padding-bottom: env(safe-area-inset-bottom);
     border-width: 1px 0 0;
     border-radius: 14px 14px 0 0;
+  }
+  /* The command menu drops from the top, its field clear of the on-screen keyboard that rises below. */
+  .cs-backdrop:has(> .cs-palette) {
+    align-items: flex-start;
+  }
+  .cs-backdrop > .cs-dialog.cs-palette {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: 0;
+    border-width: 0 0 1px;
+    border-radius: 0 0 14px 14px;
+  }
+  .cs-palette ul {
+    max-height: calc(var(--cs-frame-height, 100dvh) - 120px);
   }
 }

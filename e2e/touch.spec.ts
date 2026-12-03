@@ -80,6 +80,19 @@ test.describe('Sheet groups', () => {
     await expect(list.getByRole('option')).toHaveText(['Sheet3', 'Sheet2']);
   });
 
+  test('on a phone, Back closes a held row’s menu, then the group list', async ({ page }) => {
+    await page.getByRole('tab', { name: 'Q1, group of 2 sheets' }).tap();
+    const list = page.getByRole('listbox', { name: 'Sheets in Q1' });
+    await hold(page, list.getByRole('option', { name: 'Sheet2' }));
+    const menu = page.getByRole('menu', { name: 'Sheet actions' });
+    await expect(menu).toBeVisible();
+    await page.evaluate(() => history.back());
+    await expect(menu).toBeHidden();
+    await expect(list).toBeVisible();
+    await page.evaluate(() => history.back());
+    await expect(list).toBeHidden();
+  });
+
   test('on a phone, a held group tab opens the group menu', async ({ page }) => {
     await hold(page, page.getByRole('tab', { name: 'Q1, group of 2 sheets' }));
     const menu = page.getByRole('menu', { name: 'Sheet actions' });
@@ -288,6 +301,45 @@ test.describe('Phones and iPads', () => {
     await hold(page, { x: main.x + 46 + 82.5 * 2.5, y: main.y + 11 });
     await expect(nameBox).toHaveValue('C1:C1048576');
     await expect(menu.getByRole('menuitem', { name: 'Column Width…' })).toBeVisible();
+  });
+
+  test('on a phone, Back closes the top layer instead of leaving the app', async ({ page }) => {
+    const back = () => page.evaluate(() => history.back());
+    const title = page.getByRole('button', { name: /: File$/ });
+    await title.tap();
+    await page.getByRole('menu', { name: 'File' }).getByRole('menuitem', { name: 'Settings…' }).tap();
+    const settings = page.getByRole('dialog', { name: /Settings/ });
+    await expect(settings).toBeVisible();
+    await back();
+    await expect(settings).toBeHidden();
+
+    await hold(page, await cellAt(page, 1, 1));
+    const menu = page.getByRole('menu', { name: 'Cell actions' });
+    await expect(menu).toBeVisible();
+    await back();
+    await expect(menu).toBeHidden();
+
+    // A layer closed some other way gives its history entry back, so Back still finds the next one.
+    await title.tap();
+    await page.keyboard.press('Escape');
+    await title.tap();
+    await back();
+    await expect(page.getByRole('menu', { name: 'File' })).toBeHidden();
+    await expect(page).toHaveTitle('budget.ods — Cellestra');
+  });
+
+  test('on a phone, the command menu drops from the top, with rows big enough for a finger', async ({
+    page,
+  }) => {
+    await page.getByRole('toolbar', { name: 'Commands' }).getByRole('button', { name: 'All Commands' }).tap();
+    const menu = page.getByRole('dialog', { name: 'Command menu' });
+    const b = await box(menu);
+    expect(b.y).toBe(0);
+    expect(b.width).toBe(PHONE.width);
+    await menu.getByRole('combobox').fill('Bold');
+    expect((await box(menu.getByRole('option').first())).height).toBeGreaterThanOrEqual(44);
+    await page.evaluate(() => history.back());
+    await expect(menu).toBeHidden();
   });
 
   test('while the on-screen keyboard is up, the app fits above it and the sheet tabs step aside', async ({

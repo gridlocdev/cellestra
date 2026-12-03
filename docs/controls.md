@@ -86,7 +86,7 @@ On a touch screen, hold a finger on a sheet tab, a group tab or a sheet in the g
 
 In the grid, a tap selects, a double tap edits, and a held finger on a cell or a header opens its menu. Sliding a finger scrolls the grid rather than selecting a range.
 
-On a phone, tap the workbook's name at the top for the File sheet, and **⋯** at the right end of the bottom toolbar for every command.
+On a phone, tap the workbook's name at the top for the File sheet, and **⋯** at the right end of the bottom toolbar for every command. In a browser, Back closes the dialog, menu or list on top.
 
 ## Dialogs and panels
 

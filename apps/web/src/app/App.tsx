@@ -410,10 +410,8 @@ function FormulaBarConnected({
 
 function Footer({ app }: { readonly app: AppController }) {
   const s = app.session;
-  /** The open right-click menu: a sheet's (its tab or its row in a group list) or a group tab's. */
-  const [menu, setMenu] = useState<
-    (({ kind: 'sheet'; index: number } | { kind: 'group'; name: string }) & { x: number; y: number }) | null
-  >(null);
+  const menu = app.tabMenu.value;
+  const setMenu = (to: typeof menu) => (app.tabMenu.value = to);
   const summary = useSignal('');
   useSignalEffect(() => {
     void s.version.value;
@@ -466,6 +464,7 @@ function Footer({ app }: { readonly app: AppController }) {
         onPlaceInGroup={(index, position) => s.placeInGroup(index, position)}
         onMenu={(index, x, y) => setMenu({ kind: 'sheet', index, x, y })}
         groups={s.sheetGroups.value}
+        listOpen={app.groupListOpen}
         onGroupMenu={(name, x, y) => setMenu({ kind: 'group', name, x, y })}
         onAddToGroup={(name) => {
           if (!(app.grid.current?.commitEdit() ?? true)) return;

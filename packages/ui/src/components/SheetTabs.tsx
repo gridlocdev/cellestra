@@ -1,4 +1,5 @@
 import { Argb, type ArgbColor } from '@cellestra/core';
+import { useSignal, type Signal } from '@preact/signals';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { SheetGroupView } from '../session/workbookSession.ts';
 import { Icon } from './Icon.tsx';
@@ -32,6 +33,8 @@ export interface SheetTabsProps {
   /** The sheet groups (PRD §8.20): each run is drawn as one group tab whose sheets open in a list. */
   readonly groups?: readonly SheetGroupView[];
   readonly onGroupMenu?: (name: string, x: number, y: number) => void;
+  /** The group whose list is open, by name, when the app wants to see or close it (Back does). */
+  readonly listOpen?: Signal<string | null>;
   /** The group list's last row: a new sheet at the end of the group. */
   readonly onAddToGroup?: (name: string) => void;
   /** A group tab dragged: the whole run goes before the sheet at `before` (null: the end). */
@@ -137,8 +140,13 @@ export function SheetTabs(props: SheetTabsProps) {
   const [drop, setDrop] = useState<{ at: StripDrop; x: number } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   /** The group whose list is open, by name, and the group tab it opens from. */
-  const [open, setOpen] = useState<{ name: string; anchor: HTMLElement } | null>(null);
+  const ownList = useSignal<string | null>(null);
+  const listOpen = props.listOpen ?? ownList;
   const groupTabs = useRef(new Map<string, HTMLElement>());
+  const openName = listOpen.value;
+  const openAnchor = openName === null ? undefined : groupTabs.current.get(openName);
+  const open = openName !== null && openAnchor ? { name: openName, anchor: openAnchor } : null;
+  const setOpen = (to: { name: string } | null) => (listOpen.value = to?.name ?? null);
   /** A finger held on a tab, group tab or list row opens its menu, as a right-click does. */
   const hold = useRef(new LongPress()).current;
   const groups = props.groups ?? [];
@@ -246,7 +254,7 @@ export function SheetTabs(props: SheetTabsProps) {
           const here = items[current];
           if (e.key === 'ArrowUp' && here?.kind === 'group') {
             e.preventDefault();
-            setOpen({ name: here.group.name, anchor: target });
+            setOpen({ name: here.group.name });
             return;
           }
           const next = rovingStep(e, current, items.length, 'horizontal');
@@ -278,9 +286,7 @@ export function SheetTabs(props: SheetTabsProps) {
                   else groupTabs.current.delete(g.name);
                   if (active) activeTab(el);
                 }}
-                onClick={(e) =>
-                  open?.name === g.name ? close(false) : setOpen({ name: g.name, anchor: e.currentTarget })
-                }
+                onClick={() => (open?.name === g.name ? close(false) : setOpen({ name: g.name }))}
                 draggable
                 onDragStart={(e) => {
                   startDrag(e, g.name);

@@ -1,8 +1,9 @@
 import { effect } from '@preact/signals';
 import { render } from 'preact';
-import { followKeyboard } from '@cellestra/ui';
+import { followBack, followKeyboard } from '@cellestra/ui';
 import '@cellestra/ui/styles.css';
 import { App } from './app/App.tsx';
+import { closeTopLayer, openLayers } from './app/back.ts';
 import { buildCommands } from './app/commands.ts';
 import { AppController } from './app/controller.ts';
 import { menuSchedule, menuSender, nativeMenu, watchMenuInputs } from './app/nativeMenu.ts';
@@ -16,6 +17,12 @@ const catalog = buildCommands(app);
 render(<App app={app} catalog={catalog} />, document.getElementById('app')!);
 // A phone's on-screen keyboard: the app fills what it leaves showing (PRD §6.9).
 followKeyboard();
+// Back closes the top layer in a browser (PRD §6.9); the desktop app has no Back.
+if (!app.native)
+  followBack(
+    () => openLayers(app),
+    () => closeTopLayer(app),
+  );
 void app.start();
 // Dev-only handle for poking at the app from the console.
 if (import.meta.env.DEV) Object.assign(globalThis, { cellestra: { app, catalog } });

@@ -324,6 +324,12 @@ export class AppController {
   readonly recentOpen = signal(false);
   /** The File sheet, from the workbook's name in the phone header (PRD §6.9). */
   readonly fileSheetOpen = signal(false);
+  /** The open sheet-tab menu: a sheet's (its tab or its row in a group list) or a group tab's. */
+  readonly tabMenu = signal<
+    (({ kind: 'sheet'; index: number } | { kind: 'group'; name: string }) & { x: number; y: number }) | null
+  >(null);
+  /** The group whose list of sheets is open, by name. */
+  readonly groupListOpen = signal<string | null>(null);
   /** Whether a dialog, menu or picker is open over the grid, which keeps the keyboard to itself. */
   modalOpen(): boolean {
     return !!(
