@@ -79,7 +79,7 @@ A **sheet group** gathers neighbouring sheets under one name and colour; the tab
 
 ## Phones and iPads
 
-Cellestra works with a finger on a phone or an iPad. On a touch screen, buttons and menu rows are big enough for a finger, fields don't make the iPhone zoom in, and keyboard shortcut hints are left out. While the on-screen keyboard is up, the app fits in the space above it and the sheet tabs step aside.
+Cellestra works with a finger on a phone or an iPad. On a touch screen, buttons and menu rows are big enough for a finger, fields don't make the iPhone zoom in, and keyboard shortcut hints are left out. While the on-screen keyboard is up, the app fits in the space above it and the sheet tabs step aside. A tap away from an open menu, sheet or group list closes it and does nothing else, so it can't also select a cell.
 
 With a finger, sliding across the grid scrolls it, a tap selects a cell or a header, a double tap starts typing in the cell, and while a formula is being typed a tap puts that cell's reference into it. Hold a finger on a cell or a header for the menu a right-click opens: on a phone it rises from the bottom of the screen, and on an iPad it opens beside your finger.
 

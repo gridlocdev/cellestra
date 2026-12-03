@@ -122,6 +122,34 @@ test.describe('Sheet groups', () => {
     await setUp(page);
   });
 
+  test('on an iPad, a tap away from a menu or the group list closes it and lands nowhere else', async ({
+    page,
+  }) => {
+    const nameBox = page.getByRole('textbox', { name: 'Cell reference' });
+    await hold(page, await cellAt(page, 2, 3));
+    await expect(nameBox).toHaveValue('C4');
+    const cellMenu = page.getByRole('menu', { name: 'Cell actions' });
+    await expect(cellMenu).toBeVisible();
+    const away = await cellAt(page, 5, 8);
+    await page.touchscreen.tap(away.x, away.y);
+    await expect(cellMenu).toBeHidden();
+    await expect(nameBox).toHaveValue('C4');
+
+    await hold(page, page.getByRole('tab', { name: 'Sheet4' }));
+    const tabMenu = page.getByRole('menu', { name: 'Sheet actions' });
+    await expect(tabMenu).toBeVisible();
+    await page.touchscreen.tap(away.x, away.y);
+    await expect(tabMenu).toBeHidden();
+    await expect(nameBox).toHaveValue('C4');
+
+    await page.getByRole('tab', { name: 'Q1, group of 2 sheets' }).tap();
+    const list = page.getByRole('listbox', { name: 'Sheets in Q1' });
+    await expect(list).toBeVisible();
+    await page.touchscreen.tap(away.x, away.y);
+    await expect(list).toBeHidden();
+    await expect(nameBox).toHaveValue('C4');
+  });
+
   test('on an iPad, menus and the group list open beside their tab, at touch sizes', async ({ page }) => {
     const group = page.getByRole('tab', { name: 'Q1, group of 2 sheets' });
     const tab = await box(group);

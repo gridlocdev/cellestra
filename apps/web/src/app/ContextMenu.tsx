@@ -1,10 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
   Icon,
+  onScrim,
   phone,
   ROVING_GROUP,
   rovingItem,
   rovingStep,
+  Scrim,
   takeFocus,
   type CommandCatalog,
 } from '@cellestra/ui';
@@ -103,7 +105,7 @@ export function GridContextMenu({
     pressed.current = null;
     if (!menu) return;
     const away = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) close();
+      if (!ref.current?.contains(e.target as Node) && !onScrim(e)) close();
     };
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -160,55 +162,58 @@ export function GridContextMenu({
   // On a phone, a sheet along the bottom; elsewhere, beside the pointer or the finger.
   const sheet = phone.value;
   return (
-    <div
-      ref={ref}
-      class={`cs-context-menu${sheet ? ' cs-sheet' : ''}`}
-      role="menu"
-      aria-label="Cell actions"
-      {...ROVING_GROUP}
-      style={
-        sheet
-          ? undefined
-          : {
-              left: `${(at ?? menu).x}px`,
-              top: `${(at ?? menu).y}px`,
-              visibility: at ? 'visible' : 'hidden',
-            }
-      }
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      {items.map((id, i) => {
-        if (id === '|') return <div key={i} class="cs-context-sep" role="separator" />;
-        const c = catalog.get(id);
-        if (!c || c.hidden) return null;
-        const on = c.active?.();
-        return (
-          <button
-            key={id}
-            type="button"
-            role={on === undefined ? 'menuitem' : 'menuitemcheckbox'}
-            aria-checked={on}
-            class="cs-context-item"
-            disabled={!catalog.isEnabled(c)}
-            {...rovingItem(id === focused, takeFocus)}
-            onPointerDown={(e) => {
-              e.preventDefault();
-              pressed.current = e.currentTarget;
-            }}
-            onClick={(e) => {
-              // A click from the keyboard (Enter, Space) has no press.
-              if (e.detail !== 0 && pressed.current !== e.currentTarget) return;
-              close();
-              catalog.run(id);
-            }}
-          >
-            <Icon name={c.icon ?? 'square'} />
-            <span class="cs-context-title">{c.title}</span>
-            {c.shortcutText && <span class="cs-context-key">{c.shortcutText}</span>}
-            {on !== undefined && <span class="cs-context-check">{on ? <Icon name="check" /> : null}</span>}
-          </button>
-        );
-      })}
-    </div>
+    <>
+      <Scrim onClose={close} />
+      <div
+        ref={ref}
+        class={`cs-context-menu${sheet ? ' cs-sheet' : ''}`}
+        role="menu"
+        aria-label="Cell actions"
+        {...ROVING_GROUP}
+        style={
+          sheet
+            ? undefined
+            : {
+                left: `${(at ?? menu).x}px`,
+                top: `${(at ?? menu).y}px`,
+                visibility: at ? 'visible' : 'hidden',
+              }
+        }
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        {items.map((id, i) => {
+          if (id === '|') return <div key={i} class="cs-context-sep" role="separator" />;
+          const c = catalog.get(id);
+          if (!c || c.hidden) return null;
+          const on = c.active?.();
+          return (
+            <button
+              key={id}
+              type="button"
+              role={on === undefined ? 'menuitem' : 'menuitemcheckbox'}
+              aria-checked={on}
+              class="cs-context-item"
+              disabled={!catalog.isEnabled(c)}
+              {...rovingItem(id === focused, takeFocus)}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                pressed.current = e.currentTarget;
+              }}
+              onClick={(e) => {
+                // A click from the keyboard (Enter, Space) has no press.
+                if (e.detail !== 0 && pressed.current !== e.currentTarget) return;
+                close();
+                catalog.run(id);
+              }}
+            >
+              <Icon name={c.icon ?? 'square'} />
+              <span class="cs-context-title">{c.title}</span>
+              {c.shortcutText && <span class="cs-context-key">{c.shortcutText}</span>}
+              {on !== undefined && <span class="cs-context-check">{on ? <Icon name="check" /> : null}</span>}
+            </button>
+          );
+        })}
+      </div>
+    </>
   );
 }

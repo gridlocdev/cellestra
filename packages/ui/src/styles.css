@@ -853,6 +853,14 @@ input[type='number']::-webkit-inner-spin-button {
   inset: 0;
   z-index: 59;
   background: rgb(0 0 0 / 12%);
+  touch-action: none;
+}
+.cs-scrim-clear {
+  background: none;
+}
+/* Under the group list (z-index 55), so a menu opened from a row stacks its own scrim above the list. */
+.cs-scrim-list {
+  z-index: 54;
 }
 .cs-context-menu {
   position: fixed;

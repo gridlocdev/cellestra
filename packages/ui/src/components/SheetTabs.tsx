@@ -3,6 +3,7 @@ import { useSignal, type Signal } from '@preact/signals';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { SheetGroupView } from '../session/workbookSession.ts';
 import { Icon } from './Icon.tsx';
+import { Scrim } from './Scrim.tsx';
 import { region } from './regions.ts';
 import { followFocus, ROVING_GROUP, rovingItem, rovingStep, takeFocus } from './roving.ts';
 import { LongPress, phone } from './touch.ts';
@@ -473,119 +474,122 @@ function GroupList(props: {
     if (rowDrop?.gap !== gap || rowDrop.y !== y) setRowDrop({ gap, y });
   };
   return (
-    <div
-      ref={list}
-      // On a phone, a bottom sheet across the width; elsewhere, a popover just above its group tab.
-      class={`cs-group-list${phone.value ? ' cs-sheet' : ''}`}
-      style={
-        phone.value
-          ? undefined
-          : {
-              left: `${rect.left}px`,
-              bottom: `${window.innerHeight - rect.top + 4}px`,
-              maxHeight: `${Math.max(rect.top - 8, 80)}px`,
-            }
-      }
-      {...ROVING_GROUP}
-      onDragLeave={(e) => {
-        if (!(e.currentTarget as Node).contains(e.relatedTarget as Node | null)) setRowDrop(null);
-      }}
-      onDrop={(e) => {
-        if (dragging === null || !rowDrop) return;
-        e.preventDefault();
-        e.stopPropagation();
-        const gap = rowDrop.gap;
-        const to = gap > dragging ? gap - 1 : gap;
-        setRowDrop(null);
-        // The keyboard follows the dragged row, not the place it left.
-        setFocus(to);
-        props.onPlaceInGroup(group.first + dragging, to);
-      }}
-      // A click anywhere else closes the list: it takes the focus away. Its group tab toggles it, and
-      // a row's right-click menu keeps the focus here.
-      onFocusOut={(e) => {
-        const to = e.relatedTarget as Node | null;
-        if (to && (list.current?.contains(to) || anchor.contains(to))) return;
-        if (to instanceof Element && to.closest('.cs-context-menu')) return;
-        const from = e.target as HTMLElement;
-        queueMicrotask(() => {
-          // The focused row went away (its sheet left the group): stay open, on the current row.
-          if (!to && !from.isConnected && list.current?.isConnected)
-            list.current.querySelector<HTMLElement>('[data-focused]')?.focus();
-          else onClose(false);
-        });
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape' || e.key === 'Tab') {
-          e.preventDefault();
-          e.stopPropagation();
-          onClose(true);
-          return;
-        }
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          e.stopPropagation();
-          if (position === count) props.onAdd();
-          else props.onPick(group.first + position, 'keyboard');
-          return;
-        }
-        const next = rovingStep(e, position, count + 1, 'vertical');
-        if (next === undefined) return;
-        e.preventDefault();
-        e.stopPropagation();
-        setFocus(next);
-      }}
-    >
-      <div role="listbox" aria-label={`Sheets in ${group.name}`}>
-        {props.names.slice(group.first, group.last + 1).map((name, n) => {
-          const i = group.first + n;
-          const c = color(i);
-          return (
-            <div
-              key={name}
-              class={`cs-group-row${n === dragging ? ' cs-dragging' : ''}`}
-              role="option"
-              aria-selected={i === props.active}
-              {...rovingItem(n === position, takeFocus)}
-              onClick={() => props.onPick(i)}
-              draggable
-              onDragStart={(e) => {
-                startDrag(e, name);
-                props.onDragRow(i);
-              }}
-              onDragOver={(e) => dragOverRow(e, n)}
-              onDragEnd={() => {
-                setRowDrop(null);
-                props.onDragEnd();
-              }}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                props.onMenu(i, e.clientX, e.clientY);
-              }}
-              {...props.hold.on((x, y) => props.onMenu(i, x, y))}
-            >
-              <span
-                class="cs-tab-swatch"
-                aria-hidden="true"
-                style={c === null ? undefined : { background: Argb.toCss(c) }}
-              />
-              <span class="cs-group-row-name">{name}</span>
-              {i === props.active && <Icon name="check" />}
-            </div>
-          );
-        })}
-      </div>
+    <>
+      <Scrim under="list" onClose={() => onClose(false)} />
       <div
-        class="cs-group-row cs-group-add"
-        role="button"
-        {...rovingItem(position === count, takeFocus)}
-        onClick={props.onAdd}
-        onDragOver={(e) => dragOverRow(e, count)}
+        ref={list}
+        // On a phone, a bottom sheet across the width; elsewhere, a popover just above its group tab.
+        class={`cs-group-list${phone.value ? ' cs-sheet' : ''}`}
+        style={
+          phone.value
+            ? undefined
+            : {
+                left: `${rect.left}px`,
+                bottom: `${window.innerHeight - rect.top + 4}px`,
+                maxHeight: `${Math.max(rect.top - 8, 80)}px`,
+              }
+        }
+        {...ROVING_GROUP}
+        onDragLeave={(e) => {
+          if (!(e.currentTarget as Node).contains(e.relatedTarget as Node | null)) setRowDrop(null);
+        }}
+        onDrop={(e) => {
+          if (dragging === null || !rowDrop) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const gap = rowDrop.gap;
+          const to = gap > dragging ? gap - 1 : gap;
+          setRowDrop(null);
+          // The keyboard follows the dragged row, not the place it left.
+          setFocus(to);
+          props.onPlaceInGroup(group.first + dragging, to);
+        }}
+        // A click anywhere else closes the list: it takes the focus away. Its group tab toggles it, and
+        // a row's right-click menu keeps the focus here.
+        onFocusOut={(e) => {
+          const to = e.relatedTarget as Node | null;
+          if (to && (list.current?.contains(to) || anchor.contains(to))) return;
+          if (to instanceof Element && to.closest('.cs-context-menu')) return;
+          const from = e.target as HTMLElement;
+          queueMicrotask(() => {
+            // The focused row went away (its sheet left the group): stay open, on the current row.
+            if (!to && !from.isConnected && list.current?.isConnected)
+              list.current.querySelector<HTMLElement>('[data-focused]')?.focus();
+            else onClose(false);
+          });
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape' || e.key === 'Tab') {
+            e.preventDefault();
+            e.stopPropagation();
+            onClose(true);
+            return;
+          }
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.stopPropagation();
+            if (position === count) props.onAdd();
+            else props.onPick(group.first + position, 'keyboard');
+            return;
+          }
+          const next = rovingStep(e, position, count + 1, 'vertical');
+          if (next === undefined) return;
+          e.preventDefault();
+          e.stopPropagation();
+          setFocus(next);
+        }}
       >
-        <Icon name="plus" />
-        <span class="cs-group-row-name">New Sheet in Group</span>
+        <div role="listbox" aria-label={`Sheets in ${group.name}`}>
+          {props.names.slice(group.first, group.last + 1).map((name, n) => {
+            const i = group.first + n;
+            const c = color(i);
+            return (
+              <div
+                key={name}
+                class={`cs-group-row${n === dragging ? ' cs-dragging' : ''}`}
+                role="option"
+                aria-selected={i === props.active}
+                {...rovingItem(n === position, takeFocus)}
+                onClick={() => props.onPick(i)}
+                draggable
+                onDragStart={(e) => {
+                  startDrag(e, name);
+                  props.onDragRow(i);
+                }}
+                onDragOver={(e) => dragOverRow(e, n)}
+                onDragEnd={() => {
+                  setRowDrop(null);
+                  props.onDragEnd();
+                }}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  props.onMenu(i, e.clientX, e.clientY);
+                }}
+                {...props.hold.on((x, y) => props.onMenu(i, x, y))}
+              >
+                <span
+                  class="cs-tab-swatch"
+                  aria-hidden="true"
+                  style={c === null ? undefined : { background: Argb.toCss(c) }}
+                />
+                <span class="cs-group-row-name">{name}</span>
+                {i === props.active && <Icon name="check" />}
+              </div>
+            );
+          })}
+        </div>
+        <div
+          class="cs-group-row cs-group-add"
+          role="button"
+          {...rovingItem(position === count, takeFocus)}
+          onClick={props.onAdd}
+          onDragOver={(e) => dragOverRow(e, count)}
+        >
+          <Icon name="plus" />
+          <span class="cs-group-row-name">New Sheet in Group</span>
+        </div>
+        {rowDrop && <span class="cs-drop-marker" aria-hidden="true" style={{ top: `${rowDrop.y}px` }} />}
       </div>
-      {rowDrop && <span class="cs-drop-marker" aria-hidden="true" style={{ top: `${rowDrop.y}px` }} />}
-    </div>
+    </>
   );
 }

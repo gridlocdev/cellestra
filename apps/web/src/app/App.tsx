@@ -13,6 +13,7 @@ import {
   NasBrowser,
   keyboardUp,
   phone,
+  Scrim,
   QuickPick,
   region,
   SheetTabs,
@@ -593,51 +594,54 @@ function SheetMenu(props: { x: number; y: number; entries: readonly MenuEntry[];
     });
   }, [props.x, props.y]);
   return (
-    <div
-      ref={ref}
-      class={`cs-context-menu${sheet ? ' cs-sheet' : ''}`}
-      role="menu"
-      aria-label="Sheet actions"
-      style={
-        sheet
-          ? undefined
-          : {
-              left: `${(at ?? props).x}px`,
-              top: `${(at ?? props).y}px`,
-              minWidth: '180px',
-              visibility: at ? 'visible' : 'hidden',
-            }
-      }
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      {props.entries.map((entry, i) =>
-        entry === '-' ? (
-          <div key={i} class="cs-context-sep" role="separator" />
-        ) : (
-          <button
-            key={entry.label}
-            type="button"
-            role="menuitem"
-            class="cs-context-item"
-            disabled={entry.disabled}
-            onPointerDown={(e) => {
-              // Keep the window listener from closing the menu before the click lands.
-              e.stopPropagation();
-              e.preventDefault();
-              pressed.current = e.currentTarget;
-            }}
-            onClick={(e) => {
-              // A click from the keyboard (Enter, Space) has no press.
-              if (e.detail !== 0 && pressed.current !== e.currentTarget) return;
-              props.onClose();
-              entry.run();
-            }}
-          >
-            <span class="cs-context-title">{entry.label}</span>
-          </button>
-        ),
-      )}
-    </div>
+    <>
+      <Scrim onClose={props.onClose} />
+      <div
+        ref={ref}
+        class={`cs-context-menu${sheet ? ' cs-sheet' : ''}`}
+        role="menu"
+        aria-label="Sheet actions"
+        style={
+          sheet
+            ? undefined
+            : {
+                left: `${(at ?? props).x}px`,
+                top: `${(at ?? props).y}px`,
+                minWidth: '180px',
+                visibility: at ? 'visible' : 'hidden',
+              }
+        }
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        {props.entries.map((entry, i) =>
+          entry === '-' ? (
+            <div key={i} class="cs-context-sep" role="separator" />
+          ) : (
+            <button
+              key={entry.label}
+              type="button"
+              role="menuitem"
+              class="cs-context-item"
+              disabled={entry.disabled}
+              onPointerDown={(e) => {
+                // Keep the window listener from closing the menu before the click lands.
+                e.stopPropagation();
+                e.preventDefault();
+                pressed.current = e.currentTarget;
+              }}
+              onClick={(e) => {
+                // A click from the keyboard (Enter, Space) has no press.
+                if (e.detail !== 0 && pressed.current !== e.currentTarget) return;
+                props.onClose();
+                entry.run();
+              }}
+            >
+              <span class="cs-context-title">{entry.label}</span>
+            </button>
+          ),
+        )}
+      </div>
+    </>
   );
 }
 

@@ -114,6 +114,7 @@ export { canvasRowMeasure, contentRowHeights, type RowMeasure } from './grid/row
 export { Grid, type GridHost, type GridController, type GridProps } from './grid/Grid.tsx';
 export { Icon } from './components/Icon.tsx';
 export { Dialog } from './components/Dialog.tsx';
+export { onScrim, Scrim } from './components/Scrim.tsx';
 export { CommandMenu, QuickPick } from './components/CommandMenu.tsx';
 export { listStep } from './components/listStep.ts';
 export {

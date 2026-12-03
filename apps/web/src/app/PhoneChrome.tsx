@@ -1,5 +1,13 @@
 import { useCallback, useRef, useState } from 'preact/hooks';
-import { Icon, region, ROVING_GROUP, rovingItem, rovingStep, type CommandCatalog } from '@cellestra/ui';
+import {
+  Icon,
+  region,
+  ROVING_GROUP,
+  rovingItem,
+  rovingStep,
+  Scrim,
+  type CommandCatalog,
+} from '@cellestra/ui';
 import type { AppController } from './controller.ts';
 
 /**
@@ -182,7 +190,7 @@ export function FileSheet({
   const close = () => (app.fileSheetOpen.value = false);
   return (
     <>
-      <div class="cs-scrim" aria-hidden="true" onPointerDown={close} />
+      <Scrim onClose={close} />
       <div
         ref={focusFirst}
         class="cs-context-menu cs-sheet"

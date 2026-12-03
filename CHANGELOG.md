@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **A tap away from a menu only closes it.** On a phone or an iPad, tapping outside the cell menu, a sheet tab's menu, the group list or the File sheet closes it without also selecting the cell or tab underneath.
 - **Move sheets without dragging.** A sheet tab's menu (right-click, or hold a finger on it) has **Move Left** and **Move Right**, and a group tab's has **Move Group Left** and **Move Group Right**; each steps past a whole group and is one undo step. **Delete** is now last on the menu, away from the everyday items.
 - **Formulas stay as typed on an iPhone or iPad.** The cell editor, the formula bar and the cell reference box no longer autocorrect words, capitalise the first letter or turn straight quotes into curly ones. A tapped button or list row no longer stays highlighted after your finger lifts.
 - **Back closes what's on top.** In a browser, the Back button (or Android's Back) closes the open dialog, command menu, menu or group list instead of leaving Cellestra. On a phone the command menu drops from the top of the screen, clear of the on-screen keyboard, with rows big enough for a finger.
