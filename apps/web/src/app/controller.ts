@@ -322,6 +322,8 @@ export class AppController {
   /** The list of groups that New Sheet in Group… picks from. */
   readonly groupPickerOpen = signal(false);
   readonly recentOpen = signal(false);
+  /** The File sheet, from the workbook's name in the phone header (PRD §6.9). */
+  readonly fileSheetOpen = signal(false);
   /** Whether a dialog, menu or picker is open over the grid, which keeps the keyboard to itself. */
   modalOpen(): boolean {
     return !!(
@@ -329,7 +331,8 @@ export class AppController {
       this.paletteOpen.peek() ||
       this.sheetPickerOpen.peek() ||
       this.groupPickerOpen.peek() ||
-      this.recentOpen.peek()
+      this.recentOpen.peek() ||
+      this.fileSheetOpen.peek()
     );
   }
   readonly recents = signal<RecentEntry[]>([]);

@@ -155,6 +155,51 @@ test.describe('Phones and iPads', () => {
     await expect(palette.locator('.cs-kbd').first()).toBeHidden();
   });
 
+  test('on a phone, a header names the workbook and opens the File sheet; the ribbon steps aside', async ({
+    page,
+  }) => {
+    await expect(page.getByRole('tablist', { name: 'Ribbon' })).toHaveCount(0);
+    const title = page.getByRole('button', { name: /^budget\.ods.*: File$/ });
+    expect((await box(title)).height).toBeGreaterThanOrEqual(44);
+    await title.tap();
+    const sheet = page.getByRole('menu', { name: 'File' });
+    await expectSheet(page, sheet);
+    for (const name of ['New', 'Open…', 'Save', 'Settings…'])
+      await expect(sheet.getByRole('menuitem', { name, exact: true })).toBeVisible();
+    // Escape closes it, and so does a tap outside, which doesn't also select a cell.
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    await expect(title).toBeFocused();
+    await title.tap();
+    await page.touchscreen.tap(300, 300);
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole('textbox', { name: 'Cell reference' })).toHaveValue('A1');
+    await title.tap();
+    await sheet.getByRole('menuitem', { name: 'Settings…' }).tap();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole('dialog', { name: /Settings/ })).toBeVisible();
+  });
+
+  test('on a phone, the bottom toolbar formats the selection and ⋯ opens every command', async ({ page }) => {
+    const bar = page.getByRole('toolbar', { name: 'Commands' });
+    const barBox = await box(bar);
+    const tabs = await box(page.getByRole('tab', { name: 'Sheet1' }));
+    expect(barBox.y + barBox.height).toBeLessThanOrEqual(tabs.y + 1);
+    const bold = bar.getByRole('button', { name: 'Bold' });
+    expect((await box(bold)).height).toBeGreaterThanOrEqual(44);
+    await expect(bold).toHaveAttribute('aria-pressed', 'false');
+    await bold.tap();
+    await expect(bold).toHaveAttribute('aria-pressed', 'true');
+    await bar.getByRole('button', { name: 'Undo' }).tap();
+    await expect(bold).toHaveAttribute('aria-pressed', 'false');
+    // The row scrolls sideways to reach the rest.
+    const last = bar.getByRole('button', { name: 'Format Cells…' });
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport();
+    await bar.getByRole('button', { name: 'All Commands' }).tap();
+    await expect(page.getByRole('dialog', { name: 'Command menu' })).toBeVisible();
+  });
+
   test('while the on-screen keyboard is up, the app fits above it and the sheet tabs step aside', async ({
     page,
   }) => {

@@ -840,6 +840,12 @@ input[type='number']::-webkit-inner-spin-button {
 }
 
 /* The grid's right-click menu. */
+.cs-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  background: rgb(0 0 0 / 12%);
+}
 .cs-context-menu {
   position: fixed;
   z-index: 60;
@@ -1147,6 +1153,79 @@ input[type='number']::-webkit-inner-spin-button {
   /* While a cell is typed into, the sheet tabs give the grid their room. */
   .cs-keyboard .cs-footer {
     display: none;
+  }
+  /* The header: the workbook's name, which opens the File sheet. */
+  .cs-phone-header {
+    display: flex;
+    justify-content: center;
+    flex: none;
+    padding: 0 8px;
+    background: var(--cs-chrome);
+    border-bottom: 1px solid var(--cs-border);
+  }
+  .cs-phone-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--cs-radius);
+    background: transparent;
+    color: var(--cs-text);
+    font: inherit;
+    font-weight: 600;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cs-phone-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cs-phone-edited {
+    color: var(--cs-accent);
+    font-size: 10px;
+  }
+  /* The bottom toolbar: Undo and Redo, a row that scrolls sideways, and ⋯. */
+  .cs-phone-toolbar {
+    display: flex;
+    align-items: center;
+    flex: none;
+    padding: 0 4px;
+    background: var(--cs-chrome);
+    border-top: 1px solid var(--cs-border);
+  }
+  .cs-phone-toolbar .cs-btn {
+    flex: none;
+    min-width: 44px;
+    height: 44px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cs-phone-toolbar .cs-icon {
+    width: 20px;
+    height: 20px;
+  }
+  .cs-phone-tools {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    border-inline: 1px solid var(--cs-border);
+    margin-inline: 2px;
+  }
+  .cs-phone-gap {
+    flex: none;
+    width: 1px;
+    height: 24px;
+    margin: 0 4px;
+    background: var(--cs-border);
+  }
+  .cs-name-box {
+    width: 72px;
   }
   .cs-sheet {
     position: fixed;

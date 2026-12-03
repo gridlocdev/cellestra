@@ -50,6 +50,7 @@ import { GroupDialog } from './GroupDialog.tsx';
 import { NewSheetDialog } from './NewSheetDialog.tsx';
 import { ShortcutsDialog } from './ShortcutsDialog.tsx';
 import { Toolbar } from './Toolbar.tsx';
+import { FileSheet, PhoneHeader, PhoneToolbar } from './PhoneChrome.tsx';
 
 export function App({ app, catalog }: { readonly app: AppController; readonly catalog: CommandCatalog }) {
   const s = app.session;
@@ -255,7 +256,9 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
 
   return (
     <div class={`cs-app${isMacNative ? ' cs-native-mac' : ''}${keyboardUp.value ? ' cs-keyboard' : ''}`}>
-      {ribbon ? (
+      {phone.value ? (
+        <PhoneHeader app={app} />
+      ) : ribbon ? (
         <Ribbon app={app} catalog={catalog} macTitleBar={isMacNative} />
       ) : (
         <>
@@ -280,8 +283,10 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
           />
         )}
       </main>
+      {phone.value && <PhoneToolbar app={app} catalog={catalog} />}
       <GridContextMenu app={app} catalog={catalog} />
       <Footer app={app} />
+      <FileSheet app={app} catalog={catalog} />
       <Overlays app={app} catalog={catalog} />
       {dragging.value && <div class="cs-drop">Drop a spreadsheet to open it</div>}
       <Announcer app={app} />

@@ -81,6 +81,8 @@ A **sheet group** gathers neighbouring sheets under one name and colour; the tab
 
 Cellestra works with a finger on a phone or an iPad. On a touch screen, buttons and menu rows are big enough for a finger, fields don't make the iPhone zoom in, and keyboard shortcut hints are left out. While the on-screen keyboard is up, the app fits in the space above it and the sheet tabs step aside.
 
+On a phone, the ribbon gives way to a header and a toolbar along the bottom. Tap the workbook's name in the header for the File sheet: New, Open…, Save, Download, Export, Close, Settings… and About. The bottom toolbar keeps Undo and Redo at its left end and **⋯** (every command) at its right; between them, a row you slide sideways holds bold, italic, alignment, number formats, AutoSum, sorting, the filter, inserting rows and columns, and Format Cells….
+
 ## Appearance
 
 The app and the cell grid each have their own theme in **Settings…** (`⌘,`): **App appearance** for the window around the sheet, row and column headers included, and **Cell grid** for the cells themselves. Keep the window dark and the cells light, as in Excel, or let the grid match the app, which it does by default.

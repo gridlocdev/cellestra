@@ -84,6 +84,8 @@ With the mouse, double-click a sheet tab to rename it, drag it to move it (a gre
 
 On a touch screen, hold a finger on a sheet tab, a group tab or a sheet in the group list to open its menu, the same one a right-click opens. Moving a sheet within its group, or out of it, is on that menu (**Move Up**, **Move Down**, **Remove from Group**), so nothing needs dragging.
 
+On a phone, tap the workbook's name at the top for the File sheet, and **⋯** at the right end of the bottom toolbar for every command.
+
 ## Dialogs and panels
 
 |                                               | Key                     |
