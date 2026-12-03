@@ -181,6 +181,25 @@ describe('SheetGroupCommands', () => {
     expect(order(wb)).toBe('ACDBEF');
   });
 
+  it('places a sheet before another or at the end, out of its group, never inside a run', () => {
+    const wb = book();
+    SheetGroupCommands.group('G', null, 'B', 'D').apply(wb);
+    expect(() => SheetGroupCommands.placeSheet('B', 'D').apply(wb)).toThrow(/Move Up or Move Down/);
+    const cmd = SheetGroupCommands.placeSheet('C', 'A');
+    expect(cmd.apply(wb)).toBe(EditResult.structuralChange);
+    expect(groups(wb)).toBe('C:- A:- B:G D:G E:- F:-');
+    cmd.undo(wb);
+    expect(groups(wb)).toBe('A:- B:G C:G D:G E:- F:-');
+    SheetGroupCommands.placeSheet('F', 'B').apply(wb); // just before the run, outside it
+    expect(groups(wb)).toBe('A:- F:- B:G C:G D:G E:-');
+    SheetGroupCommands.placeSheet('B', null).apply(wb);
+    expect(groups(wb)).toBe('A:- F:- C:G D:G E:- B:-');
+    const refused = (f: () => unknown) => expect(f).toThrow(EditRefusedError);
+    refused(() => SheetGroupCommands.placeSheet('A', 'D').apply(wb));
+    SheetGroupCommands.placeSheet('C', 'E').apply(wb); // just past its run: leaves the group
+    expect(groups(wb)).toBe('A:- F:- D:G C:- E:- B:-');
+  });
+
   it('moves a whole run before a sheet or to the end, never into another run', () => {
     const wb = book();
     SheetGroupCommands.group('G', null, 'B', 'C').apply(wb);

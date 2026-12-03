@@ -533,7 +533,7 @@ export class WorkbookSession {
     if (entry.selection) this.restoreSelection(entry.selection);
   }
 
-  // ── Sheets (PRD §8.5: these clear the history; only rename and delete are undoable) ──
+  // ── Sheets (PRD §8.5: adding sheets clears the history; rename, delete and moves are undoable) ──
 
   setActiveSheet(index: number): void {
     const wb = this.#workbook.peek();
@@ -656,12 +656,33 @@ export class WorkbookSession {
     }
   }
 
-  moveSheet(from: number, to: number): void {
-    const wb = this.#workbook.peek();
-    const active = this.activeSheet.peek();
-    moveSheet(wb, from, to);
-    this.#structural();
-    this.setActiveSheet(wb.indexOf(active));
+  /**
+   * Move the sheet at `index` to just before the sheet at `before` (null: to the end), out of any
+   * group: a tab dragged along the strip or a group list row dragged out onto it. One undoable edit.
+   */
+  placeSheet(index: number, before: number | null): void {
+    const names = this.sheetNames.peek();
+    const name = names[index];
+    if (name === undefined || index === before) return;
+    this.execute(SheetGroupCommands.placeSheet(name, before === null ? null : (names[before] ?? null)));
+  }
+
+  /** Move a whole group's run to just before the sheet at `before` (null: to the end). */
+  moveGroup(name: string, before: number | null): void {
+    const names = this.sheetNames.peek();
+    this.execute(SheetGroupCommands.moveGroup(name, before === null ? null : (names[before] ?? null)));
+  }
+
+  /** Move the ungrouped sheet at `index` to the end of a group's run, joining it (a tab dropped on a group tab). */
+  dropIntoGroup(index: number, name: string): void {
+    const sheet = this.sheetNames.peek()[index];
+    if (sheet !== undefined) this.execute(SheetGroupCommands.addSheet(sheet, name));
+  }
+
+  /** Move the grouped sheet at `index` to `position` (0-based) within its run (a list row dragged). */
+  placeInGroup(index: number, position: number): void {
+    const name = this.sheetNames.peek()[index];
+    if (name !== undefined) this.execute(SheetGroupCommands.moveInGroup(name, position));
   }
 
   #structural(): void {

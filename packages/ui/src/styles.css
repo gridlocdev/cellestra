@@ -17,6 +17,8 @@
   --cs-focus: #1f6fd6;
   --cs-hover: rgba(0, 0, 0, 0.06);
   --cs-danger: #d93025;
+  /* Where a dragged tab or row will land. */
+  --cs-drop: #1f9d55;
   --cs-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
   --cs-radius: 6px;
   --cs-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
@@ -35,6 +37,7 @@
     --cs-text-2: #a0a0a0;
     --cs-accent: #4a90e2;
     --cs-focus: #7cb2ff;
+    --cs-drop: #3ccf7f;
     --cs-hover: rgba(255, 255, 255, 0.08);
     --cs-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
     --cs-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a0a0a0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -50,6 +53,7 @@
   --cs-text-2: #a0a0a0;
   --cs-accent: #4a90e2;
   --cs-focus: #7cb2ff;
+  --cs-drop: #3ccf7f;
   --cs-hover: rgba(255, 255, 255, 0.08);
   --cs-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
   --cs-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a0a0a0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -470,6 +474,7 @@ input[type='number']::-webkit-inner-spin-button {
   user-select: none;
 }
 .cs-tabs {
+  position: relative;
   display: flex;
   gap: 2px;
   overflow-x: auto;
@@ -1035,4 +1040,31 @@ input[type='number']::-webkit-inner-spin-button {
   margin: 10px 0 0;
   color: var(--cs-danger);
   font-size: 12px;
+}
+
+/* Dragging tabs and group list rows (PRD §8.20): the grabbed one dims, a green marker shows where it
+   lands, and a group tab a sheet would join is outlined. */
+.cs-dragging {
+  opacity: 0.45;
+}
+.cs-drop-marker {
+  position: absolute;
+  z-index: 2;
+  background: var(--cs-drop);
+  border-radius: 1px;
+  pointer-events: none;
+}
+.cs-tabs > .cs-drop-marker {
+  top: 15%;
+  width: 2px;
+  height: 70%;
+}
+.cs-group-list > .cs-drop-marker {
+  left: 6px;
+  right: 6px;
+  height: 2px;
+}
+.cs-tab.cs-drop-into {
+  background: color-mix(in srgb, var(--cs-drop) 16%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--cs-drop);
 }

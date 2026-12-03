@@ -1,5 +1,5 @@
 // Sheets, the grid and how it looks.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import {
   contents,
   enter,
@@ -246,6 +246,98 @@ test.describe('Sheet groups', () => {
     await expect(
       page.getByRole('tab', { name: 'Q1, group of 3 sheets, Sheet5 showing', selected: true }),
     ).toBeVisible();
+  });
+
+  /** The strip's tabs in order, a group tab by its group's name. */
+  const strip = (page: Page) =>
+    page
+      .getByRole('tablist', { name: 'Sheets' })
+      .getByRole('tab')
+      .evaluateAll((tabs) => tabs.map((t) => t.getAttribute('aria-label')?.split(',')[0] ?? t.textContent));
+  /** A point `fraction` of the way across a tab, half way down. */
+  const across = async (tab: Locator, fraction: number) => {
+    const box = (await tab.boundingBox())!;
+    return { x: box.width * fraction, y: box.height / 2 };
+  };
+
+  test('a tab drags along the strip with a green marker, and Undo puts it back', async ({ page }) => {
+    await groupQ1(page);
+    const sheet4 = page.getByRole('tab', { name: 'Sheet4' });
+    const group = page.getByRole('tab', { name: 'Q1' });
+    await sheet4.hover();
+    await page.mouse.down();
+    const at = await across(group, 0.1);
+    const box = (await group.boundingBox())!;
+    await page.mouse.move(box.x + at.x + 4, box.y + at.y, { steps: 4 });
+    await page.mouse.move(box.x + at.x, box.y + at.y, { steps: 2 });
+    await expect(sheet4, 'the grabbed tab dims').toHaveClass(/cs-dragging/);
+    const marker = page.locator('.cs-tabs > .cs-drop-marker');
+    await expect(marker).toBeVisible();
+    expect(await marker.evaluate((m) => getComputedStyle(m).backgroundColor)).toBe('rgb(31, 157, 85)');
+    const markerBox = (await marker.boundingBox())!;
+    expect(Math.abs(markerBox.x + 1 - box.x), 'the marker sits just left of the group tab').toBeLessThan(3);
+    await page.mouse.up();
+    await expect.poll(() => strip(page)).toEqual(['Sheet1', 'Sheet4', 'Q1']);
+    await expect(marker).toHaveCount(0);
+
+    await runCommand(page, 'Undo');
+    await expect.poll(() => strip(page)).toEqual(['Sheet1', 'Q1', 'Sheet4']);
+    await group.click();
+    await expect(page.getByRole('listbox', { name: 'Sheets in Q1' }).getByRole('option')).toHaveText([
+      'Sheet2',
+      'Sheet3',
+    ]);
+  });
+
+  test('dragging the group tab moves the whole run', async ({ page }) => {
+    await groupQ1(page);
+    const group = page.getByRole('tab', { name: 'Q1' });
+    const sheet4 = page.getByRole('tab', { name: 'Sheet4' });
+    await group.dragTo(sheet4, { targetPosition: await across(sheet4, 0.9) });
+    await expect.poll(() => strip(page)).toEqual(['Sheet1', 'Sheet4', 'Q1']);
+    await group.click();
+    await expect(page.getByRole('listbox', { name: 'Sheets in Q1' }).getByRole('option')).toHaveText([
+      'Sheet2',
+      'Sheet3',
+    ]);
+  });
+
+  test('a tab dropped on the group tab joins the end of the group', async ({ page }) => {
+    await groupQ1(page);
+    const group = page.getByRole('tab', { name: 'Q1' });
+    await page
+      .getByRole('tab', { name: 'Sheet1' })
+      .dragTo(group, { targetPosition: await across(group, 0.5) });
+    await expect(page.getByRole('tab', { name: 'Q1, group of 3 sheets' })).toBeVisible();
+    await expect.poll(() => strip(page)).toEqual(['Q1', 'Sheet4']);
+    await group.click();
+    await expect(page.getByRole('listbox', { name: 'Sheets in Q1' }).getByRole('option')).toHaveText([
+      'Sheet2',
+      'Sheet3',
+      'Sheet1',
+    ]);
+  });
+
+  test('rows drag to reorder within the list, and out onto the strip to leave the group', async ({
+    page,
+  }) => {
+    await groupQ1(page);
+    const group = page.getByRole('tab', { name: 'Q1' });
+    await group.click();
+    const list = page.getByRole('listbox', { name: 'Sheets in Q1' });
+    const row = (name: string) => list.getByRole('option', { name });
+    await row('Sheet3').dragTo(row('Sheet2'), { targetPosition: { x: 20, y: 3 } });
+    await expect(list.getByRole('option')).toHaveText(['Sheet3', 'Sheet2']);
+
+    const sheet1 = page.getByRole('tab', { name: 'Sheet1' });
+    await row('Sheet2').dragTo(sheet1, { targetPosition: await across(sheet1, 0.1) });
+    await expect(list).toBeHidden();
+    await expect.poll(() => strip(page)).toEqual(['Sheet2', 'Sheet1', 'Q1', 'Sheet4']);
+    await expect(page.getByRole('tab', { name: 'Q1, group of 1 sheet' })).toBeVisible();
+
+    await runCommand(page, 'Undo');
+    await runCommand(page, 'Undo');
+    await expect.poll(() => strip(page)).toEqual(['Sheet1', 'Q1', 'Sheet4']);
   });
 
   test('Go to sheet shows each sheet’s group and finds a sheet by it', async ({ page }) => {

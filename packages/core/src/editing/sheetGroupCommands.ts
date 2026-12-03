@@ -210,6 +210,28 @@ export const SheetGroupCommands = {
   },
 
   /**
+   * Move a sheet to just before the sheet `before` (null: to the end), out of any group it was in. The
+   * place must keep every run whole: `before` is ungrouped or starts a run, once the sheet has left.
+   * A plain tab dragged along the strip, or a list row dragged out onto it.
+   */
+  placeSheet(sheetName: string, before: string | null): EditCommand {
+    return new ArrangeSheetsCommand('Move Sheet', (wb) => {
+      const sheet = requireSheet(wb, sheetName);
+      const target = before === null ? null : requireSheet(wb, before);
+      const order = placed(wb.worksheets, [sheet], target);
+      const next = order[order.indexOf(sheet) + 1];
+      const prev = order[order.indexOf(sheet) - 1];
+      if (next?.group && next.group !== sheet.group && prev?.group === next.group)
+        throw new EditRefusedError(`A sheet can't go inside group '${next.group.name}'.`);
+      if (sheet.group && next?.group === sheet.group && prev?.group === sheet.group)
+        throw new EditRefusedError(`Use Move Up or Move Down to move a sheet within its group.`);
+      const groups = groupsOf(wb);
+      groups.set(sheet, null);
+      return { order, groups };
+    });
+  },
+
+  /**
    * Move a whole group's run to just before the sheet `before` (null: to the end). `before` must
    * start a run or be ungrouped, so no other group is split.
    */

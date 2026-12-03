@@ -449,7 +449,10 @@ function Footer({ app }: { readonly app: AppController }) {
           queueMicrotask(() => app.grid.current?.focus());
         }}
         onRename={(i, name) => s.renameSheet(i, name)}
-        onMove={(from, to) => s.moveSheet(from, to)}
+        onPlace={(index, before) => s.placeSheet(index, before)}
+        onMoveGroup={(name, before) => s.moveGroup(name, before)}
+        onDropIntoGroup={(index, name) => s.dropIntoGroup(index, name)}
+        onPlaceInGroup={(index, position) => s.placeInGroup(index, position)}
         onMenu={(index, x, y) => setMenu({ kind: 'sheet', index, x, y })}
         groups={s.sheetGroups.value}
         onGroupMenu={(name, x, y) => setMenu({ kind: 'group', name, x, y })}

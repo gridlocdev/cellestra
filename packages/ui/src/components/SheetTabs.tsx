@@ -25,13 +25,20 @@ export interface SheetTabsProps {
   readonly onAdd: () => void;
   /** Returns an error message to show, or null when the rename succeeded. */
   readonly onRename: (index: number, name: string) => string | null;
-  readonly onMove: (from: number, to: number) => void;
+  /** A tab, or a group list row, dragged to just before the sheet at `before` (null: the end). */
+  readonly onPlace: (index: number, before: number | null) => void;
   readonly onMenu: (index: number, x: number, y: number) => void;
   /** The sheet groups (PRD §8.20): each run is drawn as one group tab whose sheets open in a list. */
   readonly groups?: readonly SheetGroupView[];
   readonly onGroupMenu?: (name: string, x: number, y: number) => void;
   /** The group list's last row: a new sheet at the end of the group. */
   readonly onAddToGroup?: (name: string) => void;
+  /** A group tab dragged: the whole run goes before the sheet at `before` (null: the end). */
+  readonly onMoveGroup?: (name: string, before: number | null) => void;
+  /** A tab dropped on a group tab joins the end of its run. */
+  readonly onDropIntoGroup?: (index: number, name: string) => void;
+  /** A group list row dragged to `position` (0-based) within its run. */
+  readonly onPlaceInGroup?: (index: number, position: number) => void;
 }
 
 /** One place in the strip: a sheet's own tab, or a group tab standing for its run. */
@@ -55,6 +62,67 @@ export function stripItems(count: number, groups: readonly SheetGroupView[]): St
 const holds = (item: StripItem, index: number): boolean =>
   item.kind === 'sheet' ? item.index === index : item.group.first <= index && index <= item.group.last;
 
+/** What is being dragged: a tab, a group tab (its whole run) or a row of a group list. */
+export type StripDrag =
+  | { readonly kind: 'sheet'; readonly index: number }
+  | { readonly kind: 'group'; readonly name: string }
+  | { readonly kind: 'row'; readonly index: number };
+
+/**
+ * Where a drag over the strip lands: the gap before strip item `gap` (`items.length`: after the last),
+ * or into a group. Gaps between strip items are the only places offered, so every run stays whole.
+ */
+export type StripDrop =
+  { readonly kind: 'gap'; readonly gap: number } | { readonly kind: 'into'; readonly name: string };
+
+/**
+ * The drop for a drag over strip item `over`, `fraction` of the way across it: its left or right
+ * side, or, for a tab over a group tab's middle half, into that group. Null where nothing would move
+ * (either side of the dragged tab itself).
+ */
+export function stripDrop(
+  items: readonly StripItem[],
+  drag: StripDrag,
+  over: number,
+  fraction: number,
+): StripDrop | null {
+  const item = items[over];
+  if (!item) return null;
+  if (item.kind === 'group' && drag.kind === 'sheet' && fraction > 0.25 && fraction < 0.75)
+    return { kind: 'into', name: item.group.name };
+  const gap = fraction < 0.5 ? over : over + 1;
+  const from = items.findIndex((it) =>
+    drag.kind === 'sheet'
+      ? it.kind === 'sheet' && it.index === drag.index
+      : drag.kind === 'group' && it.kind === 'group' && it.group.name === drag.name,
+  );
+  if (from >= 0 && (gap === from || gap === from + 1)) return null;
+  return { kind: 'gap', gap };
+}
+
+/** The sheet a gap comes before (a group's first sheet), or null for the gap after the last item. */
+export function gapBefore(items: readonly StripItem[], gap: number): number | null {
+  const item = items[gap];
+  return item === undefined ? null : item.kind === 'sheet' ? item.index : item.group.first;
+}
+
+/** Start a drag, as a move. Firefox only starts one that carries data. */
+function startDrag(e: DragEvent, label: string): void {
+  e.stopPropagation();
+  if (!e.dataTransfer) return;
+  e.dataTransfer.setData('text/plain', label);
+  e.dataTransfer.effectAllowed = 'move';
+}
+
+/** Accept a drag over here as a move: the cursor shows it, and a drop will follow. */
+function acceptDrag(e: DragEvent): void {
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+}
+
+const sameDrop = (a: StripDrop, b: StripDrop): boolean =>
+  a.kind === 'gap' ? b.kind === 'gap' && a.gap === b.gap : b.kind === 'into' && a.name === b.name;
+
 /**
  * Sheet tabs: click to switch, double-click to rename, drag to reorder, right-click for more. One Tab
  * stop, the active sheet's tab; ← → Home End switch sheets from there.
@@ -63,7 +131,9 @@ export function SheetTabs(props: SheetTabsProps) {
   const [renaming, setRenaming] = useState<number | null>(null);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  /** The tab, group tab or list row being dragged, and where it would land on the strip. */
+  const [drag, setDrag] = useState<StripDrag | null>(null);
+  const [drop, setDrop] = useState<{ at: StripDrop; x: number } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   /** The group whose list is open, by name, and the group tab it opens from. */
   const [open, setOpen] = useState<{ name: string; anchor: HTMLElement } | null>(null);
@@ -94,6 +164,55 @@ export function SheetTabs(props: SheetTabsProps) {
     resizes.current.observe(el);
   }, []);
 
+  const endDrag = () => {
+    setDrag(null);
+    setDrop(null);
+  };
+  /** Show where the drag would land (null: nowhere, and the cursor says so). */
+  const showDrop = (e: DragEvent, at: StripDrop | null, x: number) => {
+    e.stopPropagation();
+    if (!at) {
+      setDrop(null);
+      return;
+    }
+    acceptDrag(e);
+    if (!drop || !sameDrop(drop.at, at) || drop.x !== x) setDrop({ at, x });
+  };
+  /** Over strip item `k`: before or after it, or into it when it is a group tab. */
+  const dragOverItem = (e: DragEvent, k: number) => {
+    if (!drag) return;
+    const el = e.currentTarget as HTMLElement;
+    const r = el.getBoundingClientRect();
+    const at = stripDrop(items, drag, k, r.width > 0 ? (e.clientX - r.left) / r.width : 0);
+    // The marker sits in the 2px gap on that side of the tab.
+    showDrop(e, at, at?.kind === 'gap' && at.gap === k ? el.offsetLeft - 2 : el.offsetLeft + el.offsetWidth);
+  };
+  /** Over the strip past the tabs: after the last one. */
+  const dragOverEnd = (e: DragEvent) => {
+    if (!drag) return;
+    const tabs = (e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>(':scope > [role="tab"]');
+    const last = tabs[tabs.length - 1];
+    const k = items.length - 1;
+    const at = last ? stripDrop(items, drag, k, 1) : null;
+    showDrop(e, at, last ? last.offsetLeft + last.offsetWidth : 0);
+  };
+  const dropOnStrip = (e: DragEvent) => {
+    if (!drag || !drop) return;
+    e.preventDefault();
+    const at = drop.at;
+    endDrag();
+    if (at.kind === 'into') {
+      if (drag.kind === 'sheet') props.onDropIntoGroup?.(drag.index, at.name);
+      return;
+    }
+    const before = gapBefore(items, at.gap);
+    if (drag.kind === 'group') props.onMoveGroup?.(drag.name, before);
+    else {
+      if (drag.kind === 'row') setOpen(null);
+      props.onPlace(drag.index, before);
+    }
+  };
+
   const commit = () => {
     if (renaming === null) return;
     const err = draft.trim() === props.names[renaming] ? null : props.onRename(renaming, draft.trim());
@@ -113,6 +232,11 @@ export function SheetTabs(props: SheetTabsProps) {
         ref={watchStrip}
         {...ROVING_GROUP}
         {...region('sheets')}
+        onDragOver={dragOverEnd}
+        onDrop={dropOnStrip}
+        onDragLeave={(e) => {
+          if (!(e.currentTarget as Node).contains(e.relatedTarget as Node | null)) setDrop(null);
+        }}
         onKeyDown={(e) => {
           const target = e.target as HTMLElement;
           if (renaming !== null || !target.matches('.cs-tab')) return;
@@ -130,7 +254,7 @@ export function SheetTabs(props: SheetTabsProps) {
             props.onSelect(item.kind === 'sheet' ? item.index : item.group.first, 'keyboard');
         }}
       >
-        {items.map((item) => {
+        {items.map((item, k) => {
           if (item.kind === 'group') {
             const g = item.group;
             const active = g.first <= props.active && props.active <= g.last;
@@ -139,7 +263,7 @@ export function SheetTabs(props: SheetTabsProps) {
             return (
               <button
                 key={`group-${g.name}`}
-                class="cs-tab cs-group-tab"
+                class={`cs-tab cs-group-tab${drag?.kind === 'group' && drag.name === g.name ? ' cs-dragging' : ''}${drop?.at.kind === 'into' && drop.at.name === g.name ? ' cs-drop-into' : ''}`}
                 role="tab"
                 aria-selected={active}
                 aria-haspopup="listbox"
@@ -154,6 +278,14 @@ export function SheetTabs(props: SheetTabsProps) {
                 onClick={(e) =>
                   open?.name === g.name ? close(false) : setOpen({ name: g.name, anchor: e.currentTarget })
                 }
+                draggable
+                onDragStart={(e) => {
+                  startDrag(e, g.name);
+                  setOpen(null);
+                  setDrag({ kind: 'group', name: g.name });
+                }}
+                onDragOver={(e) => dragOverItem(e, k)}
+                onDragEnd={endDrag}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   props.onGroupMenu?.(g.name, e.clientX, e.clientY);
@@ -200,7 +332,7 @@ export function SheetTabs(props: SheetTabsProps) {
           ) : (
             <button
               key={name}
-              class="cs-tab"
+              class={`cs-tab${drag?.kind === 'sheet' && drag.index === i ? ' cs-dragging' : ''}`}
               role="tab"
               aria-selected={i === props.active}
               // The active sheet's tab comes into view, also when there are more tabs than fit.
@@ -215,13 +347,13 @@ export function SheetTabs(props: SheetTabsProps) {
                 e.preventDefault();
                 props.onMenu(i, e.clientX, e.clientY);
               }}
-              onDragStart={() => setDragFrom(i)}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault();
-                if (dragFrom !== null && dragFrom !== i) props.onMove(dragFrom, i);
-                setDragFrom(null);
+              onDragStart={(e) => {
+                startDrag(e, name);
+                setOpen(null);
+                setDrag({ kind: 'sheet', index: i });
               }}
+              onDragOver={(e) => dragOverItem(e, k)}
+              onDragEnd={endDrag}
             >
               <span class="cs-tab-name" data-name={name}>
                 {name}
@@ -244,6 +376,9 @@ export function SheetTabs(props: SheetTabsProps) {
             {error}
           </span>
         )}
+        {drop?.at.kind === 'gap' && (
+          <span class="cs-drop-marker" aria-hidden="true" style={{ left: `${drop.x}px` }} />
+        )}
       </div>
       {open && openGroup && (
         <GroupList
@@ -262,6 +397,13 @@ export function SheetTabs(props: SheetTabsProps) {
           }}
           onMenu={props.onMenu}
           onClose={close}
+          drag={drag}
+          onDragRow={(index) => setDrag(index === null ? null : { kind: 'row', index })}
+          onDragEnd={endDrag}
+          onPlaceInGroup={(index, position) => {
+            endDrag();
+            props.onPlaceInGroup?.(index, position);
+          }}
         />
       )}
     </>
@@ -283,6 +425,10 @@ function GroupList(props: {
   readonly onAdd: () => void;
   readonly onMenu: (index: number, x: number, y: number) => void;
   readonly onClose: (refocus: boolean) => void;
+  readonly drag: StripDrag | null;
+  readonly onDragRow: (index: number | null) => void;
+  readonly onDragEnd: () => void;
+  readonly onPlaceInGroup: (index: number, position: number) => void;
 }) {
   const { group } = props;
   const count = group.last - group.first + 1;
@@ -294,6 +440,24 @@ function GroupList(props: {
   const { onClose, anchor } = props;
   const rect = anchor.getBoundingClientRect();
   const color = (i: number) => props.colors?.[i] ?? group.color;
+  /** A row being dragged within the list: the gap before row `gap` it would land in (`count`: last). */
+  const [rowDrop, setRowDrop] = useState<{ gap: number; y: number } | null>(null);
+  const dragging = props.drag?.kind === 'row' ? props.drag.index - group.first : null;
+  /** Over row `n` (`count`: the Add row): above or below it, unless that leaves the row where it is. */
+  const dragOverRow = (e: DragEvent, n: number) => {
+    if (dragging === null) return;
+    e.stopPropagation();
+    const el = e.currentTarget as HTMLElement;
+    const r = el.getBoundingClientRect();
+    const gap = n === count || e.clientY - r.top < r.height / 2 ? n : n + 1;
+    if (gap === dragging || gap === dragging + 1) {
+      setRowDrop(null);
+      return;
+    }
+    acceptDrag(e);
+    const y = gap === n ? el.offsetTop - 1 : el.offsetTop + el.offsetHeight - 1;
+    if (rowDrop?.gap !== gap || rowDrop.y !== y) setRowDrop({ gap, y });
+  };
   return (
     <div
       ref={list}
@@ -304,6 +468,17 @@ function GroupList(props: {
         maxHeight: `${Math.max(rect.top - 8, 80)}px`,
       }}
       {...ROVING_GROUP}
+      onDragLeave={(e) => {
+        if (!(e.currentTarget as Node).contains(e.relatedTarget as Node | null)) setRowDrop(null);
+      }}
+      onDrop={(e) => {
+        if (dragging === null || !rowDrop) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const gap = rowDrop.gap;
+        setRowDrop(null);
+        props.onPlaceInGroup(group.first + dragging, gap > dragging ? gap - 1 : gap);
+      }}
       // A click anywhere else closes the list: it takes the focus away. Its group tab toggles it, and
       // a row's right-click menu keeps the focus here.
       onFocusOut={(e) => {
@@ -346,11 +521,21 @@ function GroupList(props: {
           return (
             <div
               key={name}
-              class="cs-group-row"
+              class={`cs-group-row${n === dragging ? ' cs-dragging' : ''}`}
               role="option"
               aria-selected={i === props.active}
               {...rovingItem(n === position, takeFocus)}
               onClick={() => props.onPick(i)}
+              draggable
+              onDragStart={(e) => {
+                startDrag(e, name);
+                props.onDragRow(i);
+              }}
+              onDragOver={(e) => dragOverRow(e, n)}
+              onDragEnd={() => {
+                setRowDrop(null);
+                props.onDragEnd();
+              }}
               onContextMenu={(e) => {
                 e.preventDefault();
                 props.onMenu(i, e.clientX, e.clientY);
@@ -372,10 +557,12 @@ function GroupList(props: {
         role="button"
         {...rovingItem(position === count, takeFocus)}
         onClick={props.onAdd}
+        onDragOver={(e) => dragOverRow(e, count)}
       >
         <Icon name="plus" />
         <span class="cs-group-row-name">Add Sheet to Group</span>
       </div>
+      {rowDrop && <span class="cs-drop-marker" aria-hidden="true" style={{ top: `${rowDrop.y}px` }} />}
     </div>
   );
 }

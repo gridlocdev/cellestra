@@ -384,6 +384,12 @@ const ops: Op<State>[] = [
     run: (s, r) => run(s, SheetGroupCommands.moveGroup(groupOf(s, r), r.chance(0.2) ? null : anySheet(s, r))),
   },
   {
+    name: 'placeSheet',
+    weight: 0.3,
+    run: (s, r) =>
+      run(s, SheetGroupCommands.placeSheet(anySheet(s, r), r.chance(0.2) ? null : anySheet(s, r))),
+  },
+  {
     name: 'moveSheet',
     weight: 0.3,
     run: (s, r) => {
