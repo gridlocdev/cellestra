@@ -353,6 +353,19 @@ test.describe('Phones and iPads', () => {
     await expect(menu).toBeHidden();
   });
 
+  test("on a phone, the formula fields don't autocorrect, capitalise or curl quotes", async ({ page }) => {
+    const fields = [
+      page.getByLabel('Cell reference'),
+      page.getByLabel('Cell contents'),
+      page.locator('.cs-grid-editor'),
+    ];
+    for (const field of fields) {
+      await expect(field).toHaveAttribute('autocorrect', 'off');
+      await expect(field).toHaveAttribute('autocapitalize', 'off');
+      await expect(field).toHaveAttribute('spellcheck', 'false');
+    }
+  });
+
   test('while the on-screen keyboard is up, the app fits above it and the sheet tabs step aside', async ({
     page,
   }) => {

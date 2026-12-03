@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { FormulaBarDraft } from './formulaBarDraft.ts';
 import { insertLineBreak } from './lineBreak.ts';
+import { PLAIN_FIELD } from './touch.ts';
 
 const FIELD_LINE = 18;
 const FIELD_PAD = 10;
@@ -46,6 +47,7 @@ export function FormulaBar(props: {
         }}
         class="cs-name-box cs-focus-inset"
         aria-label="Cell reference"
+        {...PLAIN_FIELD}
         disabled={props.disabled}
         value={props.disabled ? '' : name}
         onFocus={(e) => {
@@ -78,7 +80,7 @@ export function FormulaBar(props: {
         <textarea
           class={`cs-formula-input cs-focus-inset${lines > 1 ? ' cs-formula-input-open' : ''}`}
           aria-label="Cell contents"
-          spellcheck={false}
+          {...PLAIN_FIELD}
           rows={1}
           disabled={props.disabled}
           value={props.disabled ? '' : text}

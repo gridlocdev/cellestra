@@ -23,7 +23,7 @@ import { Viewport, HEADER_HEIGHT, HEADER_WIDTH, type Rect } from './viewport.ts'
 import type { GridPalette } from './palette.ts';
 import { MAX_COLUMN, MAX_ROW, rangeOf, type GridRange, type Selection } from '../session/selection.ts';
 import { after, every } from '../schedule.ts';
-import { coarse, LongPress, movedTooFar } from '../components/touch.ts';
+import { coarse, LongPress, movedTooFar, PLAIN_FIELD } from '../components/touch.ts';
 
 /** What the grid needs from the document. The grid never edits the model itself. */
 export interface GridHost {
@@ -1129,8 +1129,7 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
       <textarea
         ref={editorRef}
         class="cs-grid-editor"
-        spellcheck={false}
-        autocomplete="off"
+        {...PLAIN_FIELD}
         onKeyDown={onEditorKeyDown}
         onKeyUp={(e) => {
           // The caret moved: the argument it is in may have changed.

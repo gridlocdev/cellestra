@@ -95,7 +95,8 @@ type Rule =
   | 'ignore-error'
   | 'lint-disable'
   | 'ts-suppress'
-  | 'size';
+  | 'size'
+  | 'hover';
 
 const FIX: Record<Rule, string> = {
   layer: 'Move the code down to a part both can use, or pass it in from the app.',
@@ -130,6 +131,8 @@ const FIX: Record<Rule, string> = {
     'Fix what the rule reports. If the rule is wrong here, ask the owner, then list it as an exception.',
   'ts-suppress': 'Fix the type. If that is truly impossible, ask the owner, then list it as an exception.',
   size: 'Split the file by job, each part behind a small interface.',
+  hover:
+    'Put it inside @media (hover: hover): on a touch screen a tap leaves :hover stuck on. Give touch an :active style if it needs feedback.',
 };
 
 // ── Scanning ──────────────────────────────────────────────────────────────
@@ -464,8 +467,53 @@ function checkCode(file: string, source: ts.SourceFile, report: Report): void {
   }
 }
 
+/** Selectors with :hover outside an @media (hover: hover) block, with their line numbers. */
+function bareHovers(css: string): { selector: string; line: number }[] {
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '));
+  const found: { selector: string; line: number }[] = [];
+  const open: string[] = [];
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '{') {
+      const header = text.slice(start, i).trim();
+      if (header.includes(':hover') && !open.some((h) => /\(\s*hover\s*:\s*hover\s*\)/.test(h))) {
+        found.push({ selector: header.replace(/\s+/g, ' '), line: text.slice(0, i).split('\n').length });
+      }
+      open.push(header);
+      start = i + 1;
+    } else if (c === '}') {
+      open.pop();
+      start = i + 1;
+    } else if (c === ';') {
+      start = i + 1;
+    }
+  }
+  return found;
+}
+
+function cssFiles(part: string): string[] {
+  const dir = path.join(ROOT, part);
+  if (!existsSync(dir)) return [];
+  return (readdirSync(dir, { recursive: true }) as string[])
+    .map((file) => file.split(path.sep).join('/'))
+    .filter((file) => file.endsWith('.css') && !file.split('/').some((segment) => SKIP_DIRS.has(segment)))
+    .map((file) => `${part}/${file}`);
+}
+
 function scan(): Finding[] {
   const findings: Finding[] = [];
+  for (const part of RENDERER) {
+    for (const file of cssFiles(part)) {
+      for (const { selector, line } of bareHovers(readFileSync(path.join(ROOT, file), 'utf8'))) {
+        findings.push({
+          key: `hover: ${file} -> ${selector}`,
+          message: `${file}:${line} styles ${selector} on hover for every pointer. ${FIX.hover}`,
+          exception: false,
+        });
+      }
+    }
+  }
   for (const part of parts) {
     for (const file of listFiles(part)) {
       const text = readFileSync(path.join(ROOT, file), 'utf8');
@@ -538,6 +586,12 @@ describe('architecture', () => {
 
   const baseline = readList(BASELINE);
   const allowed = readList(EXCEPTIONS);
+  it('tells a bare :hover from one inside @media (hover: hover)', () => {
+    const css =
+      '.a:hover { x: 1; }\n@media (hover: hover) { .b:hover { x: 1; } }\n/* .c:hover { } */ .d { x: 1; }';
+    expect(bareHovers(css)).toEqual([{ selector: '.a:hover', line: 1 }]);
+  });
+
   it('finds the workspace parts', () => {
     expect(packageNames.size).toBeGreaterThan(0);
   });

@@ -78,9 +78,13 @@
   font: inherit;
   cursor: pointer;
 }
-.cs-list-item:hover,
 .cs-list-item:focus-visible {
   background: var(--cs-hover);
+}
+@media (hover: hover) {
+  .cs-list-item:hover {
+    background: var(--cs-hover);
+  }
 }
 .cs-list-item[aria-selected='true'] {
   font-weight: 600;

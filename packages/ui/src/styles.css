@@ -251,8 +251,10 @@ input[type='number']::-webkit-inner-spin-button {
   font-family: var(--cs-mono);
   cursor: pointer;
 }
-.cs-grid-suggest > div:hover {
-  background: var(--cs-hover);
+@media (hover: hover) {
+  .cs-grid-suggest > div:hover {
+    background: var(--cs-hover);
+  }
 }
 .cs-grid-suggest > div.on {
   background: var(--cs-accent);
@@ -389,8 +391,10 @@ input[type='number']::-webkit-inner-spin-button {
   background: transparent;
   cursor: default;
 }
-.cs-btn:hover:not(:disabled) {
-  background: var(--cs-hover);
+@media (hover: hover) {
+  .cs-btn:hover:not(:disabled) {
+    background: var(--cs-hover);
+  }
 }
 .cs-btn:disabled {
   opacity: 0.4;
@@ -627,8 +631,10 @@ input[type='number']::-webkit-inner-spin-button {
   font-size: 11px;
   cursor: pointer;
 }
-.cs-calc-badge:hover {
-  background: var(--cs-hover);
+@media (hover: hover) {
+  .cs-calc-badge:hover {
+    background: var(--cs-hover);
+  }
 }
 
 /* Overlays */
@@ -755,8 +761,10 @@ input[type='number']::-webkit-inner-spin-button {
   padding: 6px 10px;
   cursor: default;
 }
-.cs-file-list li:hover {
-  background: var(--cs-hover);
+@media (hover: hover) {
+  .cs-file-list li:hover {
+    background: var(--cs-hover);
+  }
 }
 .cs-file-list li[aria-selected='true'] {
   background: var(--cs-accent);
@@ -936,8 +944,10 @@ input[type='number']::-webkit-inner-spin-button {
   text-align: left;
   cursor: pointer;
 }
-.cs-find-results button:hover {
-  background: var(--cs-hover);
+@media (hover: hover) {
+  .cs-find-results button:hover {
+    background: var(--cs-hover);
+  }
 }
 .cs-find-results button[aria-current='true'] {
   background: var(--cs-accent);

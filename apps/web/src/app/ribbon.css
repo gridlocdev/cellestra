@@ -158,8 +158,10 @@
   cursor: pointer;
 }
 
-.rb-tab:hover {
-  color: var(--rb-text);
+@media (hover: hover) {
+  .rb-tab:hover {
+    color: var(--rb-text);
+  }
 }
 
 .rb-tab.on {
@@ -285,11 +287,13 @@
   margin-left: -2px;
 }
 
-.rb-tb:hover:not(:disabled),
-.rb-big:hover:not(:disabled),
-.rb-big-top:hover:not(:disabled),
-.rb-big-bottom:hover:not(:disabled) {
-  background: var(--rb-hover);
+@media (hover: hover) {
+  .rb-tb:hover:not(:disabled),
+  .rb-big:hover:not(:disabled),
+  .rb-big-top:hover:not(:disabled),
+  .rb-big-bottom:hover:not(:disabled) {
+    background: var(--rb-hover);
+  }
 }
 
 .rb-tb[aria-pressed='true'],
@@ -377,8 +381,10 @@
   padding: 0;
 }
 
-.rb-big.split:hover {
-  background: none;
+@media (hover: hover) {
+  .rb-big.split:hover {
+    background: none;
+  }
 }
 
 .rb-big.split .rb-pop {
@@ -463,8 +469,10 @@
   white-space: nowrap;
 }
 
-.rb-menu-item:hover:not(:disabled) {
-  background: var(--rb-hover);
+@media (hover: hover) {
+  .rb-menu-item:hover:not(:disabled) {
+    background: var(--rb-hover);
+  }
 }
 
 .rb-menu-title {
@@ -517,8 +525,10 @@
   cursor: pointer;
 }
 
-.rb-size-open:hover {
-  background: var(--rb-hover);
+@media (hover: hover) {
+  .rb-size-open:hover {
+    background: var(--rb-hover);
+  }
 }
 
 .rb-size-open .cs-icon {
@@ -603,9 +613,11 @@
   cursor: pointer;
 }
 
-.rb-swatch:hover {
-  outline: 2px solid var(--cs-focus);
-  outline-offset: 1px;
+@media (hover: hover) {
+  .rb-swatch:hover {
+    outline: 2px solid var(--cs-focus);
+    outline-offset: 1px;
+  }
 }
 
 .rb-table-name {
