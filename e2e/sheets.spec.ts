@@ -7,6 +7,7 @@ import {
   openApp,
   openFile,
   readCell,
+  readSheets,
   runCommand,
   save,
   test,
@@ -47,6 +48,22 @@ test.describe('Sheets and the grid', () => {
     await expect(page.getByRole('tab', { name: 'Sheet17', selected: true })).toBeInViewport({ ratio: 1 });
     const active = await page.getByRole('tab', { name: 'Sheet17' }).boundingBox();
     expect(active!.x + active!.width).toBeLessThanOrEqual(tabs!.x + tabs!.width + 1);
+  });
+
+  test('a tab colour set from the tab menu shows under the name, is saved and undoes', async ({ page }) => {
+    const tab = page.getByRole('tab', { name: 'Sheet1' });
+    await tab.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Tab Colour…' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Tab Colour: Sheet1' });
+    await expect(dialog.getByRole('radio', { name: 'No Colour' })).toBeChecked();
+    await dialog.getByRole('radio', { name: 'Teal' }).check();
+    await dialog.getByRole('button', { name: 'OK' }).click();
+    await expect(tab.locator('.cs-tab-color')).toHaveCSS('background-color', 'rgb(18, 165, 148)');
+    await save(page);
+    expect(readSheets('budget.ods')).toContain('#12A594');
+
+    await runCommand(page, 'Undo');
+    await expect(tab.locator('.cs-tab-color')).toHaveCount(0);
   });
 
   test('the status bar sums the selection', async ({ page }) => {

@@ -46,6 +46,7 @@ export { PasteBlockCommand, type PasteMode, type ProjectedWrite } from './pasteB
 export { type PastePlan, PastePlanner } from './pastePlanner.ts';
 export { moveSheet } from './moveSheet.ts';
 export { RenameSheetCommand } from './renameSheetCommand.ts';
+export { TabColorCommand } from './tabColorCommand.ts';
 export { SheetLayoutCommands } from './sheetLayoutCommands.ts';
 export { SortFilterCommands } from './sortFilterCommands.ts';
 export {

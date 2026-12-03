@@ -166,6 +166,22 @@ export const duplicateSheet: CommandSpec = {
   run: (p, con) => dispatch(p, con, 'duplicate-sheet', { name: p.arg('name'), as: p.str('--as') }),
 };
 
+export const sheetColor: CommandSpec = {
+  name: 'sheet-color',
+  description: "Colour a worksheet's tab",
+  args: [
+    fileArg(),
+    { name: 'name', description: 'Sheet to colour' },
+    {
+      name: 'color',
+      description:
+        '#RRGGBB, a named colour (red, orange, yellow, green, teal, blue, purple, pink, grey) or none',
+    },
+  ],
+  options: [...editOptions],
+  run: (p, con) => dispatch(p, con, 'sheet-color', { name: p.arg('name'), color: p.arg('color') }),
+};
+
 export const moveSheet: CommandSpec = {
   name: 'move-sheet',
   description: 'Reorder a worksheet',

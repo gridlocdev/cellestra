@@ -1,6 +1,8 @@
 import type { Workbook } from '../../model/workbook.ts';
 import type { Worksheet } from '../../model/worksheet.ts';
 import { PageSetups, type PageScale, type PageSetup } from '../../model/pageSetup.ts';
+import { Argb, type ArgbColor } from '../../styling/color.ts';
+import { sameTabColor } from '../../styling/tabColors.ts';
 import { XmlElement, xmlNamespace, type XmlDocument, type XmlName } from '../../xml/index.ts';
 import { formatUpTo3 } from './odsContentShared.ts';
 import { parseLength } from './odsStyleIndex.ts';
@@ -19,6 +21,16 @@ interface ReadPage {
 }
 const readPages = new WeakMap<Worksheet, ReadPage>();
 
+/** Each sheet's table style and tab colour as read, so a save restyles only the sheets that changed. */
+interface ReadTable {
+  readonly tableStyle: string | null;
+  readonly tabColor: ArgbColor | null;
+}
+const readTables = new WeakMap<Worksheet, ReadTable>();
+
+/** OpenOffice's table extension namespace: LibreOffice's tab colour before ODF 1.3 had one. */
+const TableOoo = xmlNamespace('http://openoffice.org/2009/table', 'tableooo');
+
 /** The page styles a save writes into content.xml. */
 export interface PagePlan {
   /** New automatic table styles, each naming its master page. */
@@ -35,12 +47,18 @@ export const NO_PAGE_PLAN: PagePlan = { tableStyles: [], tableStyleNames: new Ma
 export const isGeneratedTableStyle = (style: XmlElement): boolean =>
   style.attr(Style('name'))?.startsWith(TABLE_STYLE_PREFIX) ?? false;
 
+/**
+ * A sheet's page and its tab colour (PRD §8.20) both live in its table style, so
+ * one module reads them and gives a changed sheet one new table style for both.
+ */
 export const OdsPageSetup = {
   /**
-   * Give each sheet the page its table style's master page uses (`style:master-page-name`, else
-   * the "Default" master page, as LibreOffice does).
+   * Give each sheet its tab colour (`table:tab-color`, or LibreOffice's older `tableooo:tab-color`)
+   * and the page its table style's master page uses (`style:master-page-name`, else the "Default"
+   * master page, as LibreOffice does).
    */
   read(workbook: Workbook, content: XmlElement, styles: XmlElement | null): void {
+    readTabColors(workbook, content);
     if (!styles) return;
     const masters = new Map<string, string>();
     for (const m of styles.element(Office('master-styles'))?.elements(Style('master-page')) ?? []) {
@@ -78,8 +96,9 @@ export const OdsPageSetup = {
    * written by an earlier save), copying the page it had so its headers and footers stay. Pages an
    * earlier save wrote are dropped first. `preservedStyles` are content.xml's kept automatic styles.
    */
-  write(workbook: Workbook, styles: XmlDocument, preservedStyles: readonly XmlElement[]): PagePlan {
-    const root = styles.root;
+  write(workbook: Workbook, styles: XmlDocument | null, preservedStyles: readonly XmlElement[]): PagePlan {
+    // Without a readable styles.xml no page can be written, but tab colours still can.
+    const root = styles?.root ?? new XmlElement(Office('document-styles'));
     const masterStyles = root.element(Office('master-styles'));
     const automatic = root.element(Office('automatic-styles'));
     const masters = new Map((masterStyles?.elements(Style('master-page')) ?? []).map((m) => [nameOf(m), m]));
@@ -106,11 +125,33 @@ export const OdsPageSetup = {
     const tableStyleNames = new Map<Worksheet, string>();
     for (const sheet of workbook.worksheets) {
       const before = readPages.get(sheet);
+      const read = readTables.get(sheet);
       const generated = before?.master.startsWith(MASTER_PREFIX) ?? false;
       // A page an earlier save wrote is always written again: its old styles were dropped.
       const setup = sheet.pageSetup ?? (generated ? PageSetups.default : null);
-      if (setup === null) continue;
-      if (before && !generated && PageSetups.equal(before.setup, setup)) continue;
+      const pageChanged =
+        styles !== null && setup !== null && !(before && !generated && PageSetups.equal(before.setup, setup));
+      const colorChanged = !sameTabColor(read?.tabColor ?? null, sheet.tabColor);
+      // So is a table style an earlier save wrote for a tab colour alone.
+      const styleGenerated = read?.tableStyle?.startsWith(TABLE_STYLE_PREFIX) ?? false;
+      if (!pageChanged && !colorChanged && !styleGenerated) continue;
+
+      const sourceTable =
+        read?.tableStyle !== null && read?.tableStyle !== undefined
+          ? tableStyles.get(read.tableStyle)
+          : undefined;
+      const tableStyleName = fresh(TABLE_STYLE_PREFIX);
+      const tableStyle =
+        sourceTable?.clone() ??
+        new XmlElement(
+          Style('style'),
+          new XmlElement(Style('table-properties')).setAttr(Table('display'), 'true'),
+        );
+      tableStyle.setAttr(Style('name'), tableStyleName).setAttr(Style('family'), 'table');
+      setTabColor(tableStyle, sheet.tabColor);
+      newTableStyles.push(tableStyle);
+      tableStyleNames.set(sheet, tableStyleName);
+      if (!pageChanged) continue;
 
       const sourceMaster = before ? masters.get(before.master) : (masters.get('Default') ?? null);
       const sourceLayout = sourceMaster
@@ -131,22 +172,7 @@ export const OdsPageSetup = {
         Office('font-face-decls'),
       ]).add(master);
       stylesChanged = true;
-
-      const sourceTable =
-        before && before.tableStyle !== null ? tableStyles.get(before.tableStyle) : undefined;
-      const tableStyleName = fresh(TABLE_STYLE_PREFIX);
-      const tableStyle =
-        sourceTable?.clone() ??
-        new XmlElement(
-          Style('style'),
-          new XmlElement(Style('table-properties')).setAttr(Table('display'), 'true'),
-        );
-      tableStyle
-        .setAttr(Style('name'), tableStyleName)
-        .setAttr(Style('family'), 'table')
-        .setAttr(Style('master-page-name'), masterName);
-      newTableStyles.push(tableStyle);
-      tableStyleNames.set(sheet, tableStyleName);
+      tableStyle.setAttr(Style('master-page-name'), masterName);
     }
     if (stylesChanged) root.declare(Style.prefix, Style.uri).declare(Fo.prefix, Fo.uri);
     return { tableStyles: newTableStyles, tableStyleNames, stylesChanged };
@@ -154,6 +180,39 @@ export const OdsPageSetup = {
 } as const;
 
 const nameOf = (e: XmlElement): string => e.attr(Style('name')) ?? '';
+
+/** Each sheet's tab colour from its table style, remembered with the style for the next save. */
+function readTabColors(workbook: Workbook, content: XmlElement): void {
+  const colors = new Map<string, ArgbColor | null>();
+  for (const s of content.element(Office('automatic-styles'))?.elements(Style('style')) ?? []) {
+    const name = s.attr(Style('name'));
+    if (s.attr(Style('family')) !== 'table' || name === null) continue;
+    const props = s.element(Style('table-properties'));
+    const hex = props?.attr(Table('tab-color')) ?? props?.attr(TableOoo('tab-color')) ?? null;
+    colors.set(name, Argb.tryFromHex(hex));
+  }
+  const spreadsheet = content.element(Office('body'))?.element(Office('spreadsheet'));
+  for (const table of spreadsheet?.elements(Table('table')) ?? []) {
+    const sheet = workbook.findSheet(table.attr(Table('name')) ?? '');
+    if (!sheet) continue;
+    const tableStyle = table.attr(Table('style-name'));
+    const tabColor = (tableStyle !== null ? colors.get(tableStyle) : null) ?? null;
+    sheet.tabColor = tabColor;
+    readTables.set(sheet, { tableStyle, tabColor });
+  }
+}
+
+/** Write the tab colour as LibreOffice does: `table:tab-color` only, the older attribute dropped. */
+function setTabColor(tableStyle: XmlElement, color: ArgbColor | null): void {
+  let props = tableStyle.element(Style('table-properties'));
+  if (!props) {
+    if (color === null) return;
+    props = new XmlElement(Style('table-properties'));
+    tableStyle.add(props);
+  }
+  props.setAttr(TableOoo('tab-color'), null);
+  props.setAttr(Table('tab-color'), color === null ? null : Argb.toHex(color).toLowerCase());
+}
 
 /** `root`'s child `name`, created after the last of `after` present (schema order) when missing. */
 function child(root: XmlElement, name: XmlName, after: readonly XmlName[]): XmlElement {

@@ -40,6 +40,11 @@ export function readCell(file: string, cell: string): string {
   }).replace(/\n$/, '');
 }
 
+/** The CLI's `sheets` listing of a workbook under .e2e-data: name, used range, cells and tab colour per line. */
+export function readSheets(file: string): string {
+  return execFileSync(process.execPath, [CLI, 'sheets', `${DATA}/${file}`], { encoding: 'utf8' });
+}
+
 /** Change a workbook under .e2e-data the way another program would, e.g. `writeCells('budget.ods', 'A1=Hello')`. */
 export function writeCells(file: string, ...edits: string[]): void {
   execFileSync(process.execPath, [CLI, 'set', `${DATA}/${file}`, '--in-place', ...edits]);

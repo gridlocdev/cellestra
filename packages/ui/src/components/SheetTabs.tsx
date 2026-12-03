@@ -1,3 +1,4 @@
+import { Argb, type ArgbColor } from '@cellestra/core';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { Icon } from './Icon.tsx';
 import { region } from './regions.ts';
@@ -15,6 +16,8 @@ const activeTab = (tab: HTMLElement | null): void => {
 
 export interface SheetTabsProps {
   readonly names: readonly string[];
+  /** Each tab's colour, or null; drawn as a bar under the name. */
+  readonly colors?: readonly (ArgbColor | null)[];
   readonly active: number;
   /** `keyboard`: an arrow key moved along the strip, and the keyboard stays on the tabs. */
   readonly onSelect: (index: number, via?: 'keyboard') => void;
@@ -124,6 +127,13 @@ export function SheetTabs(props: SheetTabsProps) {
             }}
           >
             {name}
+            {props.colors?.[i] != null && (
+              <span
+                class="cs-tab-color"
+                aria-hidden="true"
+                style={{ background: Argb.toCss(props.colors[i]!) }}
+              />
+            )}
           </button>
         ),
       )}

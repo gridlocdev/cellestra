@@ -1,5 +1,6 @@
 import { batch, computed, signal, type ReadonlySignal } from '@preact/signals';
 import {
+  type ArgbColor,
   type CalculationMode,
   type CellStyle,
   type CellValue,
@@ -18,7 +19,9 @@ import {
   readCsv,
   RecalculationEngine,
   RenameSheetCommand,
+  sameTabColor,
   SheetName,
+  TabColorCommand,
   Workbook,
   type Worksheet,
   writeCsv,
@@ -107,6 +110,12 @@ export class WorkbookSession {
   readonly sheetNames: ReadonlySignal<readonly string[]> = computed(() => {
     void this.#structure.value;
     return this.#workbook.value.worksheets.map((s) => s.name);
+  });
+  /** Each sheet's tab colour (PRD §8.20), or null, in tab order. */
+  readonly tabColors: ReadonlySignal<readonly (ArgbColor | null)[]> = computed(() => {
+    void this.#structure.value;
+    void this.#version.value;
+    return this.#workbook.value.worksheets.map((s) => s.tabColor);
   });
   readonly activeIndex: ReadonlySignal<number> = this.#activeIndex;
   readonly title: ReadonlySignal<string> = computed(
@@ -558,6 +567,13 @@ export class WorkbookSession {
     if (existing && existing !== sheet) return `A worksheet named '${name}' already exists.`;
     this.execute(new RenameSheetCommand(sheet.name, name));
     return null;
+  }
+
+  /** Colour a sheet's tab, or clear it with null: one undoable edit, none when it's unchanged. */
+  setTabColor(index: number, color: ArgbColor | null): void {
+    const sheet = this.#workbook.peek().worksheets[index];
+    if (!sheet || sameTabColor(sheet.tabColor, color)) return;
+    this.execute(new TabColorCommand(sheet.name, color));
   }
 
   moveSheet(from: number, to: number): void {

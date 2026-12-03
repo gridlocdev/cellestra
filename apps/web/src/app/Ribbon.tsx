@@ -325,6 +325,7 @@ function HomeTab(ctx: Ctx) {
               'format.unhideColumns',
               '|',
               'sheet.rename',
+              'sheet.tabColor',
             ]}
           />
         </Col>

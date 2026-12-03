@@ -3,7 +3,7 @@ import { XmlElement, serializeXml, tryParseXml, type XmlDocument } from '../../x
 import { writeContentXml } from './odsContentWrite.ts';
 import { OdsCharts } from './odsCharts.ts';
 import { OdsPackage } from './odsPackage.ts';
-import { OdsPageSetup, NO_PAGE_PLAN } from './odsPageSetup.ts';
+import { OdsPageSetup } from './odsPageSetup.ts';
 import { OdsPreserved } from './odsPreserved.ts';
 import { OdsSupportXml } from './odsSupportXml.ts';
 import { CONDITIONAL_STYLE_PREFIX } from './odsStyleRegistry.ts';
@@ -37,9 +37,12 @@ export const OdsWriter = {
         : tryParseXml(stylesText, { preserveWhitespace: true });
     const stripped = styles ? dropConditionalStyles(styles) : false;
     // Page layouts first: the master pages they add are names the content writer must not reuse.
-    const pages = styles
-      ? OdsPageSetup.write(workbook, styles, OdsPreserved.workbook(workbook)?.automaticStyles ?? [])
-      : NO_PAGE_PLAN;
+    // Tab colours too: both live in each sheet's table style.
+    const pages = OdsPageSetup.write(
+      workbook,
+      styles,
+      OdsPreserved.workbook(workbook)?.automaticStyles ?? [],
+    );
     const reservedStyleNames = styles ? styleNames(styles) : new Set<string>();
     for (const s of pages.tableStyles) reservedStyleNames.add(s.attr(Style('name'))!);
     // Named styles conditional formats apply; null when styles.xml can't be read (left as it was).

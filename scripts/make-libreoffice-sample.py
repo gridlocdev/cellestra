@@ -4,7 +4,7 @@
 
 This writes a flat OpenDocument spreadsheet (.fods) by hand, with formulas but no results:
 several sheets, every value type, number formats, styles, merges, formulas across sheets,
-named ranges, a note, a validation, an autofilter, hidden rows and columns. (No frozen panes:
+named ranges, a note, a validation, an autofilter, hidden rows and columns, a coloured tab. (No frozen panes:
 a headless conversion saves no view settings.)
 A headless LibreOffice then opens it, calculates every formula and saves it as .ods, so the
 fixture is LibreOffice's own output: its styles, settings, cached values and package layout.
@@ -99,6 +99,7 @@ STYLES = """
   <style:style style:name="italic" style:family="table-cell" style:parent-style-name="Default">
     <style:text-properties fo:font-style="italic" style:text-underline-style="solid" style:text-underline-width="auto" style:text-underline-color="font-color"/>
   </style:style>
+<style:style style:name="ta-teal" style:family="table"><style:table-properties table:display="true" table:tab-color="#12a594"/></style:style>
 </office:automatic-styles>
 """
 
@@ -258,7 +259,7 @@ def lookup_sheet():
 
 
 def q2_sheet():
-    out = ['<table:table table:name="Q2 Sales">']
+    out = ['<table:table table:name="Q2 Sales" table:style-name="ta-teal">']
     out.append(row([text("Month", "head"), text("Sales", "head")]))
     for month, sales in [("April", 1200), ("May", 950.5), ("June", 1410.25)]:
         out.append(row([text(month), num(sales, "money", "currency")]))

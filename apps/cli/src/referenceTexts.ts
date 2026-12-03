@@ -42,6 +42,7 @@ Structure
   {"op":"add-sheet", "name":"Data", "at":1, "ifMissing":true}   at: 1-based position; ifMissing: no error if it exists
   {"op":"rename-sheet", "name":"Sheet1", "to":"Data"}   {"op":"delete-sheet", "name":"Old"}
   {"op":"duplicate-sheet", "name":"Sheet1", "as":"Copy"}   {"op":"move-sheet", "name":"Data", "to":1}
+  {"op":"sheet-color", "name":"Data", "color":"#E5484D"}   color: #RRGGBB, red|orange|yellow|green|teal|blue|purple|pink|grey, or none
   {"op":"page-setup", "sheet":"Data", "paper":"a4|letter|legal|a3|a5|tabloid|210x297", "orientation":"portrait|landscape",
                       "margins":20 or {"top":20,"bottom":20,"left":15,"right":15},   millimetres
                       "scale":100  or  "fitWidth":1, "fitHeight":0  or  "pages":2,    0 = any number of pages that way

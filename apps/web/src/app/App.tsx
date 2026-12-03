@@ -43,6 +43,7 @@ import { ChartPane } from './ChartPane.tsx';
 import { cellAnnouncement } from './announce.ts';
 import { Ribbon } from './Ribbon.tsx';
 import { GridContextMenu } from './ContextMenu.tsx';
+import { TabColorDialog } from './TabColorDialog.tsx';
 import { ShortcutsDialog } from './ShortcutsDialog.tsx';
 import { Toolbar } from './Toolbar.tsx';
 
@@ -427,6 +428,7 @@ function Footer({ app }: { readonly app: AppController }) {
     <div class="cs-footer">
       <SheetTabs
         names={s.sheetNames.value}
+        colors={s.tabColors.value}
         active={s.activeIndex.value}
         onSelect={(i, via) => {
           // An open cell edit belongs to the sheet it was typed on.
@@ -491,6 +493,7 @@ function Footer({ app }: { readonly app: AppController }) {
             setMenu(null);
             if (action === 'rename') void app.renameSheet(menu.index);
             else if (action === 'duplicate') s.duplicateSheet(menu.index);
+            else if (action === 'tabColor') app.dialog.value = { kind: 'tabColor', index: menu.index };
             else void app.deleteSheet(menu.index);
           }}
         />
@@ -499,12 +502,14 @@ function Footer({ app }: { readonly app: AppController }) {
   );
 }
 
+type SheetAction = 'rename' | 'duplicate' | 'tabColor' | 'delete';
+
 function SheetMenu(props: {
   x: number;
   y: number;
   canDelete: boolean;
   onClose: () => void;
-  onPick: (a: 'rename' | 'duplicate' | 'delete') => void;
+  onPick: (a: SheetAction) => void;
 }) {
   useEffect(() => {
     const close = () => props.onClose();
@@ -526,7 +531,7 @@ function SheetMenu(props: {
       y: Math.max(4, props.y - h - 4),
     });
   }, [props.x, props.y]);
-  const item = (a: 'rename' | 'duplicate' | 'delete', label: string, disabled = false) => (
+  const item = (a: SheetAction, label: string, disabled = false) => (
     <button
       type="button"
       role="menuitem"
@@ -558,6 +563,7 @@ function SheetMenu(props: {
     >
       {item('rename', 'Rename…')}
       {item('duplicate', 'Duplicate')}
+      {item('tabColor', 'Tab Colour…')}
       {item('delete', 'Delete', !props.canDelete)}
     </div>
   );
@@ -955,6 +961,7 @@ function Overlays({ app, catalog }: { readonly app: AppController; readonly cata
       {d?.kind === 'validation' && <ValidationDialog app={app} range={d.range} existing={d.existing} />}
       {d?.kind === 'hyperlink' && <HyperlinkDialog app={app} row={d.row} column={d.column} />}
       {d?.kind === 'namedRanges' && <NamedRangesDialog app={app} />}
+      {d?.kind === 'tabColor' && <TabColorDialog app={app} index={d.index} />}
       {d?.kind === 'functions' && <FunctionPicker app={app} />}
       {d?.kind === 'settings' && (
         <SettingsDialog

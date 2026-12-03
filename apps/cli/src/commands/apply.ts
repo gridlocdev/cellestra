@@ -24,6 +24,8 @@ import {
   planCellEntry,
   readNameDefinition,
   RenameSheetCommand,
+  TAB_COLORS,
+  TabColorCommand,
   type StructuralAxis,
   StructuralEditCommand,
   type StructuralOperation,
@@ -332,6 +334,14 @@ function run(session: EditSession, op: Op, kind: string): void {
       const newName = op.string('as');
       if (newName !== null) wb.renameSheet(copy, newName);
       session.field('sheet', copy.name);
+      return;
+    }
+    case 'sheet-color': {
+      const sheet = pickSheet(wb, op.require('name'));
+      const color = parseTabColor(op.require('color'));
+      session.apply(new TabColorCommand(sheet.name, color));
+      session.field('sheet', sheet.name);
+      session.field('tabColor', color === null ? null : Argb.toHex(color));
       return;
     }
     case 'move-sheet': {
@@ -725,6 +735,19 @@ function style(session: EditSession, op: Op): void {
       if (range.contains(row, column)) session.touched(sheet.name, row, column);
     }
   }
+}
+
+/** A tab colour: `#RRGGBB`, one of the app's named tab colours (`teal`), or `none`. */
+function parseTabColor(text: string): ArgbColor | null {
+  if (text.toLowerCase() === 'none') return null;
+  const named = TAB_COLORS.find((c) => c.name.toLowerCase() === text.toLowerCase());
+  if (named) return named.color;
+  const color = Argb.tryFromHex(text);
+  if (color === null) {
+    const names = TAB_COLORS.map((c) => c.name.toLowerCase()).join(', ');
+    throw new CliError(`"color" must be #RRGGBB, none or one of ${names}, not '${text}'.`);
+  }
+  return color;
 }
 
 function parseColor(text: string, field: string): ArgbColor {

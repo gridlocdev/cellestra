@@ -94,6 +94,8 @@ Cellestra is a spreadsheet editor for OpenDocument spreadsheets (`.ods`) that ru
 
 **Sheet tab**: The button for a **Sheet** at the bottom of the window.
 
+**Tab colour**: A colour given to a **Sheet tab** with **Tab Colour…**, drawn as a bar under the sheet's name and saved in the file. _Avoid_: sheet colour, label
+
 **Status bar**: The line under the grid that says what the last edit did, sums the **Selection**, and shows the **Calculation mode**, the zoom and the save state.
 
 **Command**: Anything you can run: one entry in Cellestra's list of commands, with a title, a group and maybe a shortcut. The **Ribbon**, the **Command menu**, the right-click menu and the desktop menu bar all run commands. _Avoid_: action

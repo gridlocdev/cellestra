@@ -1228,6 +1228,34 @@ describe('rename-sheet', () => {
   });
 });
 
+describe('sheet-color', () => {
+  it('colours a tab by hex or name, clears it with none, and sheets shows it', () => {
+    const ods = path2('colors.ods');
+    run('new', ods);
+    run('add-sheet', ods, 'Data', '--in-place');
+    expect(run('sheet-color', ods, 'Data', 'teal', '--in-place').exit).toBe(0);
+    expect(run('sheets', ods).out).toContain('Data\tempty\t0 cells\t#12A594');
+    expect(json(run('sheets', ods, '--json').out)[0]).not.toHaveProperty('tabColor');
+
+    const ops = path2('color-ops.json');
+    writeFileSync(
+      ops,
+      JSON.stringify([
+        { op: 'sheet-color', name: 'Sheet1', color: '#ff0000' },
+        { op: 'sheet-color', name: 'Data', color: 'none' },
+      ]),
+    );
+    expect(run('apply', ods, ops, '--in-place').exit).toBe(0);
+    const [one, data] = json(run('sheets', ods, '--json').out);
+    expect(one.tabColor).toBe('#FF0000');
+    expect(data).not.toHaveProperty('tabColor');
+
+    const bad = run('sheet-color', ods, 'Data', 'mauve', '--in-place');
+    expect(bad.exit).not.toBe(0);
+    expect(bad.err).toContain('#RRGGBB, none or one of red');
+  });
+});
+
 describe('chart sheets', () => {
   function chartDataBook(): string {
     const ods = path2('chartdata.ods');

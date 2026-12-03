@@ -78,6 +78,8 @@ In a browser tab, `⌘W` (`Ctrl+W`) belongs to the browser and closes the tab, s
 
 Only the current item in each group is a `Tab` stop, and it carries the focus outline. Moving along the sheet tabs or ribbon tabs switches to that tab.
 
+With the mouse, double-click a sheet tab to rename it, drag it to move it, and right-click it for **Rename…**, **Duplicate**, **Tab Colour…** and **Delete**. In **Tab Colour…** the arrow keys move between the colours.
+
 ## Dialogs and panels
 
 |                                               | Key                     |

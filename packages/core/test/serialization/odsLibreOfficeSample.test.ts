@@ -74,6 +74,7 @@ describe('a file LibreOffice saved', () => {
     expect(data.find(1, 0)?.formula).toBeNull();
     expect(data.find(2, 6)?.formula).toBe('ROUND(B3*C3*(1-E3), 2)');
     expect(workbook.namedRanges.map((n) => n.name)).toContain('Prices');
+    expect(workbook.worksheets.map((s) => s.tabColor)).toEqual([null, null, 0xff12a594, null]);
   });
 
   it('shows every cell as LibreOffice does', () => {

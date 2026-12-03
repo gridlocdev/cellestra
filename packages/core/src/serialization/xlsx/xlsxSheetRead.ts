@@ -4,6 +4,7 @@ import { CellRange } from '../../model/cellRange.ts';
 import { MergedRegion } from '../../model/mergedRegion.ts';
 import { SheetDimensions } from '../../model/sheetDimensions.ts';
 import type { Worksheet } from '../../model/worksheet.ts';
+import type { ArgbColor } from '../../styling/color.ts';
 import { CellError } from '../../values/cellError.ts';
 import { CellValue } from '../../values/cellValue.ts';
 import { XmlEventReader, type XmlAttribute, type XmlEventHandler, type XmlName } from '../../xml/index.ts';
@@ -35,6 +36,8 @@ export interface SheetReadContext {
   /** The range a workbook or sheet name stands for, or null when it names none. */
   namedRange(name: string): CellRange | null;
   readonly report: XlsxReportBuilder;
+  /** A colour element's attributes as an opaque colour, resolving theme and indexed colours. */
+  color(attributes: readonly XmlAttribute[]): ArgbColor | null;
 }
 
 /** `_x000D_`-style escapes OOXML uses for characters XML can't hold. */
@@ -171,6 +174,9 @@ class SheetReader implements XmlEventHandler {
         if (points > 0) this.#defaultRowPoints = points;
         return;
       }
+      case 'tabColor':
+        if (parent === 'sheetPr') this.#ctx.sheet.tabColor = this.#ctx.color(attributes);
+        return;
       case 'pane':
         if (parent === 'sheetView' && !this.#sawView) this.#pane(attributes);
         return;

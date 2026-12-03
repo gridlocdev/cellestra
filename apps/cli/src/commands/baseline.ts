@@ -1,4 +1,5 @@
 import {
+  Argb,
   CellAddress,
   type CellRange,
   Defaults,
@@ -296,7 +297,10 @@ export const sheets: CommandSpec = {
     }
     for (const worksheet of loaded.workbook.worksheets) {
       const used = worksheet.getUsedRange();
-      con.outLine(`${worksheet.name}\t${used ? used.toString() : 'empty'}\t${worksheet.cellCount} cells`);
+      const color = worksheet.tabColor === null ? '' : `\t${Argb.toHex(worksheet.tabColor)}`;
+      con.outLine(
+        `${worksheet.name}\t${used ? used.toString() : 'empty'}\t${worksheet.cellCount} cells${color}`,
+      );
     }
     return 0;
   },

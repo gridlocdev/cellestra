@@ -1279,6 +1279,15 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       run: () => s.duplicateSheet(s.activeIndex.value),
     },
     {
+      id: 'sheet.tabColor',
+      title: 'Tab Colour…',
+      description: "Colour the active sheet's tab",
+      group: 'Sheet',
+      icon: 'paintbrush',
+      keywords: 'color sheet tab colour',
+      run: () => void (app.dialog.value = { kind: 'tabColor', index: s.activeIndex.value }),
+    },
+    {
       id: 'sheet.delete',
       title: 'Delete Sheet',
       description: 'Delete the active sheet',

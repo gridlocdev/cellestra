@@ -9,7 +9,7 @@ import { expect, test as base, type Page } from '@playwright/test';
 import { NOW, seedData } from './server.ts';
 
 export { expect };
-export { DATA, NOW, readCell, seedData, writeCells } from './server.ts';
+export { DATA, NOW, readCell, readSheets, seedData, writeCells } from './server.ts';
 
 export const test = base.extend<{ seed: (fixture: string) => void }>({
   page: async ({ page }, use) => {

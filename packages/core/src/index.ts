@@ -145,6 +145,7 @@ export {
   nextChipColor,
   sameChipColor,
 } from './styling/listChips.ts';
+export { type NamedTabColor, sameTabColor, TAB_COLORS } from './styling/tabColors.ts';
 export {
   classifyNumberFormat,
   isDateLikeKind,
@@ -390,6 +391,7 @@ export {
   StructuralEditCommand,
   type StructuralOperation,
   SwapCellsCommand,
+  TabColorCommand,
   TableCommands,
   type TableHeaderChoice,
   tableNameError,

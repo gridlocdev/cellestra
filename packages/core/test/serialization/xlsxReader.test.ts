@@ -200,6 +200,23 @@ describe('reading an .xlsx', () => {
     expect([s.frozenRows, s.frozenColumns]).toEqual([2, 1]);
   });
 
+  it('reads tab colours given as rgb, theme and indexed colours', () => {
+    const { workbook } = read({
+      sheets: [
+        { name: 'Rgb', xml: '<sheetPr filterMode="false"><tabColor rgb="FFFF0000"/></sheetPr><sheetData/>' },
+        { name: 'Theme', xml: '<sheetPr><tabColor theme="4" tint="0.5"/></sheetPr><sheetData/>' },
+        { name: 'Indexed', xml: '<sheetPr><tabColor indexed="10"/></sheetPr><sheetData/>' },
+        { name: 'Plain', xml: '<sheetData/>' },
+      ],
+    });
+    expect(workbook.worksheets.map((s) => s.tabColor)).toEqual([
+      Argb.fromRgb(255, 0, 0),
+      applyTint(0x4472c4, 0.5),
+      Argb.fromRgb(255, 0, 0),
+      null,
+    ]);
+  });
+
   it('reads cell styles: fonts, theme colours with tint, fills, borders, alignment and number formats', () => {
     const { workbook } = read({
       styles:

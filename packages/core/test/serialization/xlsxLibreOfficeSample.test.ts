@@ -70,6 +70,7 @@ describe('an .xlsx LibreOffice saved', () => {
     expect(data.isRowHidden(10)).toBe(true);
     expect(data.find(2, 6)?.formula).toBe('ROUND(B3*C3*(1-E3), 2)');
     expect(workbook.namedRanges.map((n) => n.name)).toContain('Prices');
+    expect(workbook.worksheets.map((s) => s.tabColor)).toEqual([null, null, 0xff12a594, null]);
     expect(report.leftOut.has('dataValidation')).toBe(true);
     expect(report.leftOut.has('comments')).toBe(true);
   });

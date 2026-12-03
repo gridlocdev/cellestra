@@ -6,9 +6,19 @@ import { Workbook } from '../../model/workbook.ts';
 import { NumberFormats } from '../../styling/cellStyle.ts';
 import { XmlEventReader, type XmlElement, type XmlEventHandler, type XmlName } from '../../xml/index.ts';
 import { OdsUnsupportedFileError } from '../ods/odsPackage.ts';
-import { readPalette } from './xlsxColors.ts';
+import { colorFrom, readPalette } from './xlsxColors.ts';
 import { excelToInternal } from './xlsxFormulas.ts';
-import { at, flag, kid, kids, RelType, relIdIn, XlsxPackage, type Relationship } from './xlsxPackage.ts';
+import {
+  at,
+  attrIn,
+  flag,
+  kid,
+  kids,
+  RelType,
+  relIdIn,
+  XlsxPackage,
+  type Relationship,
+} from './xlsxPackage.ts';
 import { XlsxReportBuilder, type XlsxImportReport } from './xlsxReport.ts';
 import { decodeEscapes, readWorksheet } from './xlsxSheetRead.ts';
 import { readStyles } from './xlsxStyles.ts';
@@ -169,6 +179,7 @@ export const XlsxReader = {
           hasName: (n) => workbook.findNamedRange(n, sheet.name) !== undefined,
           namedRange: (n) => workbook.findNamedRange(n, sheet.name)?.target ?? null,
           report,
+          color: (attributes) => colorFrom((local) => attrIn(attributes, local), palette),
         },
         date1904,
       );

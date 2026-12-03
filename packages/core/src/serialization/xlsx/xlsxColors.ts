@@ -83,15 +83,20 @@ function hexRgb(hex: string | null): number | null {
  * opaque colour, or null for "automatic" or nothing usable.
  */
 export function readColor(el: XmlElement | null, palette: XlsxPalette): ArgbColor | null {
-  if (!el || at(el, 'auto') === '1' || at(el, 'auto') === 'true') return null;
+  return el ? colorFrom((name) => at(el, name), palette) : null;
+}
+
+/** {@link readColor} for a colour element's attributes, looked up by local name. */
+export function colorFrom(attr: (local: string) => string | null, palette: XlsxPalette): ArgbColor | null {
+  if (attr('auto') === '1' || attr('auto') === 'true') return null;
   let rgb: number | null = null;
-  const theme = at(el, 'theme');
-  const indexed = at(el, 'indexed');
-  if (at(el, 'rgb') !== null) rgb = hexRgb(at(el, 'rgb'));
+  const theme = attr('theme');
+  const indexed = attr('indexed');
+  if (attr('rgb') !== null) rgb = hexRgb(attr('rgb'));
   else if (theme !== null) rgb = palette.theme[Number(theme)] ?? null;
   else if (indexed !== null) rgb = palette.indexed[Number(indexed)] ?? null;
   if (rgb === null) return null;
-  const tint = Number(at(el, 'tint') ?? 0);
+  const tint = Number(attr('tint') ?? 0);
   return applyTint(rgb, Number.isFinite(tint) ? tint : 0);
 }
 
