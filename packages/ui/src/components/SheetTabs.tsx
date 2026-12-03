@@ -159,7 +159,9 @@ export function SheetTabs(props: SheetTabsProps) {
                   props.onGroupMenu?.(g.name, e.clientX, e.clientY);
                 }}
               >
-                <span class="cs-group-name">{g.name}</span>
+                <span class="cs-group-name cs-tab-name" data-name={g.name}>
+                  {g.name}
+                </span>
                 {shown !== undefined && <span class="cs-group-shown"> · {shown}</span>}
                 <span class="cs-group-count" aria-hidden="true">
                   {count}
@@ -221,7 +223,9 @@ export function SheetTabs(props: SheetTabsProps) {
                 setDragFrom(null);
               }}
             >
-              {name}
+              <span class="cs-tab-name" data-name={name}>
+                {name}
+              </span>
               {props.colors?.[i] != null && (
                 <span
                   class="cs-tab-color"

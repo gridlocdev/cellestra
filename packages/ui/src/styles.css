@@ -493,7 +493,21 @@ input[type='number']::-webkit-inner-spin-button {
    bar (.cs-tab-color, drawn over this one) stays its colour, as in Excel. */
 .cs-tab[aria-selected='true'] {
   color: var(--cs-text);
-  font-weight: 500;
+  font-weight: 700;
+}
+/* Each name keeps room for its bold self (a hidden bold copy, silent to screen readers), so
+   switching tabs doesn't shift the strip. */
+.cs-tab-name {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+.cs-tab-name::after {
+  content: attr(data-name) / '';
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 700;
 }
 .cs-tab[aria-selected='true']::after {
   content: '';
