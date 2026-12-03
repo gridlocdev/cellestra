@@ -3,6 +3,7 @@ import { AuthError, latestOnly, type NasEntry, type NasRoot, type NasStore } fro
 import { Dialog } from './Dialog.tsx';
 import { Icon } from './Icon.tsx';
 import { followFocus, ROVING_GROUP, rovingItem, rovingStep } from './roving.ts';
+import { coarse } from './touch.ts';
 
 /** When a file was last changed, to the minute: seconds are noise in a file list. */
 export function modifiedText(at: number, locale?: string): string {
@@ -223,7 +224,8 @@ export function NasBrowser(props: {
               aria-selected={false}
               {...rovingItem(focusedRow === UP, takeListFocus)}
               onDblClick={() => setPath(crumbs.slice(0, -1).join('/'))}
-              onClick={() => setSelected(null)}
+              // A finger has no double click: one tap does what a double click does.
+              onClick={() => (coarse.value ? setPath(crumbs.slice(0, -1).join('/')) : setSelected(null))}
             >
               <Icon name="arrow-left" /> ..
             </li>
@@ -235,6 +237,7 @@ export function NasBrowser(props: {
               aria-selected={selected === e.path}
               {...rovingItem(focusedRow === e.path, takeListFocus)}
               onClick={() => {
+                if (coarse.value && (e.kind === 'dir' || mode === 'open')) return open(e);
                 setSelected(e.path);
                 if (mode === 'save' && e.kind === 'file') setName(e.name);
               }}

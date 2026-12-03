@@ -90,12 +90,19 @@ export async function hold(page: Page, target: Locator | { x: number; y: number 
   await cdp.detach();
 }
 
-/** Open a workbook from the E2E folder with Open… (⌘O), the way a user picks it from the NAS. */
+/**
+ * Open a workbook from the E2E folder with Open… (⌘O), the way a user picks it from the NAS: a click and
+ * Open, or on a touch screen one tap.
+ */
 export async function openFile(page: Page, name: string): Promise<void> {
   await page.keyboard.press('ControlOrMeta+KeyO');
   const dialog = page.getByRole('dialog', { name: 'Open from NAS' });
-  await dialog.getByRole('option', { name }).click();
-  await dialog.getByRole('button', { name: 'Open', exact: true }).click();
+  if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
+    await dialog.getByRole('option', { name }).tap();
+  } else {
+    await dialog.getByRole('option', { name }).click();
+    await dialog.getByRole('button', { name: 'Open', exact: true }).click();
+  }
   await expect(dialog).toBeHidden();
   await expect(page).toHaveTitle(`${name} — Cellestra`);
 }

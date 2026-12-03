@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { effect, type ReadonlySignal } from '@preact/signals';
 import { Defaults, type CellStyle, type CellValue, type StylePool, type Worksheet } from '@cellestra/core';
-import { chromeButtons, hitChrome, type ChromeButton } from './chrome.ts';
+import { chromeButtons, hitChrome, TOUCH_REACH, type ChromeButton } from './chrome.ts';
 import { fillDownTarget, fillTarget } from './formulaEdit.ts';
 import { InlineEdit, type CellAt, type FormulaAssist as Assist, type InlineEditDeps } from './inlineEdit.ts';
 import {
@@ -829,6 +829,13 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
     }
     rootRef.current!.focus();
     capture(e);
+    // A finger near a chevron means the chevron, ahead of a column border or the fill handle beside it.
+    const reach = e.pointerType === 'touch' ? TOUCH_REACH : 0;
+    const near = reach ? hitChrome(state.current.chrome, x, y, reach) : null;
+    if (near && host.chrome) {
+      openChrome(near);
+      return;
+    }
     const resize = resizeTarget(x, y);
     if (resize) {
       if (clicks === 2) {

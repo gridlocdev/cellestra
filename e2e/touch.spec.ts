@@ -393,6 +393,31 @@ test.describe('Phones and iPads', () => {
     await expect(menu).toBeHidden();
   });
 
+  test('on a phone, one tap opens a file, and Find and Replace keeps each button on one line', async ({
+    page,
+  }) => {
+    // beforeEach opened budget.ods with one tap (openFile on a touch screen).
+    await expect(page).toHaveTitle('budget.ods — Cellestra');
+    await runCommand(page, 'Find and Replace…');
+    const dialog = page.getByRole('dialog', { name: 'Find and Replace' });
+    for (const name of ['Close', 'Replace All', 'Replace', 'Previous', 'Find Next']) {
+      const b = await box(dialog.getByRole('button', { name, exact: true }));
+      expect(b.height, name).toBeGreaterThanOrEqual(44);
+      expect(b.height, name).toBeLessThan(60);
+      expect(b.x + b.width, name).toBeLessThanOrEqual(PHONE.width);
+    }
+  });
+
+  test('on a touch screen, a tap beside a filter arrow opens its filter', async ({ page }) => {
+    await runCommand(page, 'AutoFilter');
+    const arrow = await cellAt(page, 0, 0);
+    const main = await box(page.getByRole('main'));
+    // The arrow is drawn at the cell's right edge; tap 12 px left of its left edge.
+    const right = main.x + 46 + 82.5;
+    await page.touchscreen.tap(right - 2 - 14 - 12, arrow.y);
+    await expect(page.locator('.cs-filter-popup')).toBeVisible();
+  });
+
   test("on a phone, the formula fields don't autocorrect, capitalise or curl quotes", async ({ page }) => {
     const fields = [
       page.getByLabel('Cell reference'),

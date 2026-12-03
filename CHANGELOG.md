@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Open, Find and filters with a finger.** On a phone or an iPad, one tap in the Open dialog opens a file or a folder. A filter arrow opens for a finger that lands near it, not only on its few pixels. On a phone, the Find and Replace buttons wrap onto two rows instead of breaking their labels, and dialog buttons on a touch screen are tall enough for a finger.
 - **A tap away from a menu only closes it.** On a phone or an iPad, tapping outside the cell menu, a sheet tab's menu, the group list or the File sheet closes it without also selecting the cell or tab underneath.
 - **Move sheets without dragging.** A sheet tab's menu (right-click, or hold a finger on it) has **Move Left** and **Move Right**, and a group tab's has **Move Group Left** and **Move Group Right**; each steps past a whole group and is one undo step. **Delete** is now last on the menu, away from the everyday items.
 - **Formulas stay as typed on an iPhone or iPad.** The cell editor, the formula bar and the cell reference box no longer autocorrect words, capitalise the first letter or turn straight quotes into curly ones. A tapped button or list row no longer stays highlighted after your finger lifts.

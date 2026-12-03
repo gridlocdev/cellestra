@@ -76,12 +76,33 @@ export function chromeButtons(sheet: Worksheet, v: Viewport): ChromeButton[] {
   return out;
 }
 
-export function hitChrome(buttons: readonly ChromeButton[], x: number, y: number): ChromeButton | null {
+/** How far past its drawn edge a finger may land on a chevron: a 14 px chevron answers in about 44 px (PRD §6.9). */
+export const TOUCH_REACH = 15;
+
+/**
+ * The button at (x, y), or within `reach` px of it: the nearest one when several are in reach, the one
+ * under the point first.
+ */
+export function hitChrome(
+  buttons: readonly ChromeButton[],
+  x: number,
+  y: number,
+  reach = 0,
+): ChromeButton | null {
+  let best: ChromeButton | null = null;
+  let bestDistance = Infinity;
   for (const b of buttons) {
     const r = b.rect;
-    if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return b;
+    const dx = Math.max(r.x - x, 0, x - (r.x + r.w));
+    const dy = Math.max(r.y - y, 0, y - (r.y + r.h));
+    if (dx > reach || dy > reach) continue;
+    const distance = Math.hypot(dx, dy);
+    if (distance < bestDistance) {
+      best = b;
+      bestDistance = distance;
+    }
   }
-  return null;
+  return best;
 }
 
 export function drawChrome(

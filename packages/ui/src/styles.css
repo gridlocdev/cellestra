@@ -1152,6 +1152,9 @@ input[type='number']::-webkit-inner-spin-button {
     min-width: 44px;
     min-height: 44px;
   }
+  .cs-btn {
+    min-height: 44px;
+  }
   .cs-palette li {
     min-height: 44px;
   }
@@ -1281,6 +1284,14 @@ input[type='number']::-webkit-inner-spin-button {
     padding-bottom: env(safe-area-inset-bottom);
     border-width: 1px 0 0;
     border-radius: 14px 14px 0 0;
+  }
+  /* A row of buttons too wide for the screen wraps onto a second row, each label on one line. */
+  .cs-dialog .cs-actions {
+    flex-wrap: wrap;
+  }
+  .cs-dialog .cs-actions .cs-btn {
+    flex: 1 1 auto;
+    white-space: nowrap;
   }
   /* The command menu drops from the top, its field clear of the on-screen keyboard that rises below. */
   .cs-backdrop:has(> .cs-palette) {
