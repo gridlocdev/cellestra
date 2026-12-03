@@ -2,10 +2,12 @@
 // right-click does, targets are 44 pt, fields are 16 px, and on a phone the menus, the group list and
 // dialogs open as bottom sheets.
 import type { Locator, Page } from '@playwright/test';
-import { expect, hold, openApp, openFile, runCommand, test } from './fixtures.ts';
+import { expect, hold, isChromium, openApp, openFile, runCommand, test } from './fixtures.ts';
 
 const PHONE = { width: 390, height: 844 };
 const IPAD_MINI = { width: 744, height: 1133 };
+/** Why a scenario runs only in Chromium: it slides, swipes or pinches, and Playwright drives those only there. */
+const CHROMIUM_TOUCH = 'needs a finger that moves, which Playwright drives only in Chromium';
 
 /** Open budget.ods with Sheet1 to Sheet4, then group Sheet2 and Sheet3 as Q1 from Sheet2's held tab. */
 async function setUp(page: Page): Promise<void> {
@@ -279,6 +281,7 @@ test.describe('Phones and iPads', () => {
   });
 
   test('on a touch screen, two fingers spread on the grid zoom the sheet, not the page', async ({ page }) => {
+    test.skip(!isChromium(page), CHROMIUM_TOUCH);
     const zoom = page.getByTitle('Zoom');
     await expect(zoom).toHaveText('100%');
     const mid = await cellAt(page, 1, 4);
@@ -373,6 +376,7 @@ test.describe('Phones and iPads', () => {
   test('on a phone, a tap selects on lift, a drag scrolls without selecting, and a double tap edits', async ({
     page,
   }) => {
+    test.skip(!isChromium(page), CHROMIUM_TOUCH);
     const nameBox = page.getByRole('textbox', { name: 'Cell reference' });
     const b3 = await cellAt(page, 1, 2);
     await page.touchscreen.tap(b3.x, b3.y);
@@ -498,6 +502,7 @@ test.describe('Phones and iPads', () => {
   test('on a touch screen, a finger drags the selection’s corner handles, the fill square and a column’s border', async ({
     page,
   }) => {
+    test.skip(!isChromium(page), CHROMIUM_TOUCH);
     const nameBox = page.getByRole('textbox', { name: 'Cell reference' });
     const contents = page.getByRole('textbox', { name: 'Cell contents' });
     const scroller = page.locator('.cs-grid-scroller');

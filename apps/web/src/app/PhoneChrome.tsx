@@ -128,7 +128,7 @@ export function PhoneToolbar({
         aria-pressed={c.active ? c.active() : undefined}
         disabled={!catalog.isEnabled(c)}
         {...rovingItem(id === at)}
-        onPointerDown={(e) => e.preventDefault() /* keep focus (and the selection) in the grid */}
+        onMouseDown={(e) => e.preventDefault() /* keep focus (and the selection) in the grid */}
         onClick={() => void catalog.run(id)}
       >
         <Icon name={c.icon ?? 'square'} />
@@ -159,7 +159,7 @@ export function PhoneToolbar({
         class="cs-btn"
         aria-label="All Commands"
         {...rovingItem(at === MORE)}
-        onPointerDown={(e) => e.preventDefault()}
+        onMouseDown={(e) => e.preventDefault()}
         onClick={() => (app.paletteOpen.value = true)}
       >
         <Icon name="ellipsis" />
@@ -216,8 +216,8 @@ export function FileSheet({
               role="menuitem"
               class="cs-context-item"
               disabled={!catalog.isEnabled(c)}
+              onMouseDown={(e) => e.preventDefault()}
               onPointerDown={(e) => {
-                e.preventDefault();
                 pressed.current = e.currentTarget;
               }}
               onClick={(e) => {

@@ -636,10 +636,10 @@ function SheetMenu(props: { x: number; y: number; entries: readonly MenuEntry[];
               role="menuitem"
               class="cs-context-item"
               disabled={entry.disabled}
+              onMouseDown={(e) => e.preventDefault()}
               onPointerDown={(e) => {
                 // Keep the window listener from closing the menu before the click lands.
                 e.stopPropagation();
-                e.preventDefault();
                 pressed.current = e.currentTarget;
               }}
               onClick={(e) => {

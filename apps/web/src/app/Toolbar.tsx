@@ -113,7 +113,7 @@ export function Toolbar({
               aria-pressed={c.active ? c.active() : undefined}
               disabled={!catalog.isEnabled(c)}
               {...rovingItem(id === at)}
-              onPointerDown={(e) => e.preventDefault() /* keep focus (and the selection) in the grid */}
+              onMouseDown={(e) => e.preventDefault() /* keep focus (and the selection) in the grid */}
               onClick={() => void catalog.run(id)}
             >
               <Icon name={c.icon ?? 'square'} />

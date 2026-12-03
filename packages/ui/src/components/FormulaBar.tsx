@@ -170,7 +170,6 @@ function EditButton(props: { readonly label: string; readonly glyph: string; rea
       class="cs-edit-button"
       aria-label={props.label}
       title={props.label}
-      onPointerDown={(e) => e.preventDefault()}
       onMouseDown={(e) => e.preventDefault()}
       onClick={props.onPress}
     >

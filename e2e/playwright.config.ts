@@ -29,6 +29,9 @@ export default defineConfig({
   projects: [
     { name: 'web', testIgnore: /desktop\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
     { name: 'desktop', testMatch: /desktop\.spec\.ts/ },
+    // iPhones and iPads run every browser on WebKit: the touch scenarios run there too, at each test's own
+    // phone or iPad size. Playwright's WebKit build, never the installed Safari.
+    { name: 'webkit', testMatch: /touch\.spec\.ts/, use: { browserName: 'webkit', deviceScaleFactor: 2 } },
   ],
   webServer: {
     command: `node ${SERVER_COMMAND.join(' ')}`,

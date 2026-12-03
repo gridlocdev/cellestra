@@ -195,8 +195,8 @@ export function GridContextMenu({
               class="cs-context-item"
               disabled={!catalog.isEnabled(c)}
               {...rovingItem(id === focused, takeFocus)}
+              onMouseDown={(e) => e.preventDefault()}
               onPointerDown={(e) => {
-                e.preventDefault();
                 pressed.current = e.currentTarget;
               }}
               onClick={(e) => {

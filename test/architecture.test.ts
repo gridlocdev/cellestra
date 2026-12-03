@@ -97,7 +97,8 @@ type Rule =
   | 'ts-suppress'
   | 'size'
   | 'hover'
-  | 'text-px';
+  | 'text-px'
+  | 'tap-click';
 
 const FIX: Record<Rule, string> = {
   layer: 'Move the code down to a part both can use, or pass it in from the app.',
@@ -134,6 +135,8 @@ const FIX: Record<Rule, string> = {
   size: 'Split the file by job, each part behind a small interface.',
   hover:
     'Put it inside @media (hover: hover): on a touch screen a tap leaves :hover stuck on. Give touch an :active style if it needs feedback.',
+  'tap-click':
+    "Call preventDefault() in onMouseDown instead: on an iPhone or iPad, cancelling a finger's pointerdown also cancels its click, so the tap does nothing. onMouseDown keeps the focus just the same.",
   'text-px':
     "Give text sizes in rem (px / 16), so they follow the reader's text size. A floor such as max(16px, 1rem) is fine.",
 };
@@ -413,6 +416,17 @@ function checkCode(file: string, source: ts.SourceFile, report: Report): void {
         }
       }
     }
+    if (renderer && !test) {
+      const handlers = handlersOf(node);
+      if (handlers && tapCancelsClick(handlers)) {
+        report.add(
+          'tap-click',
+          null,
+          'cancels a pointerdown on something that is clicked',
+          report.line(node),
+        );
+      }
+    }
     if (ts.isJsxAttribute(node) && node.name.getText() === 'role') {
       const value = node.initializer && ts.isStringLiteral(node.initializer) ? node.initializer.text : '';
       if (/^(dialog|alertdialog)$/.test(value))
@@ -468,6 +482,33 @@ function checkCode(file: string, source: ts.SourceFile, report: Report): void {
   if (!test && source.getLineAndCharacterOfPosition(source.end).line + 1 > MAX_LINES) {
     report.add('size', null, `is over ${MAX_LINES} lines`, null);
   }
+}
+
+/** An element's or props object's event handlers by name, with their source text; null for anything else. */
+function handlersOf(node: ts.Node): Map<string, string> | null {
+  const handlers = new Map<string, string>();
+  if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+    for (const attribute of node.attributes.properties) {
+      if (ts.isJsxAttribute(attribute) && attribute.initializer) {
+        handlers.set(attribute.name.getText(), attribute.initializer.getText());
+      }
+    }
+    return handlers;
+  }
+  if (ts.isObjectLiteralExpression(node)) {
+    for (const property of node.properties) {
+      if (ts.isPropertyAssignment(property) || ts.isMethodDeclaration(property)) {
+        handlers.set(property.name.getText(), property.getText());
+      }
+    }
+    return handlers;
+  }
+  return null;
+}
+
+/** Whether a pointerdown handler cancels the event on something that also acts on its click. */
+function tapCancelsClick(handlers: ReadonlyMap<string, string>): boolean {
+  return handlers.has('onClick') && /\bpreventDefault\(/.test(handlers.get('onPointerDown') ?? '');
 }
 
 /** Selectors with :hover outside an @media (hover: hover) block, with their line numbers. */
@@ -614,6 +655,27 @@ describe('architecture', () => {
     const css =
       '.a:hover { x: 1; }\n@media (hover: hover) { .b:hover { x: 1; } }\n/* .c:hover { } */ .d { x: 1; }';
     expect(bareHovers(css)).toEqual([{ selector: '.a:hover', line: 1 }]);
+  });
+
+  it('tells a pointerdown that cancels a tap’s click from one that only keeps the focus', () => {
+    const cancel = '(e) => e.preventDefault()';
+    expect(
+      tapCancelsClick(
+        new Map([
+          ['onPointerDown', cancel],
+          ['onClick', 'run'],
+        ]),
+      ),
+    ).toBe(true);
+    expect(
+      tapCancelsClick(
+        new Map([
+          ['onMouseDown', cancel],
+          ['onClick', 'run'],
+        ]),
+      ),
+    ).toBe(false);
+    expect(tapCancelsClick(new Map([['onPointerDown', cancel]]))).toBe(false);
   });
 
   it('finds text sizes in px but not rem or a max() floor', () => {

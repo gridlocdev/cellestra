@@ -156,7 +156,7 @@ export function Ribbon({
             class={`rb-tab ${tab.value === t.id && !collapsed ? 'on' : ''}`}
             aria-selected={tab.value === t.id}
             {...rovingItem(tab.value === t.id)}
-            onPointerDown={(e) => e.preventDefault()}
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               if (collapsed) app.ribbonCollapsed.value = false;
               tab.value = t.id;
@@ -182,7 +182,7 @@ export function Ribbon({
             class="rb-tb rb-collapse"
             title="Collapse Ribbon"
             aria-label="Collapse Ribbon"
-            onPointerDown={(e) => e.preventDefault()}
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => (app.ribbonCollapsed.value = true)}
           >
             <Icon name="chevron-up" />
@@ -617,7 +617,7 @@ function commandProps({ app, catalog }: Ctx, c: Command) {
     'aria-label': c.title,
     'aria-pressed': c.active ? c.active() : undefined,
     disabled: !catalog.isEnabled(c),
-    onPointerDown: (e: PointerEvent) => e.preventDefault(),
+    onMouseDown: (e: MouseEvent) => e.preventDefault(),
     onClick: () => {
       void catalog.run(c.id);
       app.grid.current?.focus();
@@ -748,7 +748,7 @@ function MenuAnchor(
           aria-label={props.label}
           aria-haspopup="menu"
           aria-expanded={open}
-          onPointerDown={(e) => e.preventDefault()}
+          onMouseDown={(e) => e.preventDefault()}
           onClick={(e) => {
             setByKeyboard(e.detail === 0);
             setCurrent(0);
@@ -782,7 +782,7 @@ function MenuAnchor(
               class="rb-menu-item"
               disabled={!props.catalog.isEnabled(c)}
               {...rovingItem(pickable[current] === c.id, byKeyboard ? takeFocus : undefined)}
-              onPointerDown={(e) => e.preventDefault()}
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 setOpen(false);
                 void props.catalog.run(c.id);
@@ -949,7 +949,7 @@ function FontSizeBox({ app, style, disabled }: BoxProps) {
             aria-haspopup="listbox"
             disabled={disabled}
             aria-expanded={open}
-            onPointerDown={(e) => e.preventDefault()}
+            onMouseDown={(e) => e.preventDefault()}
             onClick={(e) => {
               if (open) return close();
               setByKeyboard(e.detail === 0);
@@ -983,7 +983,7 @@ function FontSizeBox({ app, style, disabled }: BoxProps) {
             aria-selected={n === size}
             {...rovingItem(i === at, byKeyboard ? takeFocus : undefined)}
             class={`rb-menu-item${n === size ? ' on' : ''}`}
-            onPointerDown={(e) => e.preventDefault()}
+            onMouseDown={(e) => e.preventDefault()}
             onPointerEnter={() => app.previewStyle(resize(n))}
             onPointerLeave={() => app.previewStyle(null)}
             onClick={() => apply(n)}
@@ -1116,7 +1116,7 @@ function ColorButton(props: {
           aria-haspopup="dialog"
           aria-expanded={open}
           disabled={props.disabled}
-          onPointerDown={(e) => e.preventDefault()}
+          onMouseDown={(e) => e.preventDefault()}
           onClick={() => setOpen(!open)}
         >
           <span class="rb-color">
@@ -1137,7 +1137,7 @@ function ColorButton(props: {
         <button
           type="button"
           class="rb-swatch-reset"
-          onPointerDown={(e) => e.preventDefault()}
+          onMouseDown={(e) => e.preventDefault()}
           onClick={() => apply(null)}
           onPointerEnter={() => preview(null)}
           onPointerLeave={() => preview(undefined)}
@@ -1153,7 +1153,7 @@ function ColorButton(props: {
               title={hex}
               aria-label={hex}
               style={{ background: hex }}
-              onPointerDown={(e) => e.preventDefault()}
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => apply(Argb.fromHex(hex))}
               onPointerEnter={() => preview(Argb.fromHex(hex))}
               onPointerLeave={() => preview(undefined)}

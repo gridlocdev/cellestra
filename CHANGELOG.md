@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Buttons and menus answer a tap on an iPhone or iPad.** In Safari (and every iPhone and iPad browser, which all run on WebKit), tapping ✕ and ✓, the formula keys, the phone toolbar, ribbon buttons, menu items or the dimmed area around a menu could do nothing. The touch scenarios now run in WebKit as well as Chromium.
 - **Formula keys above the keyboard.** While you type in a cell on a phone or an iPad, a strip of keys on top of the on-screen keyboard types `=`, brackets, `:`, `,`, `$`, quotes and the operators, with ← and → to move the caret, so a formula like `=SUM(A1:A10)` needs no switching between keyboard pages.
 - **Text follows your text size.** The app's text now grows and shrinks with the text size set in the browser or on an iPad, instead of staying at fixed pixel sizes. Fields on a touch screen still never drop below 16 px.
 - **Select, fill and resize with a finger.** On a touch screen the selection has round handles on two corners: drag one to grow or shrink the range. The fill square sits just out past the corner, where a finger can drag it to fill, and a column's or row's border in the headers drags to resize. Until now a finger could only scroll.

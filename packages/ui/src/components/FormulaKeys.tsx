@@ -27,7 +27,6 @@ function Key({ spec }: { readonly spec: FormulaKey }) {
       type="button"
       class="cs-formula-key"
       aria-label={spec.name}
-      onPointerDown={(e) => e.preventDefault()}
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => pressKey(spec)}
     >

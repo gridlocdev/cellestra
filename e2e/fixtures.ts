@@ -83,11 +83,50 @@ export async function hold(page: Page, target: Locator | { x: number; y: number 
     if (!box) throw new Error('hold: the target is not on screen');
     point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   }
+  if (!isChromium(page)) {
+    // Playwright drives a finger past a tap only in Chromium. Elsewhere (WebKit) the finger's pointer events
+    // go to what is under it, which is all a long press listens to.
+    await finger(page, 'pointerdown', point);
+    await page.clock.runFor(600);
+    await finger(page, 'pointerup', point);
+    return;
+  }
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
   await page.clock.runFor(600);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await cdp.detach();
+}
+
+/** Whether the page runs in Chromium, the one browser where Playwright can drive touches beyond a tap. */
+export function isChromium(page: Page): boolean {
+  return page.context().browser()?.browserType().name() === 'chromium';
+}
+
+/** A finger's pointer event at `point`, sent to whatever is there. */
+async function finger(page: Page, type: 'pointerdown' | 'pointerup', point: { x: number; y: number }) {
+  await page.evaluate(
+    ({ type, x, y }) => {
+      const target = document.elementFromPoint(x, y);
+      if (!target) throw new Error(`hold: nothing at ${x}, ${y}`);
+      const down = type === 'pointerdown';
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          pointerId: 1,
+          pointerType: 'touch',
+          isPrimary: true,
+          clientX: x,
+          clientY: y,
+          button: 0,
+          buttons: down ? 1 : 0,
+        }),
+      );
+    },
+    { type, ...point },
+  );
 }
 
 /**

@@ -160,11 +160,12 @@ diagram:
     WRITE_DIAGRAM=1 pnpm vitest run apps/web/test/saveChart.test.ts -t "is drawn"
 
 # Browser scenarios against the built client and the NAS server, on fixture data in ./.e2e-data.
+# The touch scenarios run again in WebKit, the engine of every browser on an iPhone or iPad.
 # (`--project=web` with the `=`: `--project` takes several names, so `just e2e saving` would read "saving" as one.)
 [group('quality')]
 [positional-arguments]
 e2e *args: build-web-nas
-    pnpm exec playwright test -c e2e/playwright.config.ts --project=web "$@"
+    pnpm exec playwright test -c e2e/playwright.config.ts --project=web --project=webkit "$@"
 
 # Accept the current screenshots as the new baseline (macOS; look at the diff in .e2e-results first).
 [group('quality')]

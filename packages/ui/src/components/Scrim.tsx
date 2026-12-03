@@ -17,8 +17,8 @@ export function Scrim(props: { readonly onClose: () => void; readonly under?: 'm
       class={`cs-scrim${phone.value ? '' : ' cs-scrim-clear'}${props.under === 'list' ? ' cs-scrim-list' : ''}`}
       data-scrim=""
       aria-hidden="true"
+      onMouseDown={(e) => e.preventDefault()}
       onPointerDown={(e) => {
-        e.preventDefault();
         e.stopPropagation();
         pressed.current = true;
       }}
