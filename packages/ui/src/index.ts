@@ -128,6 +128,8 @@ export {
 export { focusRegion, nextRegion, region, type RegionNode } from './components/regions.ts';
 export { DESTRUCTIVE, isSubmitKey, submitOnKey } from './components/submitKey.ts';
 export { FormulaBar } from './components/FormulaBar.tsx';
+export { FormulaKeys } from './components/FormulaKeys.tsx';
+export { formulaFieldFocused } from './components/formulaKeyPress.ts';
 export { SheetTabs } from './components/SheetTabs.tsx';
 export {
   coarse,

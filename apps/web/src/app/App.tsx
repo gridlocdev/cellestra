@@ -8,7 +8,10 @@ import {
   FormatCellsDialog,
   ConditionalFormatDialog,
   PageSetupDialog,
+  coarse,
   FormulaBar,
+  formulaFieldFocused,
+  FormulaKeys,
   Grid,
   NasBrowser,
   keyboardUp,
@@ -256,6 +259,7 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
     if (isMacNative) app.native?.setTitleBarHeight?.(ribbon ? 44 : 28);
   }, [app, isMacNative, ribbon]);
 
+  const formulaKeys = coarse.value && keyboardUp.value && (draft.value !== null || formulaFieldFocused.value);
   return (
     <div class={`cs-app${isMacNative ? ' cs-native-mac' : ''}${keyboardUp.value ? ' cs-keyboard' : ''}`}>
       {phone.value ? (
@@ -285,9 +289,12 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
           />
         )}
       </main>
-      {phone.value && <PhoneToolbar app={app} catalog={catalog} />}
+      {phone.value && !formulaKeys && <PhoneToolbar app={app} catalog={catalog} />}
       <GridContextMenu app={app} catalog={catalog} />
       <Footer app={app} />
+      {/* While a cell is typed into on a touch screen, the formula keys sit right on the keyboard (PRD §6.9);
+          on a phone they take the bottom toolbar's place. */}
+      {formulaKeys && <FormulaKeys />}
       <FileSheet app={app} catalog={catalog} />
       <Overlays app={app} catalog={catalog} />
       {dragging.value && <div class="cs-drop">Drop a spreadsheet to open it</div>}

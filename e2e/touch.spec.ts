@@ -432,6 +432,48 @@ test.describe('Phones and iPads', () => {
     await expect(cancel).toBeHidden();
   });
 
+  test('on a touch screen, formula keys above the keyboard type into the cell and move the caret', async ({
+    page,
+  }) => {
+    const keyboard = await fakeKeyboard(page);
+    const editor = page.locator('.cs-grid-editor');
+    const strip = page.getByRole('toolbar', { name: 'Formula Keys' });
+    const press = (name: string) => strip.getByRole('button', { name, exact: true }).tap();
+    const c5 = await cellAt(page, 2, 4);
+    await page.touchscreen.tap(c5.x, c5.y);
+    await keyboard(300);
+    // Only while a cell is typed into.
+    await expect(strip).toBeHidden();
+    await page.keyboard.type('=SUM');
+    await expect(strip).toBeVisible();
+    await expect(page.locator('.cs-phone-toolbar')).toBeHidden();
+    expect((await box(strip.getByRole('button', { name: 'Colon' }))).height).toBeGreaterThanOrEqual(44);
+    await press('Open Bracket');
+    await page.keyboard.type('A1');
+    await press('Colon');
+    await page.keyboard.type('A3');
+    await press('Close Bracket');
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue('=SUM(A1:A3)');
+    // The caret keys stay in reach at the end of the strip.
+    await press('Caret Left');
+    await press('Caret Left');
+    expect(await editor.evaluate((el: HTMLTextAreaElement) => el.selectionStart)).toBe(9);
+    await press('Caret Right');
+    expect(await editor.evaluate((el: HTMLTextAreaElement) => el.selectionStart)).toBe(10);
+    await page.getByRole('button', { name: 'Enter', exact: true }).tap();
+    await expect(editor).toBeHidden();
+    await expect(strip).toBeHidden();
+
+    // The formula bar gets them too.
+    const contents = page.getByRole('textbox', { name: 'Cell contents' });
+    await contents.tap();
+    await contents.fill('2');
+    await press('Times');
+    await expect(contents).toBeFocused();
+    await expect(contents).toHaveValue('2*');
+  });
+
   test('on a phone, a chart sheet shows the chart or its data panel, switched by Chart and Data', async ({
     page,
   }) => {

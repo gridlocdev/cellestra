@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { FormulaBarDraft } from './formulaBarDraft.ts';
+import { formulaFieldFocused } from './formulaKeyPress.ts';
 import { insertLineBreak } from './lineBreak.ts';
 import { coarse, PLAIN_FIELD } from './touch.ts';
 
@@ -125,9 +126,13 @@ export function FormulaBar(props: {
               ? `${TOUCH_PAD + lines * TOUCH_LINE}px`
               : `${FIELD_PAD + lines * FIELD_LINE}px`,
           }}
-          onFocus={() => setFocused(true)}
+          onFocus={() => {
+            setFocused(true);
+            formulaFieldFocused.value = true;
+          }}
           onBlur={() => {
             setFocused(false);
+            formulaFieldFocused.value = false;
             const commit = draft.current!.take(props.content);
             setText(draft.current!.text);
             if (commit !== null) props.onCommit(commit);
