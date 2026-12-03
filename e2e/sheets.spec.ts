@@ -340,6 +340,25 @@ test.describe('Sheet groups', () => {
     await expect.poll(() => strip(page)).toEqual(['Sheet1', 'Q1', 'Sheet4']);
   });
 
+  test('New Sheet in Group lists the groups and adds a sheet to the one picked', async ({ page }) => {
+    await groupQ1(page);
+    await page.getByRole('tab', { name: 'Sheet4' }).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Group Sheets…' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Group Sheets' });
+    await dialog.getByLabel('Name').fill('Q2');
+    await dialog.getByRole('button', { name: 'OK' }).click();
+
+    await runCommand(page, 'New Sheet in Group…');
+    const picker = page.getByRole('dialog', { name: 'New sheet in group' });
+    await expect(picker.getByRole('option')).toHaveText(['Q12 sheets', 'Q21 sheet']);
+    await page.keyboard.type('q1');
+    await page.keyboard.press('Enter');
+    await expect(picker).toBeHidden();
+    await expect(
+      page.getByRole('tab', { name: 'Q1, group of 3 sheets, Sheet5 showing', selected: true }),
+    ).toBeVisible();
+  });
+
   test('Go to sheet shows each sheet’s group and finds a sheet by it', async ({ page }) => {
     await groupQ1(page);
     await page.keyboard.press('ControlOrMeta+Shift+KeyP');

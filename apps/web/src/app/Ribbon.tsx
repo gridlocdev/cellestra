@@ -327,6 +327,7 @@ function HomeTab(ctx: Ctx) {
               'sheet.rename',
               'sheet.tabColor',
               'sheet.group',
+              'sheet.newInGroup',
               'sheet.editGroup',
             ]}
           />

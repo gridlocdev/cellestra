@@ -735,6 +735,20 @@ function Overlays({ app, catalog }: { readonly app: AppController; readonly cata
           }}
         />
       )}
+      {app.groupPickerOpen.value && (
+        <QuickPick
+          items={s.sheetGroups.value}
+          label={(g) => g.name}
+          detail={(g) => `${g.last - g.first + 1} sheet${g.last === g.first ? '' : 's'}`}
+          name="New sheet in group"
+          placeholder="Add a new sheet to group…"
+          onPick={(g) => s.addSheetToGroup(g.name)}
+          onClose={() => {
+            app.groupPickerOpen.value = false;
+            refocus();
+          }}
+        />
+      )}
       {app.recentOpen.value && (
         <QuickPick<RecentEntry>
           items={app.recents.value}

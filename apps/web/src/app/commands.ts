@@ -1303,6 +1303,16 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       enabled: () => activeGroup() === undefined,
     },
     {
+      id: 'sheet.newInGroup',
+      title: 'New Sheet in Group…',
+      description: 'Pick a group and add a new sheet at the end of it',
+      group: 'Sheet',
+      icon: 'plus',
+      keywords: 'insert add sheet group',
+      run: () => void (app.groupPickerOpen.value = true),
+      enabled: () => s.sheetGroups.value.length > 0,
+    },
+    {
       id: 'sheet.editGroup',
       title: 'Edit Group…',
       description: "Rename or recolour the active sheet's group",

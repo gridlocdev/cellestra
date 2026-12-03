@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **New Sheet in Group…** (the command menu and the Home tab's **Format** menu) lists the workbook's groups; pick one to add a new sheet at the end of it and switch to it.
 - **Drag sheets and groups.** Drag a group tab to move all its sheets, or drop a sheet tab on a group tab to add it to the end of the group. In an open group list, drag a sheet up or down to reorder it, or out onto the tab strip to take it out of the group. A green marker shows where it will land and only offers places that keep each group together. Moving a sheet tab by dragging is now one undo step instead of clearing the undo history.
 - Clicking a sheet tab, a menu item or a list entry no longer draws a focus box around the item that had the keyboard. The box shows only while you use the keyboard.
 - **Cleaner sheet tabs.** Thin bars between the tabs set them apart, and the selected tab is in bold and underlined in the accent colour instead of sitting in a raised box. Tabs keep their width when they turn bold, so switching doesn't shift the strip. A coloured tab keeps its own colour underneath when selected.

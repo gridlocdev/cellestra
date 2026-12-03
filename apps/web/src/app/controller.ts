@@ -317,6 +317,8 @@ export class AppController {
   readonly toast = signal<{ text: string; tone: 'info' | 'error'; undo?: EditCommand } | null>(null);
   readonly paletteOpen = signal(false);
   readonly sheetPickerOpen = signal(false);
+  /** The list of groups that New Sheet in Group… picks from. */
+  readonly groupPickerOpen = signal(false);
   readonly recentOpen = signal(false);
   /** Whether a dialog, menu or picker is open over the grid, which keeps the keyboard to itself. */
   modalOpen(): boolean {
@@ -324,6 +326,7 @@ export class AppController {
       this.dialog.peek() ||
       this.paletteOpen.peek() ||
       this.sheetPickerOpen.peek() ||
+      this.groupPickerOpen.peek() ||
       this.recentOpen.peek()
     );
   }
