@@ -449,7 +449,11 @@ function Footer({ app }: { readonly app: AppController }) {
           if (app.newSheet()) queueMicrotask(() => app.grid.current?.focus());
         }}
         onRename={(i, name) => s.renameSheet(i, name)}
-        onPlace={(index, before) => s.placeSheet(index, before)}
+        onPlace={(index, before) => {
+          s.placeSheet(index, before);
+          // A list row dragged out onto the strip took the focus with it when the list closed.
+          queueMicrotask(() => focusGridIfLost(app));
+        }}
         onMoveGroup={(name, before) => s.moveGroup(name, before)}
         onDropIntoGroup={(index, name) => s.dropIntoGroup(index, name)}
         onPlaceInGroup={(index, position) => s.placeInGroup(index, position)}

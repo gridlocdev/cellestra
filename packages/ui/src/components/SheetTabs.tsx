@@ -476,8 +476,11 @@ function GroupList(props: {
         e.preventDefault();
         e.stopPropagation();
         const gap = rowDrop.gap;
+        const to = gap > dragging ? gap - 1 : gap;
         setRowDrop(null);
-        props.onPlaceInGroup(group.first + dragging, gap > dragging ? gap - 1 : gap);
+        // The keyboard follows the dragged row, not the place it left.
+        setFocus(to);
+        props.onPlaceInGroup(group.first + dragging, to);
       }}
       // A click anywhere else closes the list: it takes the focus away. Its group tab toggles it, and
       // a row's right-click menu keeps the focus here.

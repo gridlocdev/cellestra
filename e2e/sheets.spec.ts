@@ -326,13 +326,20 @@ test.describe('Sheet groups', () => {
     await group.click();
     const list = page.getByRole('listbox', { name: 'Sheets in Q1' });
     const row = (name: string) => list.getByRole('option', { name });
+    await page.keyboard.press('ArrowDown');
+    await expect(row('Sheet3')).toBeFocused();
     await row('Sheet3').dragTo(row('Sheet2'), { targetPosition: { x: 20, y: 3 } });
     await expect(list.getByRole('option')).toHaveText(['Sheet3', 'Sheet2']);
+    // The keyboard stays on the row that moved.
+    await expect(row('Sheet3')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(row('Sheet2')).toBeFocused();
 
     const sheet1 = page.getByRole('tab', { name: 'Sheet1' });
     await row('Sheet2').dragTo(sheet1, { targetPosition: await across(sheet1, 0.1) });
     await expect(list).toBeHidden();
     await expect.poll(() => strip(page)).toEqual(['Sheet2', 'Sheet1', 'Q1', 'Sheet4']);
+    await expect(page.getByRole('grid', { name: 'Spreadsheet' })).toBeFocused();
     await expect(page.getByRole('tab', { name: 'Q1, group of 1 sheet' })).toBeVisible();
 
     await runCommand(page, 'Undo');
