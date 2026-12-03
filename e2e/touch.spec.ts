@@ -328,6 +328,17 @@ test.describe('Phones and iPads', () => {
     await expect(page).toHaveTitle('budget.ods — Cellestra');
   });
 
+  test('on a phone on its side, the header and bottom toolbar stay, so the grid keeps its room', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: PHONE.height, height: PHONE.width });
+    await expect(page.getByRole('tablist', { name: 'Ribbon' })).toHaveCount(0);
+    await expect(
+      page.getByRole('toolbar', { name: 'Commands' }).getByRole('button', { name: 'Bold' }),
+    ).toBeVisible();
+    expect((await box(page.getByRole('main'))).height).toBeGreaterThan(PHONE.width / 2);
+  });
+
   test('on a phone, the command menu drops from the top, with rows big enough for a finger', async ({
     page,
   }) => {

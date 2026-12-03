@@ -5,8 +5,11 @@
 import { signal, type ReadonlySignal } from '@preact/signals';
 import { after } from '../schedule.ts';
 
-/** Narrower than this is a phone: menus and lists open as bottom sheets. Matches the stylesheet. */
-export const PHONE_QUERY = '(max-width: 600px)';
+/**
+ * A phone: narrower than 600 px, or a touch screen under 500 px tall (a phone on its side, where the ribbon
+ * would leave the grid no room). Menus and lists open as bottom sheets. Matches the stylesheet.
+ */
+export const PHONE_QUERY = '(max-width: 600px), (pointer: coarse) and (max-height: 500px)';
 /** How long a finger rests on an item before its menu opens. */
 export const LONG_PRESS_MS = 500;
 /** How far a finger moves before it is a scroll or a drag rather than a long press. */

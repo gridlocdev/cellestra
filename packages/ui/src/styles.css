@@ -1150,9 +1150,9 @@ input[type='number']::-webkit-inner-spin-button {
   }
 }
 
-/* A phone: menus and the group list open as bottom sheets across the width, and dialogs dock to the
+/* A phone (upright, or on its side): menus and the group list open as bottom sheets across the width, and dialogs dock to the
    bottom with their buttons by the thumb. */
-@media (max-width: 600px) {
+@media (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
   /* The sheet tabs get the footer's width: the status items step aside (the title bar shows Edited),
      all but a cell's input message and a circular reference warning. */
   .cs-footer > .cs-status:not(.cs-input-message, .cs-circular),
