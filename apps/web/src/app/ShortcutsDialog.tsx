@@ -72,14 +72,14 @@ export function ShortcutsDialog({
         <button type="button" class="cs-btn" onClick={() => (listening ? lookup.stop() : lookup.start())}>
           {listening ? 'Stop' : 'Look Up a Key…'}
         </button>
-        <span style={{ fontSize: '13px' }}>
+        <span style={{ fontSize: '0.8125rem' }}>
           <LookupText listening={listening} last={last} native={native !== null} />
         </span>
       </div>
       <div style={{ columns: '2', columnGap: '28px', minWidth: '560px' }}>
         {[...groups].map(([group, items]) => (
           <section key={group} style={{ breakInside: 'avoid', marginBottom: '12px' }}>
-            <h3 style={{ margin: '0 0 4px', fontSize: '13px' }}>{group}</h3>
+            <h3 style={{ margin: '0 0 4px', fontSize: '0.8125rem' }}>{group}</h3>
             {items.map((c) => (
               <div
                 key={c.id}
@@ -89,7 +89,7 @@ export function ShortcutsDialog({
                 style={{
                   display: 'flex',
                   gap: '12px',
-                  fontSize: '13px',
+                  fontSize: '0.8125rem',
                   lineHeight: '22px',
                   padding: '0 4px',
                   borderRadius: '4px',

@@ -1285,7 +1285,7 @@ function SettingsDialog({ app, onClose }: { readonly app: AppController; readonl
               e.currentTarget.value = String(v);
             }}
           />
-          <span class="cs-muted" style={{ fontSize: '12px' }}>
+          <span class="cs-muted" style={{ fontSize: '0.75rem' }}>
             Seconds of no editing before the file is saved in place. 0 turns auto-save off; anything below{' '}
             {AutoSaveSeconds.minimum} counts as {AutoSaveSeconds.minimum}. New and uploaded files wait for ⌘S.
           </span>

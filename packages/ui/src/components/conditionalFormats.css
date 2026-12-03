@@ -6,7 +6,7 @@
 .cs-conditional .cs-cf-empty {
   margin: 0 0 10px;
   color: var(--cs-text-2);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .cs-conditional .cs-cf-rules {
   margin: 0 0 10px;
@@ -37,7 +37,7 @@
   padding: 2px 8px;
   border: 1px solid var(--cs-border);
   border-radius: 3px;
-  font-size: 12px;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 .cs-conditional .cs-cf-tools {

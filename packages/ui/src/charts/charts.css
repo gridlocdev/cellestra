@@ -77,7 +77,7 @@
   color: var(--cs-chart-text);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
   font-family: var(--cs-font);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.35;
   pointer-events: none;
   white-space: nowrap;
@@ -129,7 +129,7 @@
 }
 .cs-chart-tip-note {
   margin-top: 3px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--cs-chart-muted);
 }
 
@@ -188,12 +188,12 @@
 }
 .cs-chart-panel h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 .cs-chart-panel h3 {
   margin: 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 .cs-chart-panel hr {
@@ -204,7 +204,7 @@
 }
 .cs-chart-hint {
   margin: -6px 0 0;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--cs-text-2);
 }
 .cs-chart-field {
@@ -213,7 +213,7 @@
   gap: 2px;
 }
 .cs-chart-field > span {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--cs-text-2);
 }
 .cs-chart-field input,
@@ -324,18 +324,18 @@
 }
 .cs-chart-columns > legend {
   padding: 0 4px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--cs-text-2);
 }
 .cs-chart-kind {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--cs-text-2);
 }
 
 /* Where the data comes from, under the panel heading. */
 .cs-chart-summary {
   margin: -6px 0 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--cs-text-2);
 }
 .cs-chart-field-wrap {
@@ -344,13 +344,13 @@
   gap: 2px;
 }
 .cs-chart-label {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--cs-text-2);
 }
 /* A reference that can't plot: the message under its field, the field outlined. */
 .cs-chart-problem {
   margin: 0;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--cs-danger);
 }
 .cs-chart-field input[aria-invalid='true'] {
@@ -374,7 +374,7 @@
   background: var(--cs-bg);
   color: var(--cs-text);
   font: inherit;
-  font-size: 10px;
+  font-size: 0.625rem;
   cursor: pointer;
 }
 .cs-chart-type > span {
@@ -409,7 +409,7 @@
 }
 .cs-chart-offer > p {
   margin: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .cs-chart-offer > .cs-btn,
 .cs-chart-offer-buttons > .cs-btn {
@@ -450,7 +450,7 @@
   flex: 1;
   min-width: 0;
   font-weight: 400;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--cs-text-2);
 }
 .cs-chart-series-toggle:focus-visible {
@@ -466,7 +466,7 @@
 }
 .cs-chart-more > summary {
   cursor: pointer;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 .cs-chart-more[open] > summary {
@@ -477,7 +477,7 @@
 .cs-chart-sample {
   margin: 0;
   overflow: hidden;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--cs-text-2);
   text-overflow: ellipsis;
   white-space: nowrap;

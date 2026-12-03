@@ -11,7 +11,7 @@
 .cs-page-setup legend {
   padding: 0 4px;
   color: var(--cs-text-2);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .cs-page-setup .cs-ps-row {
   display: flex;
@@ -34,7 +34,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .cs-page-setup .cs-ps-margins input {
   width: 100%;

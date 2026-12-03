@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Text follows your text size.** The app's text now grows and shrinks with the text size set in the browser or on an iPad, instead of staying at fixed pixel sizes. Fields on a touch screen still never drop below 16 px.
 - **Select, fill and resize with a finger.** On a touch screen the selection has round handles on two corners: drag one to grow or shrink the range. The fill square sits just out past the corner, where a finger can drag it to fill, and a column's or row's border in the headers drags to resize. Until now a finger could only scroll.
 - **Chart sheets fit a phone.** On a phone a chart sheet shows the chart across the whole screen, or its Chart data panel, with **Chart** and **Data** buttons to switch, instead of squeezing the chart beside the panel.
 - **Pinch to zoom the sheet, and ✕ ✓ to end an edit.** On a phone or an iPad, pinching the grid zooms the sheet instead of the whole page, so the ribbon and bars stay put. While a cell is being edited on a touch screen, ✕ and ✓ in the formula bar cancel the edit or keep it, without a keyboard's Escape or Return.

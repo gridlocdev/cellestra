@@ -299,6 +299,18 @@ test.describe('Phones and iPads', () => {
     await expect(page.getByRole('menu')).toBeHidden();
   });
 
+  test('text follows the reader’s text size, and touch fields stay at least 16 px', async ({ page }) => {
+    const fontSize = (target: Locator) => target.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    const field = page.getByRole('textbox', { name: 'Cell reference' });
+    const tab = page.getByRole('tab').first();
+    const before = await fontSize(tab);
+    await page.evaluate(() => (document.documentElement.style.fontSize = '20px'));
+    expect(await fontSize(tab)).toBeCloseTo(before * 1.25, 1);
+    expect(await fontSize(field)).toBe(20);
+    await page.evaluate(() => (document.documentElement.style.fontSize = '12px'));
+    expect(await fontSize(field)).toBe(16);
+  });
+
   test('on a touch screen fields are 16 px, and no shortcut hints show', async ({ page }) => {
     const fontSize = (target: Locator) => target.evaluate((el) => getComputedStyle(el).fontSize);
     expect(await fontSize(page.getByRole('textbox', { name: 'Cell reference' }))).toBe('16px');

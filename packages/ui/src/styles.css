@@ -75,7 +75,7 @@ body {
   overscroll-behavior: none;
 }
 body {
-  font: 13px/1.4 var(--cs-font);
+  font: 0.8125rem/1.4 var(--cs-font);
   color: var(--cs-text);
   background: var(--cs-bg);
   overflow: hidden;
@@ -212,7 +212,7 @@ input[type='number']::-webkit-inner-spin-button {
   border-radius: var(--cs-radius);
   background: var(--cs-chrome);
   color: var(--cs-text);
-  font: 12px var(--cs-font);
+  font: 0.75rem var(--cs-font);
   box-shadow: var(--cs-shadow);
   pointer-events: none;
   white-space: pre-wrap;
@@ -229,7 +229,7 @@ input[type='number']::-webkit-inner-spin-button {
   border-radius: var(--cs-radius);
   background: var(--cs-bg);
   color: var(--cs-text);
-  font: 12px var(--cs-font);
+  font: 0.75rem var(--cs-font);
   box-shadow: var(--cs-shadow);
   overflow: hidden;
 }
@@ -277,7 +277,7 @@ input[type='number']::-webkit-inner-spin-button {
 .cs-grid-suggest-key {
   margin-top: 6px;
   color: var(--cs-text-2);
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .cs-grid-spacer {
   width: 1px;
@@ -368,7 +368,7 @@ input[type='number']::-webkit-inner-spin-button {
 }
 .cs-titlebar .cs-title {
   font-weight: 600;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--cs-text);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -439,7 +439,7 @@ input[type='number']::-webkit-inner-spin-button {
   border-right: 1px solid var(--cs-border);
   background: transparent;
   padding: 0 8px;
-  font: 12px var(--cs-font);
+  font: 0.75rem var(--cs-font);
   color: var(--cs-text);
   outline: none;
 }
@@ -463,7 +463,7 @@ input[type='number']::-webkit-inner-spin-button {
   border-right: 1px solid var(--cs-border);
   background: none;
   color: var(--cs-text);
-  font-size: 18px;
+  font-size: 1.125rem;
   -webkit-tap-highlight-color: transparent;
 }
 .cs-edit-button:active {
@@ -483,7 +483,7 @@ input[type='number']::-webkit-inner-spin-button {
   border: 0;
   background: var(--cs-bg);
   padding: 5px 8px;
-  font: 13px var(--cs-mono);
+  font: 0.8125rem var(--cs-mono);
   line-height: 18px;
   color: var(--cs-text);
   outline: none;
@@ -592,7 +592,7 @@ input[type='number']::-webkit-inner-spin-button {
   margin: 0;
   padding: 5px 0;
   color: var(--cs-text);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .cs-tab-swatch {
   width: 16px;
@@ -620,7 +620,7 @@ input[type='number']::-webkit-inner-spin-button {
 }
 .cs-status {
   color: var(--cs-text-2);
-  font-size: 12px;
+  font-size: 0.75rem;
   white-space: nowrap;
   padding: 0 8px;
   font-variant-numeric: tabular-nums;
@@ -648,7 +648,7 @@ input[type='number']::-webkit-inner-spin-button {
   border-radius: 4px;
   background: transparent;
   font: inherit;
-  font-size: 11px;
+  font-size: 0.6875rem;
   cursor: pointer;
 }
 @media (hover: hover) {
@@ -685,7 +685,7 @@ input[type='number']::-webkit-inner-spin-button {
   outline: none;
 }
 .cs-dialog h2 {
-  font-size: 15px;
+  font-size: 0.9375rem;
   margin: 0;
   padding: 14px 18px 6px;
 }
@@ -703,7 +703,7 @@ input[type='number']::-webkit-inner-spin-button {
   display: block;
   margin: 8px 0 4px;
   color: var(--cs-text-2);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .cs-dialog input:not([type]),
 .cs-dialog input[type='text'],
@@ -726,7 +726,7 @@ input[type='number']::-webkit-inner-spin-button {
   border: 0;
   border-bottom: 1px solid var(--cs-border);
   padding: 14px 16px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   background: transparent;
   color: var(--cs-text);
   outline: none;
@@ -753,16 +753,16 @@ input[type='number']::-webkit-inner-spin-button {
 .cs-palette li .cs-kbd {
   margin-left: auto;
   opacity: 0.7;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .cs-palette li .cs-quick-detail {
   margin-left: auto;
   opacity: 0.7;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .cs-palette li .cs-group {
   opacity: 0.6;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .cs-file-list {
   list-style: none;
@@ -793,7 +793,7 @@ input[type='number']::-webkit-inner-spin-button {
 .cs-file-list .cs-meta {
   margin-left: auto;
   opacity: 0.6;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .cs-crumbs {
   display: flex;
@@ -857,7 +857,7 @@ input[type='number']::-webkit-inner-spin-button {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: 1.125rem;
   color: var(--cs-accent);
   pointer-events: none;
 }
@@ -891,7 +891,7 @@ input[type='number']::-webkit-inner-spin-button {
   border-radius: 8px;
   background: var(--cs-bg);
   color: var(--cs-text);
-  font: 13px var(--cs-font);
+  font: 0.8125rem var(--cs-font);
   box-shadow: var(--cs-shadow);
   user-select: none;
 }
@@ -932,7 +932,7 @@ input[type='number']::-webkit-inner-spin-button {
 .cs-context-key {
   margin-left: 16px;
   color: var(--cs-text-2);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .cs-context-check {
   width: 15px;
@@ -958,7 +958,7 @@ input[type='number']::-webkit-inner-spin-button {
 .cs-find-results li.cs-muted {
   padding: 4px 8px;
   color: var(--cs-text-2);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .cs-find-results button {
   display: flex;
@@ -968,7 +968,7 @@ input[type='number']::-webkit-inner-spin-button {
   border: 0;
   background: none;
   color: var(--cs-text);
-  font: 12px var(--cs-font);
+  font: 0.75rem var(--cs-font);
   text-align: left;
   cursor: pointer;
 }
@@ -1040,7 +1040,7 @@ input[type='number']::-webkit-inner-spin-button {
   border-radius: 8px;
   background: var(--cs-chrome-2);
   color: var(--cs-text-2);
-  font-size: 11px;
+  font-size: 0.6875rem;
   line-height: 16px;
   text-align: center;
 }
@@ -1104,7 +1104,7 @@ input[type='number']::-webkit-inner-spin-button {
   min-height: 1.4em;
   margin: 10px 0 0;
   color: var(--cs-danger);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 /* Dragging tabs and group list rows (PRD §8.20): the grabbed one dims, a green marker shows where it
@@ -1147,7 +1147,7 @@ input[type='number']::-webkit-inner-spin-button {
   }
   /* The cell editor keeps the cell's own font; the grid sizes it. */
   :is(input, select, textarea):not(.cs-grid-editor) {
-    font-size: 16px !important;
+    font-size: max(16px, 1rem) !important;
   }
   .cs-palette .cs-kbd,
   .cs-context-key,
@@ -1247,7 +1247,7 @@ input[type='number']::-webkit-inner-spin-button {
   }
   .cs-phone-edited {
     color: var(--cs-accent);
-    font-size: 10px;
+    font-size: 0.625rem;
   }
   /* The bottom toolbar: Undo and Redo, a row that scrolls sideways, and ⋯. */
   .cs-phone-toolbar {

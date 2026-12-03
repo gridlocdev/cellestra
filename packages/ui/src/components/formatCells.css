@@ -10,7 +10,7 @@
 }
 .cs-format-cells .cs-fc-section legend {
   padding: 0 4px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--cs-text-2);
 }
@@ -25,7 +25,7 @@
   flex: 0 0 80px;
   margin: 0;
   color: var(--cs-text-2);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .cs-format-cells .cs-fc-row select,
 .cs-format-cells .cs-fc-row input[type='text'] {
@@ -59,7 +59,7 @@
   gap: 5px;
   margin: 0;
   color: var(--cs-text);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .cs-format-cells .cs-fc-color input[type='color'] {
   width: 40px;

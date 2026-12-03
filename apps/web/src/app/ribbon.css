@@ -81,7 +81,7 @@
 }
 
 .rb-name {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -90,7 +90,7 @@
 }
 
 .rb-status {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--rb-text-2);
   white-space: nowrap;
 }
@@ -118,7 +118,7 @@
   background: transparent;
   color: var(--rb-text);
   font: inherit;
-  font-size: 13px;
+  font-size: 0.8125rem;
   cursor: text;
 }
 
@@ -128,7 +128,7 @@
 
 .rb-search kbd {
   font: inherit;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--rb-text-2);
 }
 
@@ -153,7 +153,7 @@
   background: none;
   color: var(--rb-tab);
   font: inherit;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
 }
@@ -201,7 +201,7 @@
 
 .rb-grp-label {
   padding-top: 4px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--rb-text-2);
   text-align: center;
   white-space: nowrap;
@@ -261,7 +261,7 @@
   gap: 2px;
   padding: 0 6px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -276,7 +276,7 @@
   justify-content: flex-start;
   gap: 6px;
   padding: 0 6px 0 4px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .rb-sm.tall {
@@ -313,7 +313,7 @@
 }
 
 .rb-g {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1;
 }
@@ -323,7 +323,7 @@
 }
 
 .rb-g.small {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -359,7 +359,7 @@
   gap: 4px;
   padding: 7px 2px 4px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.15;
   text-align: center;
@@ -408,7 +408,7 @@
   justify-content: center;
   gap: 1px;
   border-radius: 0 0 6px 6px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 500;
 }
 
@@ -432,7 +432,7 @@
   background-color: var(--rb-field);
   color: var(--rb-text);
   font: inherit;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .rb-pop {
@@ -464,7 +464,7 @@
   gap: 8px;
   padding: 0 10px 0 8px;
   border-radius: 5px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   text-align: left;
   white-space: nowrap;
 }
@@ -481,7 +481,7 @@
 
 .rb-menu-key {
   color: var(--rb-text-2);
-  font-size: 12px;
+  font-size: 0.75rem;
   margin-left: 16px;
 }
 
@@ -594,7 +594,7 @@
   background: var(--rb-field);
   color: var(--rb-text);
   font: inherit;
-  font-size: 12px;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 
@@ -624,7 +624,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .rb-table-name input {
   width: 110px;
@@ -647,7 +647,7 @@
     height: 45px;
   }
   .rb-tab {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .rb-body {
     height: auto;
@@ -688,7 +688,7 @@
   }
   .rb-sm {
     padding: 0 10px 0 8px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .rb-split .rb-chev,
   .rb-size-open {
@@ -705,7 +705,7 @@
     flex-direction: row;
     gap: 6px;
     padding: 0 10px;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .rb-big > .cs-icon,
   .rb-big-top > .cs-icon {
@@ -723,7 +723,7 @@
     padding: 0 8px;
   }
   .rb-big-bottom {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .rb-swatch {
     width: 44px;

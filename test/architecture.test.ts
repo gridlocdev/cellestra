@@ -96,7 +96,8 @@ type Rule =
   | 'lint-disable'
   | 'ts-suppress'
   | 'size'
-  | 'hover';
+  | 'hover'
+  | 'text-px';
 
 const FIX: Record<Rule, string> = {
   layer: 'Move the code down to a part both can use, or pass it in from the app.',
@@ -133,6 +134,8 @@ const FIX: Record<Rule, string> = {
   size: 'Split the file by job, each part behind a small interface.',
   hover:
     'Put it inside @media (hover: hover): on a touch screen a tap leaves :hover stuck on. Give touch an :active style if it needs feedback.',
+  'text-px':
+    "Give text sizes in rem (px / 16), so they follow the reader's text size. A floor such as max(16px, 1rem) is fine.",
 };
 
 // ── Scanning ──────────────────────────────────────────────────────────────
@@ -492,6 +495,20 @@ function bareHovers(css: string): { selector: string; line: number }[] {
   return found;
 }
 
+/** Text sizes given in px (font-size or the font shorthand), with their line numbers; a max(…px, …) floor is allowed. */
+function pxTextSizes(css: string): { declaration: string; line: number }[] {
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '));
+  const found: { declaration: string; line: number }[] = [];
+  for (const match of text.matchAll(/\bfont(?:-size)?\s*:\s*([^;{}]*)/g)) {
+    const value = (match[1] ?? '').replace(/max\([^)]*\)/g, '');
+    // In the shorthand, a px after a slash is the line height, not the text size.
+    if (/\dpx\b/.test(value.replace(/\/\s*[\d.]+px/g, ''))) {
+      found.push({ declaration: match[0].trim(), line: text.slice(0, match.index).split('\n').length });
+    }
+  }
+  return found;
+}
+
 function cssFiles(part: string): string[] {
   const dir = path.join(ROOT, part);
   if (!existsSync(dir)) return [];
@@ -509,6 +526,13 @@ function scan(): Finding[] {
         findings.push({
           key: `hover: ${file} -> ${selector}`,
           message: `${file}:${line} styles ${selector} on hover for every pointer. ${FIX.hover}`,
+          exception: false,
+        });
+      }
+      for (const { declaration, line } of pxTextSizes(readFileSync(path.join(ROOT, file), 'utf8'))) {
+        findings.push({
+          key: `text-px: ${file} -> ${declaration}`,
+          message: `${file}:${line} sets ${declaration}. ${FIX['text-px']}`,
           exception: false,
         });
       }
@@ -590,6 +614,15 @@ describe('architecture', () => {
     const css =
       '.a:hover { x: 1; }\n@media (hover: hover) { .b:hover { x: 1; } }\n/* .c:hover { } */ .d { x: 1; }';
     expect(bareHovers(css)).toEqual([{ selector: '.a:hover', line: 1 }]);
+  });
+
+  it('finds text sizes in px but not rem or a max() floor', () => {
+    const css =
+      '.a { font-size: 12px; }\n.b { font: 600 13px/1.4 var(--f); }\n.c { font-size: 0.75rem; font: 0.8rem var(--f); }\n.d { font-size: max(16px, 1rem) !important; }\n/* .e { font-size: 9px } */ .f { font: inherit; border: 1px solid; }';
+    expect(pxTextSizes(css)).toEqual([
+      { declaration: 'font-size: 12px', line: 1 },
+      { declaration: 'font: 600 13px/1.4 var(--f)', line: 2 },
+    ]);
   });
 
   it('finds the workspace parts', () => {
