@@ -154,6 +154,57 @@ describe('WorkbookSession.deleteSheet', () => {
   });
 });
 
+describe('WorkbookSession sheet groups', () => {
+  /** Sheet1 to Sheet5. */
+  function session5() {
+    const session = new WorkbookSession();
+    for (let i = 0; i < 4; i++) session.addSheet();
+    return session;
+  }
+
+  it('groups, edits and ungroups as undoable edits, and lists the runs', () => {
+    const session = session5();
+    expect(session.nextGroupName()).toBe('Group 1');
+    session.groupSheets('Group 1', 0xff12a594, 1, 2);
+    expect(session.sheetGroups.value).toEqual([{ name: 'Group 1', color: 0xff12a594, first: 1, last: 2 }]);
+    expect(session.nextGroupName()).toBe('Group 2');
+    session.editGroup('Group 1', 'Q1', null);
+    expect(session.sheetGroups.value[0]).toMatchObject({ name: 'Q1', color: null });
+    session.ungroup('Q1');
+    expect(session.sheetGroups.value).toEqual([]);
+    session.undo();
+    session.undo();
+    expect(session.sheetGroups.value[0]).toMatchObject({ name: 'Group 1', color: 0xff12a594 });
+  });
+
+  it('keeps the same sheet showing when a group edit reorders the sheets', () => {
+    const session = session5();
+    session.groupSheets('Q1', null, 1, 3);
+    session.setActiveSheet(1); // Sheet2
+    session.moveInGroup(1, 1);
+    expect(session.sheetNames.value).toEqual(['Sheet1', 'Sheet3', 'Sheet2', 'Sheet4', 'Sheet5']);
+    expect(session.activeSheet.value.name).toBe('Sheet2');
+    session.removeFromGroup(2);
+    expect(session.sheetNames.value).toEqual(['Sheet1', 'Sheet3', 'Sheet4', 'Sheet2', 'Sheet5']);
+    expect(session.activeSheet.value.name).toBe('Sheet2');
+    session.undo();
+    expect(session.activeSheet.value.name).toBe('Sheet2');
+    expect(session.sheetGroups.value[0]).toMatchObject({ first: 1, last: 3 });
+    session.moveInGroup(1, -1); // already first: nothing
+    expect(session.canUndo.value).toBe(true);
+    expect(session.sheetNames.value[1]).toBe('Sheet3');
+  });
+
+  it('adds a new sheet to the end of a group and shows it', () => {
+    const session = session5();
+    session.groupSheets('Q1', null, 0, 1);
+    session.addSheetToGroup('Q1');
+    expect(session.sheetNames.value).toEqual(['Sheet1', 'Sheet2', 'Sheet6', 'Sheet3', 'Sheet4', 'Sheet5']);
+    expect(session.activeSheet.value.name).toBe('Sheet6');
+    expect(session.sheetGroups.value).toEqual([{ name: 'Q1', color: null, first: 0, last: 2 }]);
+  });
+});
+
 describe('WorkbookSession.load', () => {
   function bytes(mode: 'automatic' | 'manual'): Uint8Array {
     const wb = Workbook.createNew();

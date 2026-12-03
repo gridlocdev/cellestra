@@ -20,6 +20,9 @@ import {
   RecalculationEngine,
   RenameSheetCommand,
   sameTabColor,
+  SheetGroup,
+  SheetGroupCommands,
+  sheetGroupRuns,
   SheetName,
   TabColorCommand,
   Workbook,
@@ -33,6 +36,14 @@ import { canvasMeasure, fitCsvColumns } from '../grid/columnFit.ts';
 import type { DocumentRef } from '../platform/fileStore.ts';
 import type { GridRange, SelectionState } from './selection.ts';
 import { narrateEdit, narrateHistory } from './statusText.ts';
+
+/** A sheet group (PRD §8.20) as the tab strip draws it: its run is the sheets `first` to `last`. */
+export interface SheetGroupView {
+  readonly name: string;
+  readonly color: ArgbColor | null;
+  readonly first: number;
+  readonly last: number;
+}
 
 /** A cell's position within its sheet. */
 export interface CellPosition {
@@ -116,6 +127,17 @@ export class WorkbookSession {
     void this.#structure.value;
     void this.#version.value;
     return this.#workbook.value.worksheets.map((s) => s.tabColor);
+  });
+  /** The sheet groups in tab order (PRD §8.20). */
+  readonly sheetGroups: ReadonlySignal<readonly SheetGroupView[]> = computed(() => {
+    void this.#structure.value;
+    void this.#version.value;
+    return sheetGroupRuns(this.#workbook.value.worksheets).map((r) => ({
+      name: r.group.name,
+      color: r.group.color,
+      first: r.first,
+      last: r.last,
+    }));
   });
   readonly activeIndex: ReadonlySignal<number> = this.#activeIndex;
   readonly title: ReadonlySignal<string> = computed(
@@ -308,7 +330,11 @@ export class WorkbookSession {
     this.#undoSelections.push(entry);
     if (this.#undoSelections.length > EditHistory.maxDepth) this.#undoSelections.shift();
     this.#redoSelections.length = 0;
+    const active = this.activeSheet.peek();
     this.#apply(result);
+    // An edit that reorders the sheets (a group edit) keeps the same sheet showing.
+    const at = this.#workbook.peek().indexOf(active);
+    if (result.structural && at >= 0 && at !== this.#activeIndex.peek()) this.setActiveSheet(at);
     const ranges = entry.selection?.ranges;
     this.#lastAction.value = narrateEdit(
       command.label,
@@ -574,6 +600,60 @@ export class WorkbookSession {
     const sheet = this.#workbook.peek().worksheets[index];
     if (!sheet || sameTabColor(sheet.tabColor, color)) return;
     this.execute(new TabColorCommand(sheet.name, color));
+  }
+
+  // ── Sheet groups (PRD §8.20): each change is one undoable edit ──
+
+  /** Gather the sheets from `first` to `last` (indexes) into a new group. */
+  groupSheets(name: string, color: ArgbColor | null, first: number, last: number): void {
+    const names = this.sheetNames.peek();
+    if (names[first] === undefined || names[last] === undefined) return;
+    this.execute(SheetGroupCommands.group(name, color, names[first], names[last]));
+  }
+
+  editGroup(name: string, newName: string, color: ArgbColor | null): void {
+    this.execute(SheetGroupCommands.edit(name, newName, color));
+  }
+
+  ungroup(name: string): void {
+    this.execute(SheetGroupCommands.ungroup(name));
+  }
+
+  /** Take the sheet at `index` out of its group, moving it to just after the run. */
+  removeFromGroup(index: number): void {
+    const name = this.sheetNames.peek()[index];
+    if (name !== undefined) this.execute(SheetGroupCommands.removeSheet(name));
+  }
+
+  /** Move the sheet at `index` one place up (-1) or down (1) within its group's run. */
+  moveInGroup(index: number, step: -1 | 1): void {
+    const run = this.sheetGroups.peek().find((g) => g.first <= index && index <= g.last);
+    const name = this.sheetNames.peek()[index];
+    if (!run || name === undefined) return;
+    const position = index - run.first + step;
+    if (position < 0 || position > run.last - run.first) return;
+    this.execute(SheetGroupCommands.moveInGroup(name, position));
+  }
+
+  /** A new sheet at the end of a group's run, shown. Like every new sheet, it clears the history. */
+  addSheetToGroup(name: string): void {
+    const wb = this.#workbook.peek();
+    const run = wb.findSheetGroup(name);
+    if (!run) return;
+    const sheet = wb.addSheet();
+    moveSheet(wb, wb.indexOf(sheet), run.last + 1);
+    sheet.group = run.group;
+    this.#structural();
+    this.setActiveSheet(wb.indexOf(sheet));
+  }
+
+  /** `Group N`, the first such name no group has yet. */
+  nextGroupName(): string {
+    const taken = this.sheetGroups.peek().map((g) => g.name);
+    for (let n = 1; ; n++) {
+      const name = `Group ${n}`;
+      if (!taken.some((t) => SheetGroup.sameName(t, name))) return name;
+    }
   }
 
   moveSheet(from: number, to: number): void {

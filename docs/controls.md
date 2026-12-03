@@ -75,10 +75,12 @@ In a browser tab, `⌘W` (`Ctrl+W`) belongs to the browser and closes the tab, s
 | Next / previous item in a menu or list                  | `↓` / `↑`      |
 | First / last item                                       | `Home` / `End` |
 | Open the folder or item                                 | `Enter`        |
+| Open a group tab's list of sheets                       | `↑` or `Enter` |
+| Close the group list                                    | `Esc`          |
 
 Only the current item in each group is a `Tab` stop, and it carries the focus outline. Moving along the sheet tabs or ribbon tabs switches to that tab.
 
-With the mouse, double-click a sheet tab to rename it, drag it to move it, and right-click it for **Rename…**, **Duplicate**, **Tab Colour…** and **Delete**. In **Tab Colour…** the arrow keys move between the colours.
+With the mouse, double-click a sheet tab to rename it, drag it to move it, and right-click it for **Rename…**, **Duplicate**, **Tab Colour…**, **Delete** and **Group Sheets…**. Click a group tab to open its list of sheets; right-click the group tab for **Edit Group…**, **Add Sheet to Group** and **Ungroup**, and a sheet in the list for the sheet's own items plus **Move Up**, **Move Down** and **Remove from Group**. In **Tab Colour…** the arrow keys move between the colours.
 
 ## Dialogs and panels
 

@@ -44,6 +44,7 @@ import { cellAnnouncement } from './announce.ts';
 import { Ribbon } from './Ribbon.tsx';
 import { GridContextMenu } from './ContextMenu.tsx';
 import { TabColorDialog } from './TabColorDialog.tsx';
+import { GroupDialog } from './GroupDialog.tsx';
 import { ShortcutsDialog } from './ShortcutsDialog.tsx';
 import { Toolbar } from './Toolbar.tsx';
 
@@ -401,7 +402,10 @@ function FormulaBarConnected({
 
 function Footer({ app }: { readonly app: AppController }) {
   const s = app.session;
-  const [menu, setMenu] = useState<{ index: number; x: number; y: number } | null>(null);
+  /** The open right-click menu: a sheet's (its tab or its row in a group list) or a group tab's. */
+  const [menu, setMenu] = useState<
+    (({ kind: 'sheet'; index: number } | { kind: 'group'; name: string }) & { x: number; y: number }) | null
+  >(null);
   const summary = useSignal('');
   useSignalEffect(() => {
     void s.version.value;
@@ -446,7 +450,14 @@ function Footer({ app }: { readonly app: AppController }) {
         }}
         onRename={(i, name) => s.renameSheet(i, name)}
         onMove={(from, to) => s.moveSheet(from, to)}
-        onMenu={(index, x, y) => setMenu({ index, x, y })}
+        onMenu={(index, x, y) => setMenu({ kind: 'sheet', index, x, y })}
+        groups={s.sheetGroups.value}
+        onGroupMenu={(name, x, y) => setMenu({ kind: 'group', name, x, y })}
+        onAddToGroup={(name) => {
+          if (!(app.grid.current?.commitEdit() ?? true)) return;
+          s.addSheetToGroup(name);
+          queueMicrotask(() => app.grid.current?.focus());
+        }}
       />
       {s.lastAction.value && (
         <span class="cs-status cs-last-action" title={s.lastAction.value}>
@@ -487,30 +498,54 @@ function Footer({ app }: { readonly app: AppController }) {
         <SheetMenu
           x={menu.x}
           y={menu.y}
-          canDelete={s.sheetNames.value.length > 1}
+          entries={menu.kind === 'group' ? groupMenu(app, menu.name) : sheetMenu(app, menu.index)}
           onClose={() => setMenu(null)}
-          onPick={(action) => {
-            setMenu(null);
-            if (action === 'rename') void app.renameSheet(menu.index);
-            else if (action === 'duplicate') s.duplicateSheet(menu.index);
-            else if (action === 'tabColor') app.dialog.value = { kind: 'tabColor', index: menu.index };
-            else void app.deleteSheet(menu.index);
-          }}
         />
       )}
     </div>
   );
 }
 
-type SheetAction = 'rename' | 'duplicate' | 'tabColor' | 'delete';
+/** One item of a sheet or group menu, or `'-'` for a separator. */
+type MenuEntry = { readonly label: string; readonly disabled?: boolean; readonly run: () => void } | '-';
 
-function SheetMenu(props: {
-  x: number;
-  y: number;
-  canDelete: boolean;
-  onClose: () => void;
-  onPick: (a: SheetAction) => void;
-}) {
+/** A sheet's menu, on its tab or its row in a group list: the group items when it's in one. */
+function sheetMenu(app: AppController, index: number): MenuEntry[] {
+  const s = app.session;
+  const group = s.sheetGroups.peek().find((g) => g.first <= index && index <= g.last);
+  const entries: MenuEntry[] = [
+    { label: 'Rename…', run: () => void app.renameSheet(index) },
+    { label: 'Duplicate', run: () => s.duplicateSheet(index) },
+    { label: 'Tab Colour…', run: () => void (app.dialog.value = { kind: 'tabColor', index }) },
+    { label: 'Delete', disabled: s.sheetNames.peek().length <= 1, run: () => void app.deleteSheet(index) },
+    '-',
+  ];
+  if (!group)
+    return [
+      ...entries,
+      { label: 'Group Sheets…', run: () => void (app.dialog.value = { kind: 'groupSheets', index }) },
+    ];
+  return [
+    ...entries,
+    { label: 'Move Up', disabled: index === group.first, run: () => s.moveInGroup(index, -1) },
+    { label: 'Move Down', disabled: index === group.last, run: () => s.moveInGroup(index, 1) },
+    { label: 'Remove from Group', run: () => s.removeFromGroup(index) },
+    '-',
+    ...groupMenu(app, group.name),
+  ];
+}
+
+/** A group tab's menu. */
+function groupMenu(app: AppController, name: string): MenuEntry[] {
+  const s = app.session;
+  return [
+    { label: 'Edit Group…', run: () => void (app.dialog.value = { kind: 'editGroup', name }) },
+    { label: 'Add Sheet to Group', run: () => s.addSheetToGroup(name) },
+    { label: 'Ungroup', run: () => s.ungroup(name) },
+  ];
+}
+
+function SheetMenu(props: { x: number; y: number; entries: readonly MenuEntry[]; onClose: () => void }) {
   useEffect(() => {
     const close = () => props.onClose();
     const cancel = after(0, () => addEventListener('pointerdown', close, { once: true }));
@@ -531,22 +566,6 @@ function SheetMenu(props: {
       y: Math.max(4, props.y - h - 4),
     });
   }, [props.x, props.y]);
-  const item = (a: SheetAction, label: string, disabled = false) => (
-    <button
-      type="button"
-      role="menuitem"
-      class="cs-context-item"
-      disabled={disabled}
-      onPointerDown={(e) => {
-        // Keep the window listener from closing the menu before the click lands.
-        e.stopPropagation();
-        e.preventDefault();
-      }}
-      onClick={() => props.onPick(a)}
-    >
-      <span class="cs-context-title">{label}</span>
-    </button>
-  );
   return (
     <div
       ref={ref}
@@ -561,10 +580,30 @@ function SheetMenu(props: {
       }}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {item('rename', 'Rename…')}
-      {item('duplicate', 'Duplicate')}
-      {item('tabColor', 'Tab Colour…')}
-      {item('delete', 'Delete', !props.canDelete)}
+      {props.entries.map((entry, i) =>
+        entry === '-' ? (
+          <div key={i} class="cs-context-sep" role="separator" />
+        ) : (
+          <button
+            key={entry.label}
+            type="button"
+            role="menuitem"
+            class="cs-context-item"
+            disabled={entry.disabled}
+            onPointerDown={(e) => {
+              // Keep the window listener from closing the menu before the click lands.
+              e.stopPropagation();
+              e.preventDefault();
+            }}
+            onClick={() => {
+              props.onClose();
+              entry.run();
+            }}
+          >
+            <span class="cs-context-title">{entry.label}</span>
+          </button>
+        ),
+      )}
     </div>
   );
 }
@@ -683,6 +722,7 @@ function Overlays({ app, catalog }: { readonly app: AppController; readonly cata
         <QuickPick
           items={s.sheetNames.value.map((name, index) => ({ name, index }))}
           label={(i) => i.name}
+          detail={(i) => s.sheetGroups.value.find((g) => g.first <= i.index && i.index <= g.last)?.name}
           name="Go to sheet"
           placeholder="Go to sheet…"
           onPick={(i) => s.setActiveSheet(i.index)}
@@ -962,6 +1002,7 @@ function Overlays({ app, catalog }: { readonly app: AppController; readonly cata
       {d?.kind === 'hyperlink' && <HyperlinkDialog app={app} row={d.row} column={d.column} />}
       {d?.kind === 'namedRanges' && <NamedRangesDialog app={app} />}
       {d?.kind === 'tabColor' && <TabColorDialog app={app} index={d.index} />}
+      {(d?.kind === 'groupSheets' || d?.kind === 'editGroup') && <GroupDialog app={app} mode={d} />}
       {d?.kind === 'functions' && <FunctionPicker app={app} />}
       {d?.kind === 'settings' && (
         <SettingsDialog

@@ -135,6 +135,7 @@ export {
   formatOf,
   isExcelFile,
   odsNameFor,
+  type SheetGroupView,
   WorkbookSession,
 } from './session/workbookSession.ts';
 export { csvLosses } from './session/csvLoss.ts';

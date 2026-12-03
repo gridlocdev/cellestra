@@ -58,6 +58,8 @@ export function CommandMenu({
 export function QuickPick<T>(props: {
   readonly items: readonly T[];
   readonly label: (item: T) => string;
+  /** Secondary text shown after the label, such as a sheet's group; typing it finds the item too. */
+  readonly detail?: (item: T) => string | undefined;
   /** The popup's accessible name, such as "Go to sheet". */
   readonly name: string;
   readonly placeholder: string;
@@ -68,7 +70,9 @@ export function QuickPick<T>(props: {
   const [index, setIndex] = useState(0);
   // Same rule as the command palette: spaces don't count.
   const q = compact(query);
-  const results = props.items.filter((i) => compact(props.label(i)).includes(q));
+  const results = props.items.filter(
+    (i) => compact(props.label(i)).includes(q) || compact(props.detail?.(i) ?? '').includes(q),
+  );
   const pick = (i: number) => {
     const item = results[i];
     props.onClose();
@@ -98,6 +102,7 @@ export function QuickPick<T>(props: {
           onClick={() => pick(i)}
         >
           {props.label(item)}
+          {props.detail?.(item) && <span class="cs-quick-detail">{props.detail(item)}</span>}
         </li>
       ))}
     </ListPopup>

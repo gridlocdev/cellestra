@@ -184,6 +184,8 @@ export type DialogState =
   | { readonly kind: 'hyperlink'; readonly row: number; readonly column: number }
   | { readonly kind: 'namedRanges' }
   | { readonly kind: 'tabColor'; readonly index: number }
+  | { readonly kind: 'groupSheets'; readonly index: number }
+  | { readonly kind: 'editGroup'; readonly name: string }
   | { readonly kind: 'functions' };
 
 /** A chart field being picked on a data sheet: the chart sheet to return to and the field to set. */

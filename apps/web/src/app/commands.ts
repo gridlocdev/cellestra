@@ -25,6 +25,11 @@ import { MAX_ZOOM, MIN_ZOOM, NAS_BUILD } from './controller.ts';
  */
 export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
   const s = app.session;
+  /** The active sheet's group (PRD §8.20), if it is in one. */
+  const activeGroup = () => {
+    const i = s.activeIndex.value;
+    return s.sheetGroups.value.find((g) => g.first <= i && i <= g.last);
+  };
   const font =
     (f: Partial<CellStyle['font']>) =>
     (st: CellStyle): CellStyle => ({ ...st, font: { ...st.font, ...f } });
@@ -1286,6 +1291,52 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       icon: 'paintbrush',
       keywords: 'color sheet tab colour',
       run: () => void (app.dialog.value = { kind: 'tabColor', index: s.activeIndex.value }),
+    },
+    {
+      id: 'sheet.group',
+      title: 'Group Sheets…',
+      description: 'Gather a run of sheets under one group tab',
+      group: 'Sheet',
+      icon: 'layers',
+      keywords: 'sheet group folder tabs collapse',
+      run: () => void (app.dialog.value = { kind: 'groupSheets', index: s.activeIndex.value }),
+      enabled: () => activeGroup() === undefined,
+    },
+    {
+      id: 'sheet.editGroup',
+      title: 'Edit Group…',
+      description: "Rename or recolour the active sheet's group",
+      group: 'Sheet',
+      icon: 'pencil',
+      keywords: 'sheet group rename colour color',
+      run: () => {
+        const g = activeGroup();
+        if (g) app.dialog.value = { kind: 'editGroup', name: g.name };
+      },
+      enabled: () => activeGroup() !== undefined,
+    },
+    {
+      id: 'sheet.ungroup',
+      title: 'Ungroup',
+      description: "Take away the active sheet's group, leaving its sheets where they are",
+      group: 'Sheet',
+      icon: 'list-x',
+      keywords: 'sheet group',
+      run: () => {
+        const g = activeGroup();
+        if (g) s.ungroup(g.name);
+      },
+      enabled: () => activeGroup() !== undefined,
+    },
+    {
+      id: 'sheet.removeFromGroup',
+      title: 'Remove Sheet from Group',
+      description: 'Take the active sheet out of its group, just after the rest of it',
+      group: 'Sheet',
+      icon: 'x',
+      keywords: 'sheet group ungroup',
+      run: () => s.removeFromGroup(s.activeIndex.value),
+      enabled: () => activeGroup() !== undefined,
     },
     {
       id: 'sheet.delete',

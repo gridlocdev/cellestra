@@ -1,4 +1,5 @@
 // Sheets, the grid and how it looks.
+import type { Page } from '@playwright/test';
 import {
   contents,
   enter,
@@ -76,6 +77,156 @@ test.describe('Sheets and the grid', () => {
     await expect(page).toHaveScreenshot('budget-light.png');
     await page.emulateMedia({ colorScheme: 'dark' });
     await expect(page).toHaveScreenshot('budget-dark.png');
+  });
+});
+
+test.describe('Sheet groups', () => {
+  test.beforeEach(async ({ seed, page }) => {
+    seed('basic');
+    await openApp(page);
+    await openFile(page, 'budget.ods');
+    // Sheet1 to Sheet4.
+    for (let i = 0; i < 3; i++) await runCommand(page, 'Insert Sheet');
+  });
+
+  /** Group Sheet2 to Sheet3 as Q1 from Sheet2's tab menu. */
+  async function groupQ1(page: Page): Promise<void> {
+    await page.getByRole('tab', { name: 'Sheet2' }).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Group Sheets…' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Group Sheets' });
+    await expect(dialog.getByLabel('Name')).toHaveValue('Group 1');
+    await dialog.getByLabel('Name').fill('Q1');
+    await dialog.getByLabel('To').selectOption({ label: 'Sheet3' });
+    await dialog.getByRole('radio', { name: 'Teal' }).check();
+    await dialog.getByRole('button', { name: 'OK' }).click();
+    await expect(dialog).toBeHidden();
+  }
+
+  test('a group shows as one tab whose sheets open in a list above it, and is saved', async ({ page }) => {
+    await groupQ1(page);
+    await expect(page.getByRole('tab', { name: 'Sheet2' })).toHaveCount(0);
+    const group = page.getByRole('tab', { name: 'Q1, group of 2 sheets' });
+    await expect(group).toHaveAttribute('aria-haspopup', 'listbox');
+    await expect(group).toHaveAttribute('aria-expanded', 'false');
+
+    await group.click();
+    const list = page.getByRole('listbox', { name: 'Sheets in Q1' });
+    await expect(list.getByRole('option')).toHaveText(['Sheet2', 'Sheet3']);
+    const [listBox, tabBox] = [await list.boundingBox(), await group.boundingBox()];
+    expect(listBox!.y + listBox!.height, 'the list opens upwards').toBeLessThanOrEqual(tabBox!.y);
+    await list.getByRole('option', { name: 'Sheet3' }).click();
+    await expect(list).toBeHidden();
+    await expect(
+      page.getByRole('tab', { name: 'Q1, group of 2 sheets, Sheet3 showing', selected: true }),
+    ).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Q1' })).toContainText('Q1 · Sheet3');
+
+    await save(page);
+    expect(readSheets('budget.ods')).toMatch(/Sheet2\t.*group: Q1/);
+    expect(readSheets('budget.ods')).toMatch(/Sheet3\t.*group: Q1/);
+  });
+
+  test('the group list works from the keyboard', async ({ page }) => {
+    await groupQ1(page);
+    await page.getByRole('tab', { name: 'Sheet1' }).click();
+    await page.getByRole('tab', { name: 'Sheet1' }).focus();
+    await page.keyboard.press('ArrowRight');
+    const group = page.getByRole('tab', { name: 'Q1, group of 2 sheets, Sheet2 showing' });
+    await expect(group).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(group).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('option', { name: 'Sheet2' })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('option', { name: 'Sheet3' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('listbox')).toBeHidden();
+    await expect(page.getByRole('tab', { name: 'Q1, group of 2 sheets, Sheet3 showing' })).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('option', { name: 'Sheet3' })).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(page.getByRole('button', { name: 'Add Sheet to Group' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('listbox')).toBeHidden();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('tab', { name: 'Sheet4', selected: true })).toBeFocused();
+  });
+
+  test('Group Sheets explains why OK is off', async ({ page }) => {
+    await groupQ1(page);
+    await page.getByRole('tab', { name: 'Sheet4' }).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Group Sheets…' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Group Sheets' });
+    const ok = dialog.getByRole('button', { name: 'OK' });
+    await dialog.getByLabel('Name').fill('q1');
+    await expect(ok).toBeDisabled();
+    await expect(dialog.getByRole('status')).toHaveText("A group named 'Q1' already exists.");
+    await dialog.getByLabel('Name').fill('');
+    await expect(dialog.getByRole('status')).toHaveText('A group needs a name.');
+    await dialog.getByLabel('Name').fill('Q2');
+    await dialog.getByLabel('From').selectOption({ index: 2 });
+    await expect(dialog.getByRole('status')).toHaveText("'Sheet3' is already in group 'Q1'.");
+    await dialog.getByLabel('From').selectOption({ label: 'Sheet4' });
+    await expect(ok).toBeEnabled();
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('tab', { name: 'Q2, group of 1 sheet' })).toBeVisible();
+  });
+
+  test('list rows and the group tab have menus to reorder, edit, remove and ungroup', async ({ page }) => {
+    await groupQ1(page);
+    const group = page.getByRole('tab', { name: 'Q1' });
+    await group.click();
+    const rows = page.getByRole('listbox', { name: 'Sheets in Q1' }).getByRole('option');
+    await page.getByRole('option', { name: 'Sheet2' }).click({ button: 'right' });
+    await expect(page.getByRole('menuitem', { name: 'Move Up' })).toBeDisabled();
+    await page.getByRole('menuitem', { name: 'Move Down' }).click();
+    await expect(rows).toHaveText(['Sheet3', 'Sheet2']);
+
+    await page.getByRole('option', { name: 'Sheet3' }).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Remove from Group' }).click();
+    await expect(rows).toHaveText(['Sheet2']);
+    await expect(page.getByRole('tab', { name: 'Sheet3' })).toBeVisible();
+
+    await group.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Edit Group…' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Edit Group: Q1' });
+    await dialog.getByLabel('Name').fill('Inputs');
+    await dialog.getByRole('button', { name: 'OK' }).click();
+    await expect(page.getByRole('tab', { name: 'Inputs, group of 1 sheet' })).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Inputs' }).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Ungroup' }).click();
+    await expect(page.getByRole('tab', { name: /group of/ })).toHaveCount(0);
+    await expect(page.getByRole('tablist', { name: 'Sheets' }).getByRole('tab')).toHaveText([
+      'Sheet1',
+      'Sheet2',
+      'Sheet3',
+      'Sheet4',
+    ]);
+
+    await runCommand(page, 'Undo');
+    await expect(page.getByRole('tab', { name: 'Inputs, group of 1 sheet' })).toBeVisible();
+  });
+
+  test('Add Sheet to Group puts a new sheet at the end of the group and shows it', async ({ page }) => {
+    await groupQ1(page);
+    await page.getByRole('tab', { name: 'Q1' }).click();
+    await page.getByRole('button', { name: 'Add Sheet to Group' }).click();
+    await expect(
+      page.getByRole('tab', { name: 'Q1, group of 3 sheets, Sheet5 showing', selected: true }),
+    ).toBeVisible();
+  });
+
+  test('Go to sheet shows each sheet’s group and finds a sheet by it', async ({ page }) => {
+    await groupQ1(page);
+    await page.keyboard.press('ControlOrMeta+Shift+KeyP');
+    const picker = page.getByRole('dialog', { name: 'Go to sheet' });
+    await page.keyboard.type('q1');
+    await expect(picker.getByRole('option')).toHaveText(['Sheet2Q1', 'Sheet3Q1']);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('tab', { name: 'Q1, group of 2 sheets, Sheet3 showing' })).toBeVisible();
   });
 });
 

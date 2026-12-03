@@ -49,6 +49,7 @@ const BREAKS = new Set([
   'insert.function',
   'insert.date',
   'formula.recalc',
+  'sheet.group',
   'sheet.next',
   'sheet.resetData',
 ]);

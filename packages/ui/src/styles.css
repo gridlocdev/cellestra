@@ -671,6 +671,11 @@ input[type='number']::-webkit-inner-spin-button {
   opacity: 0.7;
   font-size: 12px;
 }
+.cs-palette li .cs-quick-detail {
+  margin-left: auto;
+  opacity: 0.7;
+  font-size: 12px;
+}
 .cs-palette li .cs-group {
   opacity: 0.6;
   font-size: 12px;
@@ -908,4 +913,90 @@ input[type='number']::-webkit-inner-spin-button {
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Sheet groups (PRD §8.20): a group tab stands for its run; its sheets open in a list above it. */
+.cs-group-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cs-group-tab .cs-icon {
+  width: 13px;
+  height: 13px;
+  color: var(--cs-text-2);
+}
+.cs-group-shown {
+  font-weight: 400;
+  color: var(--cs-text-2);
+}
+.cs-group-count {
+  min-width: 16px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--cs-chrome-2);
+  color: var(--cs-text-2);
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
+.cs-group-list {
+  position: fixed;
+  z-index: 55;
+  min-width: 200px;
+  max-width: 320px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--cs-border);
+  border-radius: 8px;
+  background: var(--cs-bg);
+  box-shadow: var(--cs-shadow);
+}
+.cs-group-row {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 8px;
+  border-radius: 5px;
+  cursor: default;
+}
+.cs-group-row:hover {
+  background: var(--cs-accent);
+  color: var(--cs-accent-text);
+}
+.cs-group-row .cs-tab-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.cs-group-row .cs-icon {
+  width: 15px;
+  height: 15px;
+}
+.cs-group-row-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cs-group-add {
+  margin-top: 4px;
+  border-top: 1px solid var(--cs-border);
+  border-radius: 0 0 5px 5px;
+  color: var(--cs-text-2);
+}
+.cs-group-dialog {
+  width: 380px;
+}
+.cs-group-run {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.cs-group-problem {
+  min-height: 1.4em;
+  margin: 10px 0 0;
+  color: var(--cs-danger);
+  font-size: 12px;
 }
