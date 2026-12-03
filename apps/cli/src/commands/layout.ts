@@ -182,6 +182,39 @@ export const sheetColor: CommandSpec = {
   run: (p, con) => dispatch(p, con, 'sheet-color', { name: p.arg('name'), color: p.arg('color') }),
 };
 
+export const group: CommandSpec = {
+  name: 'group',
+  description: 'Gather a run of side-by-side sheets into a named group',
+  args: [
+    fileArg(),
+    { name: 'name', description: 'Group name, 1 to 31 characters' },
+    { name: 'from', description: 'First sheet of the run' },
+    { name: 'to', description: 'Last sheet of the run (default: just the first)', arity: 'optional' },
+  ],
+  options: [
+    {
+      name: '--color',
+      description: '#RRGGBB or a named colour (red, orange, yellow, green, teal, blue, purple, pink, grey)',
+    },
+    ...editOptions,
+  ],
+  run: (p, con) =>
+    dispatch(p, con, 'group', {
+      name: p.arg('name'),
+      from: p.arg('from'),
+      to: p.argOrNull('to'),
+      color: p.str('--color'),
+    }),
+};
+
+export const ungroup: CommandSpec = {
+  name: 'ungroup',
+  description: 'Take a sheet group away, leaving its sheets where they are',
+  args: [fileArg(), { name: 'name', description: 'Group to remove' }],
+  options: [...editOptions],
+  run: (p, con) => dispatch(p, con, 'ungroup', { name: p.arg('name') }),
+};
+
 export const moveSheet: CommandSpec = {
   name: 'move-sheet',
   description: 'Reorder a worksheet',

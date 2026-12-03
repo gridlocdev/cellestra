@@ -24,6 +24,7 @@ import {
   planCellEntry,
   readNameDefinition,
   RenameSheetCommand,
+  SheetGroupCommands,
   TAB_COLORS,
   TabColorCommand,
   type StructuralAxis,
@@ -344,6 +345,44 @@ function run(session: EditSession, op: Op, kind: string): void {
       session.field('tabColor', color === null ? null : Argb.toHex(color));
       return;
     }
+    case 'group': {
+      const name = op.require('name');
+      const color = op.string('color');
+      session.apply(
+        SheetGroupCommands.group(
+          name,
+          color === null ? null : parseTabColor(color),
+          op.require('from'),
+          op.string('to') ?? op.require('from'),
+        ),
+      );
+      session.field('group', wb.findSheetGroup(name)?.group.name ?? name);
+      return;
+    }
+    case 'ungroup':
+      session.apply(SheetGroupCommands.ungroup(op.require('name')));
+      return;
+    case 'edit-group': {
+      const name = op.require('name');
+      const run = wb.findSheetGroup(name);
+      if (!run) throw new CliError(`There is no group named '${name}'.`);
+      const color = op.string('color');
+      const to = op.string('to') ?? run.group.name;
+      session.apply(
+        SheetGroupCommands.edit(name, to, color === null ? run.group.color : parseTabColor(color)),
+      );
+      session.field('group', wb.findSheetGroup(to)?.group.name ?? to);
+      return;
+    }
+    case 'group-add':
+      session.apply(SheetGroupCommands.addSheet(op.require('sheet'), op.require('name')));
+      return;
+    case 'group-remove':
+      session.apply(SheetGroupCommands.removeSheet(op.require('sheet')));
+      return;
+    case 'move-group':
+      session.apply(SheetGroupCommands.moveGroup(op.require('name'), op.string('before')));
+      return;
     case 'move-sheet': {
       const sheet = pickSheet(wb, op.require('name'));
       const to = op.int('to', 0);

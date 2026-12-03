@@ -1256,6 +1256,52 @@ describe('sheet-color', () => {
   });
 });
 
+describe('sheet groups', () => {
+  it('group and ungroup a run, the apply ops edit it, and sheets shows it', () => {
+    const ods = path2('groups.ods');
+    run('new', ods);
+    for (const n of ['Jan', 'Feb', 'Mar', 'Notes']) run('add-sheet', ods, n, '--in-place');
+    expect(run('group', ods, 'Q1', 'Jan', 'Feb', '--color', 'teal', '--in-place').exit).toBe(0);
+    expect(run('sheets', ods).out).toContain('Jan\tempty\t0 cells\tgroup: Q1');
+    const [, jan] = json(run('sheets', ods, '--json').out);
+    expect(jan.group).toBe('Q1');
+    expect(jan.groupColor).toBe('#12A594');
+    expect(jan).not.toHaveProperty('tabColor');
+
+    const ops = path2('group-ops.json');
+    writeFileSync(
+      ops,
+      JSON.stringify([
+        { op: 'group-add', name: 'Q1', sheet: 'Mar' },
+        { op: 'edit-group', name: 'q1', to: 'Quarter 1' },
+        { op: 'move-group', name: 'Quarter 1', before: 'Sheet1' },
+        { op: 'group-remove', sheet: 'Jan' },
+      ]),
+    );
+    expect(run('apply', ods, ops, '--in-place').exit).toBe(0);
+    const list = json(run('sheets', ods, '--json').out) as {
+      name: string;
+      group?: string;
+      groupColor?: string;
+    }[];
+    expect(list.map((s) => `${s.name}:${s.group ?? '-'}`)).toEqual([
+      'Feb:Quarter 1',
+      'Mar:Quarter 1',
+      'Jan:-',
+      'Sheet1:-',
+      'Notes:-',
+    ]);
+    expect(list[0]!.groupColor).toBe('#12A594');
+
+    const taken = run('group', ods, 'quarter 1', 'Notes', '--in-place');
+    expect(taken.exit).not.toBe(0);
+    expect(taken.err).toContain("A group named 'Quarter 1' already exists.");
+
+    expect(run('ungroup', ods, 'Quarter 1', '--in-place').exit).toBe(0);
+    expect(run('sheets', ods).out).not.toContain('group:');
+  });
+});
+
 describe('chart sheets', () => {
   function chartDataBook(): string {
     const ods = path2('chartdata.ods');

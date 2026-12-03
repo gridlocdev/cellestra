@@ -13,6 +13,7 @@ export {
 export { cellKey, keyColumn, keyRow, SheetDimensions } from './model/sheetDimensions.ts';
 export { CellAddress, findSheetSeparator, quoteSheetIfNeeded, unquoteSheet } from './model/cellAddress.ts';
 export { CellRange } from './model/cellRange.ts';
+export { SheetGroup, type SheetGroupRun, sheetGroupProblem, sheetGroupRuns } from './model/sheetGroup.ts';
 export { SheetName } from './model/sheetName.ts';
 export {
   Cell,
@@ -378,6 +379,7 @@ export {
   type ReferenceTransform,
   moveSheet,
   RenameSheetCommand,
+  reorderSheets,
   requireSheet,
   restoreFormulas,
   restoreReferences,
@@ -391,6 +393,7 @@ export {
   StructuralEditCommand,
   type StructuralOperation,
   SwapCellsCommand,
+  SheetGroupCommands,
   TabColorCommand,
   TableCommands,
   type TableHeaderChoice,

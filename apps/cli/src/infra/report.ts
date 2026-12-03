@@ -153,6 +153,8 @@ export function sheetReport(sheet: Worksheet): Record<string, unknown> {
     columns: used?.columnCount ?? 0,
     cells: sheet.cellCount,
     tabColor: sheet.tabColor === null ? null : Argb.toHex(sheet.tabColor),
+    group: sheet.group?.name ?? null,
+    groupColor: sheet.group?.color == null ? null : Argb.toHex(sheet.group.color),
     chart: sheet.isChartSheet ? true : null,
     frozenRows: sheet.frozenRows > 0 ? sheet.frozenRows : null,
     frozenColumns: sheet.frozenColumns > 0 ? sheet.frozenColumns : null,

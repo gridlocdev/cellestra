@@ -5,6 +5,7 @@ import { readContentXml } from './odsContentRead.ts';
 import { checkSpreadsheetPackage } from './odsFileKind.ts';
 import { OdsPackage } from './odsPackage.ts';
 import { OdsPageSetup } from './odsPageSetup.ts';
+import { OdsSheetGroups } from './odsSheetGroups.ts';
 import { OdsSupportXml } from './odsSupportXml.ts';
 import { OdsXmlNames as N } from './odsXmlNames.ts';
 
@@ -42,6 +43,7 @@ export const OdsReader = {
       const styles = stylesXml === null ? null : tryParseXml(stylesXml, { preserveWhitespace: true });
       const content = readContentXml(contentXml, workbook, pkg.foreignSpreadsheetChildren, pkg, styles);
       OdsPageSetup.read(workbook, content, styles?.root ?? null);
+      OdsSheetGroups.read(workbook, content);
       workbook.settings.locale = OdsSupportXml.documentLocale(styles?.root ?? null);
     }
 

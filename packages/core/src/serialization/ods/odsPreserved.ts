@@ -4,6 +4,7 @@ import type { Workbook } from '../../model/workbook.ts';
 import type { Worksheet } from '../../model/worksheet.ts';
 import type { XmlAttribute, XmlElement } from '../../xml/index.ts';
 import { Table, Text } from './odsXmlNames.ts';
+import { isSheetGroupAttribute } from './odsSheetGroups.ts';
 
 /**
  * Content read from a `.ods` file that the model has no field for, kept verbatim so a save writes it
@@ -104,10 +105,11 @@ export const OdsPreserved = {
 
 // ── Reading and writing a table's and a cell's kept content ────────────────
 
-/** A table's attributes to keep: all but `table:name`, which the writer owns. */
+/** A table's attributes to keep: all but `table:name` and the sheet group marks, which the writer owns. */
 export function keptTableAttributes(outline: XmlElement): XmlAttribute[] {
   return outline.attributes
     .filter((a) => !(a.name.uri === Table.uri && a.name.local === 'name'))
+    .filter((a) => !isSheetGroupAttribute(a.name.uri, a.name.local))
     .map((a) => ({ name: a.name, value: a.value }));
 }
 

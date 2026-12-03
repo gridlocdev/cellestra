@@ -18,8 +18,11 @@ import {
   MoveLinesCommand,
   PasteBlockCommand,
   RecalculationEngine,
+  moveSheet,
   RenameSheetCommand,
   SheetDimensions,
+  SheetGroupCommands,
+  sheetGroupProblem,
   SheetName,
   SortFilterCommands,
   StructuralEditCommand,
@@ -40,6 +43,8 @@ const FORMULAS = ['=A1+B2', '=SUM(A1:C4)', '=A1&"x"', '=IF(B1>2,A1,C3)', '=COUNT
 const NUMBERS = ['0', '-1', '3.5', '1e9', '12%', '2026-03-31', 'TRUE'];
 const PASTE_MODES: readonly PasteMode[] = ['all', 'values', 'formats', 'formulas'];
 const COLORS = [0xffff0000, 0xff00aa00, 0xff3355ff];
+/** Group names, some differing only in case, one too long. */
+const GROUP_NAMES = ['Q1', 'q1', 'Inputs', 'Q2', 'x'.repeat(32)];
 
 interface State {
   workbook: Workbook;
@@ -119,6 +124,29 @@ function sheetName(s: State, r: Random): string {
   if (SheetName.validationError(name) || s.workbook.findSheet(name))
     return `N${s.workbook.sheetCount}x${r.int(1e6)}`;
   return name;
+}
+
+/** A sheet change the app doesn't undo (PRD §8.5): the history starts again from here. */
+function unrecorded(s: State, change: () => string): string {
+  const result = change();
+  s.engine.recordStructuralChange();
+  s.history.clear();
+  s.start = snapshot(s.workbook);
+  s.steps = 0;
+  return result;
+}
+
+/** Any sheet's name, chart sheets included, sometimes in another case. */
+function anySheet(s: State, r: Random): string {
+  const ws = r.pick(s.workbook.worksheets);
+  const upper = ws.name.toUpperCase(); // not always the same sheet: 'ß' becomes 'SS'
+  return r.chance(0.2) && s.workbook.findSheet(upper) === ws ? upper : ws.name;
+}
+
+/** A group's name, now and then one that isn't there. */
+function groupOf(s: State, r: Random): string {
+  const groups = s.workbook.sheetGroups;
+  return groups.length === 0 || r.chance(0.1) ? r.pick(GROUP_NAMES) : r.pick(groups).group.name;
 }
 
 const ops: Op<State>[] = [
@@ -308,18 +336,78 @@ const ops: Op<State>[] = [
     run: (s, r) => run(s, new DeleteSheetCommand(sheet(s, r).name)),
   },
   {
+    name: 'groupSheets',
+    weight: 0.5,
+    run: (s, r) =>
+      run(
+        s,
+        SheetGroupCommands.group(
+          r.pick(GROUP_NAMES),
+          r.chance(0.5) ? r.pick(COLORS) : null,
+          anySheet(s, r),
+          anySheet(s, r),
+        ),
+      ),
+  },
+  {
+    name: 'ungroup',
+    weight: 0.2,
+    run: (s, r) => run(s, SheetGroupCommands.ungroup(groupOf(s, r))),
+  },
+  {
+    name: 'editGroup',
+    weight: 0.3,
+    run: (s, r) =>
+      run(
+        s,
+        SheetGroupCommands.edit(groupOf(s, r), r.pick(GROUP_NAMES), r.chance(0.5) ? r.pick(COLORS) : null),
+      ),
+  },
+  {
+    name: 'addToGroup',
+    weight: 0.3,
+    run: (s, r) => run(s, SheetGroupCommands.addSheet(anySheet(s, r), groupOf(s, r))),
+  },
+  {
+    name: 'removeFromGroup',
+    weight: 0.3,
+    run: (s, r) => run(s, SheetGroupCommands.removeSheet(anySheet(s, r))),
+  },
+  {
+    name: 'moveInGroup',
+    weight: 0.3,
+    run: (s, r) => run(s, SheetGroupCommands.moveInGroup(anySheet(s, r), r.int(4))),
+  },
+  {
+    name: 'moveGroup',
+    weight: 0.3,
+    run: (s, r) => run(s, SheetGroupCommands.moveGroup(groupOf(s, r), r.chance(0.2) ? null : anySheet(s, r))),
+  },
+  {
+    name: 'moveSheet',
+    weight: 0.3,
+    run: (s, r) => {
+      const n = s.workbook.sheetCount;
+      return unrecorded(s, () => {
+        const from = r.int(n);
+        const to = r.int(n);
+        moveSheet(s.workbook, from, to);
+        return `${from} -> ${to}`;
+      });
+    },
+  },
+  {
+    name: 'duplicateSheet',
+    weight: 0.2,
+    when: (s) => s.workbook.sheetCount < 5,
+    run: (s, r) => unrecorded(s, () => s.workbook.duplicateSheet(r.pick(sheets(s))).name),
+  },
+  {
     // Adding a sheet clears the history in the app (PRD §8.5), so Undo stops there.
     name: 'addSheet',
     weight: 0.3,
     when: (s) => s.workbook.sheetCount < 4,
-    run: (s) => {
-      const added = s.workbook.addSheet();
-      s.engine.recordStructuralChange();
-      s.history.clear();
-      s.start = snapshot(s.workbook);
-      s.steps = 0;
-      return added.name;
-    },
+    run: (s) => unrecorded(s, () => s.workbook.addSheet().name),
   },
   {
     name: 'undo',
@@ -378,6 +466,7 @@ describe('the engine', () => {
         },
         ops,
         check: (s) => {
+          expect(sheetGroupProblem(s.workbook), 'the sheet groups keep their rules').toBeNull();
           const saved = snapshot(s.workbook);
           expect(snapshot(readOds(writeOds(s.workbook))), 'the saved file opens back the same').toBe(saved);
         },

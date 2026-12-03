@@ -6,6 +6,7 @@ import { sameTabColor } from '../../styling/tabColors.ts';
 import { XmlElement, xmlNamespace, type XmlDocument, type XmlName } from '../../xml/index.ts';
 import { formatUpTo3 } from './odsContentShared.ts';
 import { parseLength } from './odsStyleIndex.ts';
+import { shownTabColor } from './odsSheetGroups.ts';
 import { Fo, Office, Style, Table } from './odsXmlNames.ts';
 
 /** Names a save gives the page layouts, master pages and table styles it writes. */
@@ -131,7 +132,7 @@ export const OdsPageSetup = {
       const setup = sheet.pageSetup ?? (generated ? PageSetups.default : null);
       const pageChanged =
         styles !== null && setup !== null && !(before && !generated && PageSetups.equal(before.setup, setup));
-      const colorChanged = !sameTabColor(read?.tabColor ?? null, sheet.tabColor);
+      const colorChanged = !sameTabColor(read?.tabColor ?? null, shownTabColor(sheet));
       // So is a table style an earlier save wrote for a tab colour alone.
       const styleGenerated = read?.tableStyle?.startsWith(TABLE_STYLE_PREFIX) ?? false;
       if (!pageChanged && !colorChanged && !styleGenerated) continue;
@@ -148,7 +149,7 @@ export const OdsPageSetup = {
           new XmlElement(Style('table-properties')).setAttr(Table('display'), 'true'),
         );
       tableStyle.setAttr(Style('name'), tableStyleName).setAttr(Style('family'), 'table');
-      setTabColor(tableStyle, sheet.tabColor);
+      setTabColor(tableStyle, shownTabColor(sheet));
       newTableStyles.push(tableStyle);
       tableStyleNames.set(sheet, tableStyleName);
       if (!pageChanged) continue;

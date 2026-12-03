@@ -298,8 +298,9 @@ export const sheets: CommandSpec = {
     for (const worksheet of loaded.workbook.worksheets) {
       const used = worksheet.getUsedRange();
       const color = worksheet.tabColor === null ? '' : `\t${Argb.toHex(worksheet.tabColor)}`;
+      const group = worksheet.group === null ? '' : `\tgroup: ${worksheet.group.name}`;
       con.outLine(
-        `${worksheet.name}\t${used ? used.toString() : 'empty'}\t${worksheet.cellCount} cells${color}`,
+        `${worksheet.name}\t${used ? used.toString() : 'empty'}\t${worksheet.cellCount} cells${color}${group}`,
       );
     }
     return 0;

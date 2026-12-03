@@ -4,6 +4,7 @@ import { Parser } from '../formulas/parsing/parser.ts';
 import { ReferenceAdjuster } from '../formulas/references/referenceAdjuster.ts';
 import type { NamedRange } from '../model/namedRange.ts';
 import type { Workbook } from '../model/workbook.ts';
+import type { Worksheet } from '../model/worksheet.ts';
 
 /**
  * Move the sheet at tab `from` to tab `to`. A 3D range (`Sheet1.A1:Sheet3.B2`) keeps its two end
@@ -13,6 +14,17 @@ import type { Workbook } from '../model/workbook.ts';
  */
 export function moveSheet(workbook: Workbook, from: number, to: number): void {
   workbook.moveSheet(from, to);
+  rewriteForSheetOrder(workbook);
+}
+
+/** Put the sheets in a new order at once, rewriting formulas as `moveSheet` does. */
+export function reorderSheets(workbook: Workbook, order: readonly Worksheet[]): void {
+  workbook.setSheetOrder(order);
+  rewriteForSheetOrder(workbook);
+}
+
+/** Rewrite the 3D ranges whose end sheets now come in reverse order, in formulas and names. */
+function rewriteForSheetOrder(workbook: Workbook): void {
   const order = new Map(workbook.worksheets.map((s, i) => [s.name.toLowerCase(), i]));
   const position = (sheet: string): number => order.get(sheet.toLowerCase()) ?? -1;
   const transform = (expr: Expr): Expr => ReferenceAdjuster.forSheetOrder(expr, position);

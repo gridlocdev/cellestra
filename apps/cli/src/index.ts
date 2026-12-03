@@ -44,11 +44,13 @@ import {
   clear,
   duplicateSheet,
   freeze,
+  group,
   height,
   moveSheet,
   sheetColor,
   settings,
   style,
+  ungroup,
   width,
 } from './commands/layout.ts';
 import { copy, fill, filter, move, paint } from './commands/range.ts';
@@ -95,6 +97,8 @@ export function buildRoot(version: string): CommandSpec {
       duplicateSheet,
       moveSheet,
       sheetColor,
+      group,
+      ungroup,
       apply,
       open,
       completions,

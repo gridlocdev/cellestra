@@ -11,6 +11,7 @@ import { cellKey, keyColumn, keyRow, SheetDimensions } from './sheetDimensions.t
 import { Defaults } from '../defaults.ts';
 import type { PageSetup } from './pageSetup.ts';
 import type { ArgbColor } from '../styling/color.ts';
+import type { SheetGroup } from './sheetGroup.ts';
 import { SheetOutline } from './sheetOutline.ts';
 
 const DEFAULT_STYLE_ID = 0;
@@ -53,6 +54,8 @@ export class Worksheet {
   outline: SheetOutline = SheetOutline.empty;
   /** The sheet tab's colour (PRD §8.20), or null for none. */
   tabColor: ArgbColor | null = null;
+  /** The sheet group this sheet is in (PRD §8.20), or null. Every sheet of a group shares the object. */
+  group: SheetGroup | null = null;
 
   constructor(name: string) {
     this.name = name;
@@ -416,6 +419,7 @@ export class Worksheet {
     copy.pageSetup = this.pageSetup;
     copy.outline = this.outline;
     copy.tabColor = this.tabColor;
+    copy.group = this.group;
     // The copy is a new embedded object; the writer gives it a directory of its own.
     copy.chart = this.chart ? { ...cloneChart(this.chart), objectName: '' } : null;
     return copy;

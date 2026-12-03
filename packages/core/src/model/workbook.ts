@@ -3,6 +3,7 @@ import { Defaults, nextChartSheetName, nextSheetName } from '../defaults.ts';
 import { StylePool } from '../styling/stylePool.ts';
 import { DocumentSettings } from './documentSettings.ts';
 import type { NamedRange } from './namedRange.ts';
+import { SheetGroup, sheetGroupRuns, settleSheetGroup, type SheetGroupRun } from './sheetGroup.ts';
 import { SheetName } from './sheetName.ts';
 import { Worksheet } from './worksheet.ts';
 
@@ -24,6 +25,14 @@ export class Workbook {
   }
   get sheetCount(): number {
     return this.sheets.length;
+  }
+  /** Each sheet group's run, in tab order (PRD §8.20). */
+  get sheetGroups(): readonly SheetGroupRun[] {
+    return sheetGroupRuns(this.sheets);
+  }
+  /** A sheet group by name, ignoring case. */
+  findSheetGroup(name: string): SheetGroupRun | undefined {
+    return this.sheetGroups.find((r) => SheetGroup.sameName(r.group.name, name));
   }
 
   get activeSheet(): Worksheet {
@@ -110,7 +119,9 @@ export class Workbook {
    */
   restoreSheet(index: number, sheet: Worksheet): void {
     if (this.findSheet(sheet.name)) throw new Error(`A worksheet named '${sheet.name}' already exists.`);
-    this.sheets.splice(Math.min(Math.max(index, 0), this.sheets.length), 0, sheet);
+    const at = Math.min(Math.max(index, 0), this.sheets.length);
+    this.sheets.splice(at, 0, sheet);
+    settleSheetGroup(this.sheets, at);
   }
 
   removeSheet(sheet: Worksheet): boolean {
@@ -128,6 +139,21 @@ export class Workbook {
     const target = Math.min(Math.max(to, 0), this.sheets.length - 1);
     const [sheet] = this.sheets.splice(from, 1);
     this.sheets.splice(target, 0, sheet!);
+    settleSheetGroup(this.sheets, target);
+  }
+
+  /**
+   * Put the sheets in this order, with no group checks: the caller keeps the runs whole. The same
+   * sheets, each once.
+   */
+  setSheetOrder(order: readonly Worksheet[]): void {
+    if (
+      order.length !== this.sheets.length ||
+      new Set(order).size !== order.length ||
+      order.some((s) => !this.sheets.includes(s))
+    )
+      throw new Error('A new sheet order must hold every sheet once.');
+    this.sheets = [...order];
   }
 
   /**

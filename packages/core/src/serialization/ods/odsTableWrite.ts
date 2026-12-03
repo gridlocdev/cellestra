@@ -18,6 +18,7 @@ import { isSpanned, MergeSweep, writeMergeSpans } from './odsMerges.ts';
 import { addLocalNamedExpressions } from './odsNamedExpressions.ts';
 import type { PagePlan } from './odsPageSetup.ts';
 import { OdsPreserved, writeCellChildren, writeTableAttributes } from './odsPreserved.ts';
+import { OdsSheetGroups } from './odsSheetGroups.ts';
 import type { StyleRegistry } from './odsStyleRegistry.ts';
 import { OdsXmlNames as N, Office, Table, Text, Xlink } from './odsXmlNames.ts';
 
@@ -54,6 +55,7 @@ export function writeTable(
   writeTableAttributes(table, preserved);
   const pageStyle = pages.tableStyleNames.get(sheet);
   if (pageStyle !== undefined) table.setAttr(Table('style-name'), pageStyle);
+  OdsSheetGroups.write(table, workbook, sheet, sheetIndex);
 
   // Checkbox cells save as form controls, in the table's `office:forms`.
   const checkboxes = checkboxCells(workbook, sheet, sheetIndex);

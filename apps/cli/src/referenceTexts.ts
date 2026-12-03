@@ -43,6 +43,10 @@ Structure
   {"op":"rename-sheet", "name":"Sheet1", "to":"Data"}   {"op":"delete-sheet", "name":"Old"}
   {"op":"duplicate-sheet", "name":"Sheet1", "as":"Copy"}   {"op":"move-sheet", "name":"Data", "to":1}
   {"op":"sheet-color", "name":"Data", "color":"#E5484D"}   color: #RRGGBB, red|orange|yellow|green|teal|blue|purple|pink|grey, or none
+  {"op":"group", "name":"Q1", "from":"Jan", "to":"Mar", "color":"teal"}   gathers side-by-side ungrouped sheets; to and color optional
+  {"op":"ungroup", "name":"Q1"}   {"op":"edit-group", "name":"Q1", "to":"Quarter 1", "color":"none"}   keys you leave out stay
+  {"op":"group-add", "name":"Q1", "sheet":"Apr"}      moves Apr to the end of the group     {"op":"group-remove", "sheet":"Apr"}   moves it just past the group
+  {"op":"move-group", "name":"Q1", "before":"Data"}   omit before to move the group to the end; move-sheet moves a sheet within its group
   {"op":"page-setup", "sheet":"Data", "paper":"a4|letter|legal|a3|a5|tabloid|210x297", "orientation":"portrait|landscape",
                       "margins":20 or {"top":20,"bottom":20,"left":15,"right":15},   millimetres
                       "scale":100  or  "fitWidth":1, "fitHeight":0  or  "pages":2,    0 = any number of pages that way

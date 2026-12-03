@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Sheet groups in files and on the command line.** A run of neighbouring sheets can be gathered under one name and colour with the CLI's `group` (and taken apart with `ungroup`); `apply` adds `edit-group`, `group-add`, `group-remove` and `move-group`, and `sheets` shows each sheet's group. Groups are saved in the `.ods` file, survive editing and saving in the app, and LibreOffice shows a coloured group's sheets in its colour. The app's group tab comes next.
 - **Tab colours.** **Tab Colour…** (right-click a sheet tab, the **Format** menu on the Home tab, or the command menu) picks one of nine colours, or **No Colour**, and the tab shows it as a bar under its name. It's one undo step, is saved in the `.ods` file the way LibreOffice saves it, and comes in from LibreOffice and Excel files. The CLI's `sheet-color` sets it and `sheets` shows it.
 - **Light cells in a dark window.** **Settings…** now has a **Cell grid** theme next to **App appearance** (renamed from Appearance), so the window, row and column headers included, can stay dark around light cells, cell editor and chart sheets, or the other way round. It follows the app by default.
 - **`⌘Enter` (`Ctrl+Enter`) runs a dialog's main button** from any field in it, a multi-line one included: OK, Save, Apply or Create, with the same checks as a click. It also works in the filter dropdown and the chart panel's **Make a Table…** form. It never answers a question that deletes or replaces data, and those questions now start on **Cancel**.
