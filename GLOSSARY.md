@@ -98,7 +98,7 @@ Cellestra is a spreadsheet editor for OpenDocument spreadsheets (`.ods`) that ru
 
 **Group tab**: The one tab a **Sheet group** shows as in the **Sheet tabs**: its name, how many sheets it holds and, while one of them is showing, that sheet's name. _Avoid_: group header, folder tab
 
-**Group list**: The list of a **Sheet group**'s sheets that opens upwards from its **Group tab**, ending with **Add Sheet to Group**. _Avoid_: group menu, dropdown
+**Group list**: The list of a **Sheet group**'s sheets that opens upwards from its **Group tab**, ending with **New Sheet in Group**. _Avoid_: group menu, dropdown
 
 **Tab colour**: A colour given to a **Sheet tab** with **Tab Colour…**, drawn as a bar under the sheet's name and saved in the file. _Avoid_: sheet colour, label
 

@@ -542,7 +542,7 @@ function groupMenu(app: AppController, name: string): MenuEntry[] {
   const s = app.session;
   return [
     { label: 'Edit Group…', run: () => void (app.dialog.value = { kind: 'editGroup', name }) },
-    { label: 'Add Sheet to Group', run: () => void app.newSheet(name) },
+    { label: 'New Sheet in Group', run: () => void app.newSheet(name) },
     { label: 'Ungroup', run: () => s.ungroup(name) },
   ];
 }
@@ -1228,7 +1228,7 @@ function SettingsDialog({ app, onClose }: { readonly app: AppController; readonl
             checked={app.askSheetName.value}
             onChange={(e) => (app.askSheetName.value = e.currentTarget.checked)}
           />
-          Ask for a name when adding a sheet
+          Ask for a name for each new sheet
         </label>
         <label style={{ display: 'grid', gap: '4px' }}>
           Auto-save (seconds)

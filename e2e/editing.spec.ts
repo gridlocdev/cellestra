@@ -113,7 +113,7 @@ test.describe('Data tools', () => {
   }) => {
     const long =
       'Catalog: every game in the subscription as listed on the day, plus the additions announced since then';
-    await runCommand(page, 'Insert Sheet');
+    await runCommand(page, 'New Sheet');
     await enter(page, 'A1', 'Unclear');
     await enter(page, 'A2', long);
     await page.getByRole('tab', { name: 'Sheet1' }).click();

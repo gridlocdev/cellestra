@@ -286,7 +286,7 @@ Shortcuts use macOS modifiers (⌘ Command, ⇧ Shift, ⌥ Option, ⌃ Control).
 | Action | Shortcut |
 |---|---|
 | Command Menu | ⌘K |
-| Insert Sheet | ⇧F11 |
+| New Sheet | ⇧F11 |
 | Insert Function | ⌃⌥F |
 | Recalculate all | F9 |
 | Find / Find & Replace / Find Next | ⌘F / ⌘H / ⌘G (F3 on Windows and Linux) |
@@ -644,7 +644,7 @@ A workbook with many sheets can colour their tabs and gather neighbouring sheets
 - **Making one.** **Group Sheets…** (right-click a tab, the Sheet menu, ⌘K) opens a dialog: **Name** (default `Group N`), **Colour** (the nine tab colours or none), **From** and **To** (sheet selects, both starting on the right-clicked or active sheet). OK is off, with the reason under the fields, when the name is blank or taken or when a sheet in the run is already in a group. ⌘↵ submits.
 - **Changing one.** Right-clicking the group tab, or a sheet in its list: **Edit Group…** (the same dialog without From and To), **Ungroup** (the sheets stay, in place), and for a sheet in the list **Remove from Group** (the sheet moves to just after the run, so the run stays whole). Each is one undoable edit.
 - **In the tab strip: one tab per group.** Where the run's sheets would be, the strip shows a single **group tab**: the group's name, the number of its sheets, an up-chevron and the group's colour as its bottom band. Its sheets never appear as tabs of their own. When the active sheet is in the group, the group tab is drawn active and reads `Q1 · March`; the grid shows March.
-- **The group list opens upwards.** Clicking the group tab opens a popover **above** it, anchored to its left edge: a vertical list of the group's sheets in workbook order, each with its tab colour as a swatch and the active one ticked. Clicking a sheet shows it and closes the list; so do Esc and a click outside, putting focus back on the group tab. A list taller than the space above the footer scrolls, keeping the active sheet in view. The list's last row is **Add Sheet to Group**, which inserts a new sheet at the end of the run and shows it.
+- **The group list opens upwards.** Clicking the group tab opens a popover **above** it, anchored to its left edge: a vertical list of the group's sheets in workbook order, each with its tab colour as a swatch and the active one ticked. Clicking a sheet shows it and closes the list; so do Esc and a click outside, putting focus back on the group tab. A list taller than the space above the footer scrolls, keeping the active sheet in view. The list's last row is **New Sheet in Group**, which inserts a new sheet at the end of the run and shows it.
 - **Moving.** Dragging the group tab moves the whole run. Dropping a tab on the group tab adds that sheet to the end of the run. Inside the open list, dragging a row reorders the sheet within the run; dragging a row out of the list onto the strip takes the sheet out of the group and puts it where it is dropped. The insertion marker only shows places that keep each group in one run. Each drag is one undoable edit, 3D ranges updating as for any sheet move.
 - **Rename, delete and tab colour** for a grouped sheet are on its row's right-click menu in the list, the same commands as on a tab.
 - **Inserting, duplicating, deleting.** A sheet inserted or duplicated next to the active sheet joins the active sheet's group when it lands inside or at the end of the run. Deleting a group's last sheet removes the group. Undo brings the group back with the sheet.

@@ -113,7 +113,7 @@ test.describe('Three ways to run it', () => {
     const clicked = await app.evaluate(({ Menu }) => {
       const find = (menu: Electron.Menu | null): Electron.MenuItem | undefined => {
         for (const item of menu?.items ?? []) {
-          if (item.label === 'Insert Sheet') return item;
+          if (item.label === 'New Sheet') return item;
           const inner = find(item.submenu ?? null);
           if (inner) return inner;
         }
@@ -123,7 +123,7 @@ test.describe('Three ways to run it', () => {
       item?.click();
       return Boolean(item);
     });
-    expect(clicked, 'Insert Sheet is in the menu bar').toBe(true);
+    expect(clicked, 'New Sheet is in the menu bar').toBe(true);
     await expect(sheets).toHaveCount(before + 1);
   });
 

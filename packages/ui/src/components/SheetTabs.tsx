@@ -368,7 +368,7 @@ export function SheetTabs(props: SheetTabsProps) {
             </button>
           );
         })}
-        <button class="cs-btn" title="Add sheet" aria-label="Add sheet" onClick={props.onAdd}>
+        <button class="cs-btn" title="New Sheet" aria-label="New Sheet" onClick={props.onAdd}>
           <Icon name="plus" />
         </button>
         {error && (
@@ -412,7 +412,7 @@ export function SheetTabs(props: SheetTabsProps) {
 
 /**
  * A group's sheets as a list that opens upwards from its group tab: a swatch, the name and a tick on
- * the sheet showing, then Add Sheet to Group. ↑ ↓ Home End move, Enter or Space shows a sheet, Esc or
+ * the sheet showing, then New Sheet in Group. ↑ ↓ Home End move, Enter or Space shows a sheet, Esc or
  * Tab closes. It scrolls when the group is taller than the room above the tab.
  */
 function GroupList(props: {
@@ -560,7 +560,7 @@ function GroupList(props: {
         onDragOver={(e) => dragOverRow(e, count)}
       >
         <Icon name="plus" />
-        <span class="cs-group-row-name">Add Sheet to Group</span>
+        <span class="cs-group-row-name">New Sheet in Group</span>
       </div>
       {rowDrop && <span class="cs-drop-marker" aria-hidden="true" style={{ top: `${rowDrop.y}px` }} />}
     </div>

@@ -19,7 +19,7 @@ test.describe('The keyboard', () => {
   });
 
   test('the command menu runs a command', async ({ page }) => {
-    await runCommand(page, 'Insert Sheet');
+    await runCommand(page, 'New Sheet');
     await expect(page.getByRole('tab', { name: 'Sheet2' })).toBeVisible();
   });
 
@@ -229,7 +229,7 @@ test.describe('Accessibility', () => {
   });
 
   test('arrow keys move the current sheet tab and the focus together', async ({ page }) => {
-    await runCommand(page, 'Insert Sheet');
+    await runCommand(page, 'New Sheet');
     const first = page.getByRole('tab', { name: 'Sheet1' });
     const second = page.getByRole('tab', { name: 'Sheet2' });
     await first.click();
@@ -272,7 +272,7 @@ test.describe('Accessibility', () => {
   test('F6 and Shift+F6 cycle the focus through the ribbon, the grid and the sheet tabs, onto each current item', async ({
     page,
   }) => {
-    await runCommand(page, 'Insert Sheet');
+    await runCommand(page, 'New Sheet');
     const grid = page.getByRole('grid', { name: 'Spreadsheet' });
     const ribbonTab = page.getByRole('tablist', { name: 'Ribbon' }).getByRole('tab', { selected: true });
     const sheetTab = page.getByRole('tab', { name: 'Sheet2' });

@@ -22,7 +22,7 @@ test.describe('Sheets and the grid', () => {
   });
 
   test('a new sheet is saved in the file with what was typed on it', async ({ page }) => {
-    await runCommand(page, 'Insert Sheet');
+    await runCommand(page, 'New Sheet');
     await expect(page.getByRole('tab', { name: 'Sheet2', selected: true })).toBeVisible();
     await enter(page, 'A1', 'On the second sheet');
     await save(page);
@@ -31,7 +31,7 @@ test.describe('Sheets and the grid', () => {
   });
 
   test('a click on a sheet tab shows that sheet', async ({ page }) => {
-    await runCommand(page, 'Insert Sheet');
+    await runCommand(page, 'New Sheet');
     await page.getByRole('tab', { name: 'Sheet1' }).click();
     await goTo(page, 'A1');
     await expect(contents(page)).toHaveValue('Month');
@@ -40,7 +40,7 @@ test.describe('Sheets and the grid', () => {
   test('the sheet tabs fill the footer up to the status text, and the active tab stays in view', async ({
     page,
   }) => {
-    for (let i = 0; i < 16; i++) await runCommand(page, 'Insert Sheet');
+    for (let i = 0; i < 16; i++) await runCommand(page, 'New Sheet');
     await enter(page, 'A1', 'Quarterly totals');
     const strip = page.getByRole('tablist', { name: 'Sheets' });
     const status = page.getByText('Edited cell A1');
@@ -68,8 +68,8 @@ test.describe('Sheets and the grid', () => {
   });
 
   test('clicking tabs never draws a focus box; the keyboard still does', async ({ page }) => {
-    await runCommand(page, 'Insert Sheet');
-    await runCommand(page, 'Insert Sheet');
+    await runCommand(page, 'New Sheet');
+    await runCommand(page, 'New Sheet');
     const strip = page.getByRole('tablist', { name: 'Sheets' });
     /** Names of the tabs with an outline drawn. */
     const outlined = () =>
@@ -112,7 +112,7 @@ test.describe('Sheet groups', () => {
     await openApp(page);
     await openFile(page, 'budget.ods');
     // Sheet1 to Sheet4.
-    for (let i = 0; i < 3; i++) await runCommand(page, 'Insert Sheet');
+    for (let i = 0; i < 3; i++) await runCommand(page, 'New Sheet');
   });
 
   /** Group Sheet2 to Sheet3 as Q1 from Sheet2's tab menu. */
@@ -175,7 +175,7 @@ test.describe('Sheet groups', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByRole('option', { name: 'Sheet3' })).toBeFocused();
     await page.keyboard.press('End');
-    await expect(page.getByRole('button', { name: 'Add Sheet to Group' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'New Sheet in Group' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('listbox')).toBeHidden();
     await page.keyboard.press('ArrowRight');
@@ -239,10 +239,10 @@ test.describe('Sheet groups', () => {
     await expect(page.getByRole('tab', { name: 'Inputs, group of 1 sheet' })).toBeVisible();
   });
 
-  test('Add Sheet to Group puts a new sheet at the end of the group and shows it', async ({ page }) => {
+  test('New Sheet in Group puts a new sheet at the end of the group and shows it', async ({ page }) => {
     await groupQ1(page);
     await page.getByRole('tab', { name: 'Q1' }).click();
-    await page.getByRole('button', { name: 'Add Sheet to Group' }).click();
+    await page.getByRole('button', { name: 'New Sheet in Group' }).click();
     await expect(
       page.getByRole('tab', { name: 'Q1, group of 3 sheets, Sheet5 showing', selected: true }),
     ).toBeVisible();
@@ -363,10 +363,10 @@ test.describe('Sheet groups', () => {
     await groupQ1(page);
     await runCommand(page, 'Settings…');
     const settings = page.getByRole('dialog', { name: 'Settings' });
-    await settings.getByLabel('Ask for a name when adding a sheet').check();
+    await settings.getByLabel('Ask for a name for each new sheet').check();
     await settings.getByRole('button', { name: 'Done' }).click();
 
-    await page.getByRole('button', { name: 'Add sheet' }).click();
+    await page.getByRole('button', { name: 'New Sheet', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'New Sheet' });
     const name = dialog.getByLabel('Name');
     await expect(name).toHaveValue('Sheet5');
@@ -385,7 +385,7 @@ test.describe('Sheet groups', () => {
     await inGroup.getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByRole('tab', { name: 'Q1, group of 2 sheets' })).toBeVisible();
     await page.getByRole('tab', { name: 'Q1' }).click();
-    await page.getByRole('button', { name: 'Add Sheet to Group' }).click();
+    await page.getByRole('button', { name: 'New Sheet in Group' }).click();
     await inGroup.getByLabel('Name').fill('April');
     await inGroup.getByRole('button', { name: 'Add' }).click();
     await expect(

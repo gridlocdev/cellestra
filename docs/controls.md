@@ -27,7 +27,7 @@
 | Delete rows | `⌥⌘-` | `Ctrl+Alt+-` |
 | Move rows up / down | `⌥↑` / `⌥↓` | `Alt+↑` / `Alt+↓` |
 | Move columns left / right | `⌥←` / `⌥→` | `Alt+←` / `Alt+→` |
-| Insert sheet | `⇧F11` | `Shift+F11` |
+| New sheet | `⇧F11` | `Shift+F11` |
 | Insert chart sheet | `F11` | `F11` |
 | Insert function | `⌃⌥F` | `Ctrl+Alt+F` |
 | Hyperlink | `⌥⌘K` | `Ctrl+Alt+K` |
@@ -80,7 +80,7 @@ In a browser tab, `⌘W` (`Ctrl+W`) belongs to the browser and closes the tab, s
 
 Only the current item in each group is a `Tab` stop, and it carries the focus outline. Moving along the sheet tabs or ribbon tabs switches to that tab.
 
-With the mouse, double-click a sheet tab to rename it, drag it to move it (a green marker shows where; drop it on a group tab to add it to the group), and right-click it for **Rename…**, **Duplicate**, **Tab Colour…**, **Delete** and **Group Sheets…**. Click a group tab to open its list of sheets; right-click the group tab for **Edit Group…**, **Add Sheet to Group** and **Ungroup**, and a sheet in the list for the sheet's own items plus **Move Up**, **Move Down** and **Remove from Group**. Drag a group tab to move the whole group; drag a sheet in the list up or down to reorder it, or out onto the tab strip to take it out of the group. In **Tab Colour…** the arrow keys move between the colours.
+With the mouse, double-click a sheet tab to rename it, drag it to move it (a green marker shows where; drop it on a group tab to add it to the group), and right-click it for **Rename…**, **Duplicate**, **Tab Colour…**, **Delete** and **Group Sheets…**. Click a group tab to open its list of sheets; right-click the group tab for **Edit Group…**, **New Sheet in Group** and **Ungroup**, and a sheet in the list for the sheet's own items plus **Move Up**, **Move Down** and **Remove from Group**. Drag a group tab to move the whole group; drag a sheet in the list up or down to reorder it, or out onto the tab strip to take it out of the group. In **Tab Colour…** the arrow keys move between the colours.
 
 ## Dialogs and panels
 

@@ -624,11 +624,12 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
     },
     {
       id: 'insert.sheet',
-      title: 'Insert Sheet',
-      description: 'Add a new sheet',
+      title: 'New Sheet',
+      description: 'Add a new sheet at the end',
       group: 'Insert',
       shortcut: 'shift+f11',
       icon: 'plus',
+      keywords: 'insert add sheet',
       run: () => void app.newSheet(),
     },
     {

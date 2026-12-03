@@ -4,7 +4,7 @@ import { Dialog } from '@cellestra/ui';
 import type { AppController } from './controller.ts';
 
 /**
- * New Sheet: asks for the new sheet's name first, when **Ask for a name when adding a sheet** is on.
+ * New Sheet: asks for the new sheet's name first, when **Ask for a name for each new sheet** is on.
  * It starts on the name the sheet would get anyway; OK stays disabled, saying why, while the name
  * can't be used.
  */
