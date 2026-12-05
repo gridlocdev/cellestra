@@ -5,6 +5,7 @@ import { EditHistory } from '../../src/editing/editHistory.ts';
 import { CellRange } from '../../src/model/cellRange.ts';
 import { Workbook } from '../../src/model/workbook.ts';
 import { CellValue } from '../../src/values/cellValue.ts';
+import { addChart, chartOn } from '../support/charts.ts';
 
 const R = (a1: string): CellRange => CellRange.parse(a1);
 
@@ -25,29 +26,29 @@ describe('ChartEditCommands.setChart', () => {
   it('swaps the chart in and undo restores the previous one', () => {
     const wb = data();
     const before = createChart({ title: 'Before' });
-    const sheet = wb.addChartSheet(before);
+    const sheet = addChart(wb, before);
     const after = createChart({ title: 'After', type: 'line' });
-    const cmd = ChartEditCommands.setChart(sheet.name, after);
+    const cmd = ChartEditCommands.setChart(sheet.name, 'Chart 1', after);
 
     const result = cmd.apply(wb);
     expect(result.structural).toBe(false);
     expect(result.changedCells).toEqual([]);
-    expect(sheet.chart).toBe(after);
+    expect(chartOn(sheet)).toBe(after);
 
     cmd.undo(wb);
-    expect(sheet.chart).toBe(before);
+    expect(chartOn(sheet)).toBe(before);
     cmd.apply(wb); // redo
-    expect(sheet.chart).toBe(after);
+    expect(chartOn(sheet)).toBe(after);
   });
 
   it('works through the edit history', () => {
     const wb = data();
-    const sheet = wb.addChartSheet(createChart({ title: 'A' }));
+    const sheet = addChart(wb, createChart({ title: 'A' }));
     const history = new EditHistory(wb);
-    history.execute(ChartEditCommands.setChart(sheet.name, createChart({ title: 'B' })));
-    expect(sheet.chart?.title).toBe('B');
+    history.execute(ChartEditCommands.setChart(sheet.name, 'Chart 1', createChart({ title: 'B' })));
+    expect(chartOn(sheet)?.title).toBe('B');
     history.undo();
-    expect(sheet.chart?.title).toBe('A');
+    expect(chartOn(sheet)?.title).toBe('A');
   });
 });
 
@@ -123,10 +124,10 @@ describe('ChartEditCommands.chartFromRange', () => {
     expect(chart.series).toEqual([createSeries({ valuesReference: 'Sheet1.B2:B4' })]);
   });
 
-  it('a chart sheet or missing sheet gives an empty chart', () => {
+  it('a missing sheet gives an empty chart; a sheet holding a chart still charts its cells', () => {
     const wb = data();
-    const chartSheet = wb.addChartSheet(createChart());
-    expect(ChartEditCommands.chartFromRange(wb, chartSheet.name, R('A1:C4')).series).toEqual([]);
+    addChart(wb, createChart(), { sheet: 'Sheet1' });
+    expect(ChartEditCommands.chartFromRange(wb, 'Sheet1', R('A1:C4')).series).toHaveLength(2);
     expect(ChartEditCommands.chartFromRange(wb, 'Nope', R('A1:C4')).series).toEqual([]);
   });
 });

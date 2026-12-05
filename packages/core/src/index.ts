@@ -1,4 +1,4 @@
-export { Defaults, nextChartSheetName, nextSheetName } from './defaults.ts';
+export { Defaults, nextSheetName } from './defaults.ts';
 export { CellError, type CellErrorCode } from './values/cellError.ts';
 export {
   type BooleanValue,
@@ -360,7 +360,11 @@ export {
   CellSnapshots,
   type ChangedCell,
   type ChangedLines,
+  chartFrameBeside,
   ChartEditCommands,
+  findChart,
+  NEW_CHART_HEIGHT,
+  NEW_CHART_WIDTH,
   DUPLICATE_OFFSET,
   ObjectEditCommands,
   type ObjectOrder,

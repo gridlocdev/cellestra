@@ -15,7 +15,7 @@ import { OdsCharts } from './odsCharts.ts';
 import { cmToPx, formatUpTo3, pxToCm } from './odsContentShared.ts';
 import type { OdsPackage } from './odsPackage.ts';
 import { parseLength } from './odsStyleIndex.ts';
-import { Draw, Svg, Table, Xlink } from './odsXmlNames.ts';
+import { CellestraNs, Draw, Svg, Table, Xlink } from './odsXmlNames.ts';
 
 /**
  * Objects on a sheet in ODS (PRD §8.21). A frame or shape anchored to a cell sits inside that
@@ -156,7 +156,9 @@ function placeFrame(element: XmlElement, object: SheetObject, z: number): void {
     .setAttr(Svg('height'), cm(frame.height))
     .setAttr(Table('end-cell-address'), null)
     .setAttr(Table('end-x'), null)
-    .setAttr(Table('end-y'), null);
+    .setAttr(Table('end-y'), null)
+    // Chart sheets, gone now, marked their frame; a file that had one shows its chart at A1.
+    .setAttr(CellestraNs('chart-sheet'), null);
 }
 
 /** Take the object shapes out of a `table:shapes`; null when nothing else is left in it. */

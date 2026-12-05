@@ -90,9 +90,7 @@ export const CleanUp = {
     const measure = measurer ?? approximateTextMeasurer;
     const notes: CleanUpNote[] = [];
     const edits: EditCommand[] = [];
-    // A chart sheet carries a chart, not a grid.
-    for (const sheet of sheets)
-      if (!sheet.isChartSheet) planSheet(workbook, sheet, loc, measure, notes, edits);
+    for (const sheet of sheets) planSheet(workbook, sheet, loc, measure, notes, edits);
     return new CleanUpPlan(notes, edits);
   },
 

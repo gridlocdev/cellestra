@@ -27,6 +27,7 @@ import {
   type GridHost,
   type ObjectLayerHost,
   type RecentEntry,
+  nextFrame,
 } from '@cellestra/ui';
 import {
   AutoSaveSeconds,
@@ -46,7 +47,7 @@ import {
   ValidationDialog,
   ValidationListPopup,
 } from './DataDialogs.tsx';
-import { ChartPane } from './ChartPane.tsx';
+import { ChartPanelConnected } from './ChartPanelConnected.tsx';
 import { cellAnnouncement } from './announce.ts';
 import { Ribbon } from './Ribbon.tsx';
 import { GridContextMenu } from './ContextMenu.tsx';
@@ -86,9 +87,9 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
       edge: (row, column, dr, dc) => app.edge(row, column, dr, dc),
       shortcut: (e, inText) => {
         // Picking cells for a chart: Enter takes the selection, Escape goes back unchanged.
-        if (app.chartPick.peek() && !inText && (e.key === 'Enter' || e.key === 'Escape')) {
-          if (e.key === 'Enter') app.finishChartPick();
-          else app.cancelChartPick();
+        if (app.charts.pick.peek() && !inText && (e.key === 'Enter' || e.key === 'Escape')) {
+          if (e.key === 'Enter') app.charts.finishPick();
+          else app.charts.cancelPick();
           return true;
         }
         // A dialog or menu open over the grid keeps the shortcuts to itself.
@@ -152,6 +153,9 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
         return catalog.run(command.id);
       },
       chart: (object) => o.chart(object),
+      setAggregate: (_name, aggregate) => app.charts.setAggregate(aggregate),
+      // A double-click on a chart puts the keyboard in its panel.
+      open: () => nextFrame(() => document.querySelector<HTMLElement>('.cs-chart-panel input')?.focus()),
       describe: (object) => o.describe(object),
       dark: app.isGridDark,
     };
@@ -306,11 +310,9 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
       )}
       <FormulaBarConnected app={app} draft={draft} />
       {formulaKeysTop && <FormulaKeys top />}
-      {app.chartPick.value && <ChartPickBanner app={app} />}
+      {app.charts.pick.value && <ChartPickBanner app={app} />}
       <main class="cs-main" {...region('grid')} onPointerUp={() => app.selectionDone()}>
-        {s.activeSheet.value.isChartSheet ? (
-          <ChartPane app={app} />
-        ) : (
+        <div class="cs-main-row">
           <Grid
             host={host}
             selection={app.selection}
@@ -321,7 +323,8 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
             controller={app.grid}
             objects={objectHost}
           />
-        )}
+          <ChartPanelConnected app={app} />
+        </div>
       </main>
       {phone.value && !formulaKeys && <PhoneToolbar app={app} catalog={catalog} />}
       <GridContextMenu app={app} catalog={catalog} />
@@ -384,7 +387,6 @@ function Announcer({ app }: { readonly app: AppController }) {
   const s = app.session;
   const cell = useComputed(() => {
     void s.version.value;
-    if (s.activeSheet.value.isChartSheet) return '';
     if (app.objects.any.value) return app.objects.announcement.value;
     const { row, column } = app.selection.active.value;
     const range = rangeLabel(app.selection.range.value);
@@ -437,7 +439,6 @@ function FormulaBarConnected({
   });
   return (
     <FormulaBar
-      disabled={s.activeSheet.value.isChartSheet}
       contentDisabled={app.objects.any.value}
       address={address.value}
       content={content.value}
@@ -717,19 +718,19 @@ function summaryScope(app: AppController) {
 
 /** The prompt while cells are picked for a chart: what to select, and how to finish. */
 function ChartPickBanner({ app }: { readonly app: AppController }) {
-  const pick = app.chartPick.value;
+  const pick = app.charts.pick.value;
   if (!pick) return null;
   return (
     <div class="cs-pick-banner" role="status">
       <span>
         {pick.field === 'data'
-          ? `Select the data for the chart “${pick.chartSheet.name}”: labels in the first column, a series in each other column. Then press Enter. Esc cancels.`
-          : `Select the cells for ${pick.label} of the chart “${pick.chartSheet.name}”, then press Enter. Esc cancels.`}
+          ? `Select the data for the chart “${pick.name}”: labels in the first column, a series in each other column. Then press Enter. Esc cancels.`
+          : `Select the cells for ${pick.label} of the chart “${pick.name}”, then press Enter. Esc cancels.`}
       </span>
-      <button type="button" class="cs-btn" onClick={() => app.finishChartPick()}>
+      <button type="button" class="cs-btn" onClick={() => app.charts.finishPick()}>
         Use selection
       </button>
-      <button type="button" class="cs-btn" onClick={() => app.cancelChartPick()}>
+      <button type="button" class="cs-btn" onClick={() => app.charts.cancelPick()}>
         Cancel
       </button>
     </div>

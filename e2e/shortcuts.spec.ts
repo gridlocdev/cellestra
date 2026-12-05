@@ -128,10 +128,10 @@ test.describe('The keyboard', () => {
     await holds(page, 'A1', 'Month');
   });
 
-  test('Insert chart sheet, function and hyperlink', async ({ page }) => {
+  test('Insert chart, function and hyperlink', async ({ page }) => {
     await pressOn(page, 'A1:C3', 'F11');
     await expect(page.getByRole('complementary', { name: 'Chart data' })).toBeVisible();
-    await page.getByRole('tab', { name: 'Sheet1' }).click();
+    await page.keyboard.press('Escape'); // back to the cells
     await pressOn(page, 'H20', 'Control+Alt+KeyF');
     await expect(page.getByRole('dialog', { name: 'Insert function' })).toBeVisible();
     await page.keyboard.press('Escape');

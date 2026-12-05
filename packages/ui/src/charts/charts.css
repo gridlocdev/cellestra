@@ -133,25 +133,15 @@
   color: var(--cs-chart-muted);
 }
 
-/* Chart sheet page: chart on the left, editing panel on the right. */
-.cs-chart-sheet {
+/* The chart panel (PRD §8.18): at the grid's right, its full height, while a chart is selected. */
+.cs-chart-panel-host {
+  flex: none;
   display: flex;
-  flex: 1;
   min-height: 0;
-  height: 100%;
-  background: var(--cs-bg);
-}
-.cs-chart-host {
-  flex: 1;
-  min-width: 0;
-  margin: 8px;
-  border: 1px solid var(--cs-border);
-  border-radius: 4px;
-  overflow: hidden;
 }
 .cs-chart-panel {
   flex: none;
-  width: 344px;
+  width: 320px;
   padding: 12px;
   overflow-y: auto;
   border-left: 1px solid var(--cs-border);
@@ -160,27 +150,47 @@
   flex-direction: column;
   gap: 10px;
 }
-/* A phone shows one half at a time, switched by Chart and Data above it (PRD §6.9). */
-.cs-chart-one {
-  flex-direction: column;
+.cs-chart-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
-.cs-chart-panes {
-  flex: none;
-  margin: 8px 8px 0;
+.cs-chart-panel-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
 }
-.cs-chart-one .cs-chart-panel {
-  flex: 1;
-  min-height: 0;
+/* On a phone the panel is a sheet from the bottom, over the lower part of the grid (PRD §6.9). */
+.cs-chart-panel-phone {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  max-height: 55dvh;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--cs-chrome);
+  border-top: 1px solid var(--cs-border);
+  border-radius: 12px 12px 0 0;
+  box-shadow: 0 -4px 16px rgb(0 0 0 / 0.18);
+}
+.cs-chart-panel-phone .cs-chart-panel {
   width: auto;
+  flex: 1;
   border-left: 0;
-}
-.cs-chart-show-chart .cs-chart-panel,
-.cs-chart-show-data .cs-chart-host {
-  display: none;
+  background: transparent;
 }
 @media (pointer: coarse) {
   .cs-chart-mode > button {
     min-height: 44px;
+  }
+  .cs-chart-panel-close {
+    width: 44px;
+    height: 44px;
   }
 }
 .cs-chart-panel > * {

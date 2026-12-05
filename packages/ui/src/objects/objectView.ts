@@ -114,7 +114,13 @@ export function movedBox(v: Viewport, box: SheetBox, dx: number, dy: number, key
 /** The smallest size a drag leaves an object, in px: big enough to grab again. */
 export const MIN_DRAG_SIZE = 8;
 
-/** A box with `handle` dragged by (`dx`, `dy`) sheet px; the opposite edge or corner stays put. */
+/** The smallest a drag leaves a chart (PRD §8.18), or its size if it is already smaller. */
+export const MIN_CHART_SIZE = { width: 120, height: 80 } as const;
+
+/**
+ * A box with `handle` dragged by (`dx`, `dy`) sheet px; the opposite edge or corner stays put, and
+ * the box stays at least `min` px.
+ */
 export function resizedBox(
   v: Viewport,
   box: SheetBox,
@@ -122,20 +128,23 @@ export function resizedBox(
   dx: number,
   dy: number,
   keys: DragKeys,
+  min: { readonly width: number; readonly height: number } = { width: MIN_DRAG_SIZE, height: MIN_DRAG_SIZE },
 ): SheetBox {
+  const minW = min.width;
+  const minH = min.height;
   let left = box.left;
   let top = box.top;
   let right = box.left + box.width;
   let bottom = box.top + box.height;
-  if (handle.includes('w')) left = Math.min(right - MIN_DRAG_SIZE, Math.max(0, left + dx));
-  if (handle.includes('e')) right = Math.max(left + MIN_DRAG_SIZE, right + dx);
-  if (handle.includes('n')) top = Math.min(bottom - MIN_DRAG_SIZE, Math.max(0, top + dy));
-  if (handle.includes('s')) bottom = Math.max(top + MIN_DRAG_SIZE, bottom + dy);
+  if (handle.includes('w')) left = Math.min(right - minW, Math.max(0, left + dx));
+  if (handle.includes('e')) right = Math.max(left + minW, right + dx);
+  if (handle.includes('n')) top = Math.min(bottom - minH, Math.max(0, top + dy));
+  if (handle.includes('s')) bottom = Math.max(top + minH, bottom + dy);
   if (keys.snap) {
-    if (handle.includes('w')) left = Math.min(right - MIN_DRAG_SIZE, snapToLine(v.columns, left));
-    if (handle.includes('e')) right = Math.max(left + MIN_DRAG_SIZE, snapToLine(v.columns, right));
-    if (handle.includes('n')) top = Math.min(bottom - MIN_DRAG_SIZE, snapToLine(v.rows, top));
-    if (handle.includes('s')) bottom = Math.max(top + MIN_DRAG_SIZE, snapToLine(v.rows, bottom));
+    if (handle.includes('w')) left = Math.min(right - minW, snapToLine(v.columns, left));
+    if (handle.includes('e')) right = Math.max(left + minW, snapToLine(v.columns, right));
+    if (handle.includes('n')) top = Math.min(bottom - minH, snapToLine(v.rows, top));
+    if (handle.includes('s')) bottom = Math.max(top + minH, snapToLine(v.rows, bottom));
   }
   if (keys.shift && isCorner(handle) && box.width > 0 && box.height > 0) {
     // Keep the proportions: the larger change wins, the other side follows.

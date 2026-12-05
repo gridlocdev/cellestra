@@ -201,8 +201,8 @@ export function Ribbon({
 function HomeTab(ctx: Ctx) {
   const { app } = ctx;
   const st = app.activeStyle;
-  // A chart sheet has no cells to style (the command buttons disable themselves).
-  const off = app.session.activeSheet.value.isChartSheet;
+  // While objects are selected the cells wait (the command buttons disable themselves).
+  const off = app.objects.any.value;
   return (
     <>
       <Group label="Clipboard">
@@ -420,7 +420,7 @@ function InsertTab(ctx: Ctx) {
       <Group label="Sheets">
         <div class="rb-row">
           <Big {...ctx} id="insert.sheet" label="New sheet" />
-          <Big {...ctx} id="insert.chartSheet" label="Chart" />
+          <Big {...ctx} id="insert.chart" label="Chart" />
         </div>
       </Group>
       <Group label="Cells">
@@ -1005,7 +1005,7 @@ function FontSizeBox({ app, style, disabled }: BoxProps) {
  * puts the name back. Blank and disabled when the cursor isn't in a table.
  */
 function TableNameBox({ app }: { readonly app: AppController }) {
-  const table = app.sheet.isChartSheet ? null : app.activeTable;
+  const table = app.activeTable;
   const name = table?.name ?? '';
   const [text, setText] = useState(name);
   useEffect(() => setText(name), [name]);

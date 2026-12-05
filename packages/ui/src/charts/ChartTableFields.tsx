@@ -2,7 +2,7 @@ import type { ChartDefinition } from '@cellestra/charts';
 import { ChartTableBinding, type TableColumnInfo, type Workbook } from '@cellestra/core';
 import type { ComponentChildren } from 'preact';
 import { useMemo } from 'preact/hooks';
-import type { ChartFamily } from './ChartSheetView.tsx';
+import type { ChartFamily } from './chartPanelParts.tsx';
 
 export interface ChartTableFieldsProps {
   readonly workbook: Workbook;

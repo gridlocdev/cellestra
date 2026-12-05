@@ -13,6 +13,7 @@ import {
   dataValidation,
   type DataValidation,
   DeleteSheetCommand,
+  ObjectEditCommands,
   type EditCommand,
   EditCommands,
   type Fill,
@@ -54,7 +55,8 @@ import { address } from '../infra/report.ts';
 import { readInputText } from '../infra/workspace.ts';
 import { APPLY_REFERENCE } from '../referenceTexts.ts';
 import type { CommandSpec, Parsed } from '../spec.ts';
-import { addChart, chartSheet, updateChart } from './chartOps.ts';
+import { addChart, findChart, updateChart } from './chartOps.ts';
+import { runObjectOp } from './objectOps.ts';
 import { editTarget, fileArg, inPlaceOpt, jsonOpt, localeOpt, outputOpt } from './options.ts';
 import {
   checkStructuralEdit,
@@ -485,15 +487,21 @@ function run(session: EditSession, op: Op, kind: string): void {
       return;
     }
     case 'chart-remove': {
-      const sheet = chartSheet(wb, op.require('sheet'));
-      session.apply(new DeleteSheetCommand(sheet.name));
+      const { sheet, object } = findChart(wb, op.string('sheet'), op.string('name'));
+      session.apply(ObjectEditCommands.remove(sheet.name, [object.name]));
       session.field('sheet', sheet.name);
+      session.field('name', object.name);
       return;
     }
+    case 'object-move':
+    case 'object-resize':
+    case 'object-remove':
+    case 'object-order':
+      return runObjectOp(session, kind, op);
     case 'chart-update':
       updateChart(
         session,
-        op.require('sheet'),
+        findChart(wb, op.string('sheet'), op.string('name')),
         op.string('type'),
         chartLook(op),
         op.bool('legend'),
@@ -516,6 +524,7 @@ function run(session: EditSession, op: Op, kind: string): void {
         chartLook(op),
         !(op.bool('legend') ?? true),
         chartData(op),
+        { sheet: op.string('sheet'), at: op.string('at'), size: op.string('size'), name: op.string('name') },
       );
       return;
     default:

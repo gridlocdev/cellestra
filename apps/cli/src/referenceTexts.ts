@@ -81,8 +81,15 @@ Data
   {"op":"chart", "type":"column", "title":"Sales", "from":"A1:C13",          or "values":["B2:B13"], "names":["Q1"], "categories":"A2:A13",
                  "stacking":"none", "aggregate":"sum", "legend":true, "xTitle":"Month", "yTitle":"USD"}   scatter: "xValues"; bubble: + "bubbleSizes"
                  "from" may name a table: the chart is bound to it and follows it as it grows; "aggregate" (sum|average|count|min|max) combines rows that repeat a category
-  {"op":"chart-update", "sheet":"Chart1", "title":"…", "type":"line", …}   only the keys given change; data keys rebuild the series
-  {"op":"chart-remove", "sheet":"Chart1"}
+                 "sheet":"Data", "at":"F2", "size":"480x288", "name":"Sales chart"   all optional: by default beside the data, on its sheet
+  {"op":"chart-update", "sheet":"Data", "name":"Chart 1", "title":"…", "type":"line", …}   only the keys given change; data keys rebuild the series
+  {"op":"chart-remove", "sheet":"Data", "name":"Chart 1"}   "name" may be left out when the sheet has one chart
+
+Objects (charts, text boxes, pictures, shapes; by "sheet" and "name")
+  {"op":"object-move", "sheet":"Data", "name":"Logo", "at":"H2", "x":4, "y":0}   "at" resets the offset; "x"/"y" are px inside the cell
+  {"op":"object-resize", "sheet":"Data", "name":"Logo", "size":"200x120"}
+  {"op":"object-order", "sheet":"Data", "name":"Logo", "to":"front|forward|backward|back"}
+  {"op":"object-remove", "sheet":"Data", "names":["Logo","Chart 1"]}
 
 Run:  cellestra apply book.ods ops.json --in-place [--json] [--dry-run] [--locale en-US]
       cat ops.json | cellestra apply book.ods - -o out.ods --json

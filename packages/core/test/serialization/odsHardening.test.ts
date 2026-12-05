@@ -17,6 +17,7 @@ import {
 } from '../../src/serialization/index.ts';
 import { CellStyles, NumberFormats } from '../../src/styling/cellStyle.ts';
 import { CellValue } from '../../src/values/cellValue.ts';
+import { addChart, chartOn } from '../support/charts.ts';
 import { OdsContentTooLargeError } from '../../src/serialization/ods/odsReadLimits.ts';
 import { entryNames, readEntry, roundTrip } from './helpers.ts';
 import { cpuMs } from '../cpuTime.ts';
@@ -336,7 +337,7 @@ describe('ODS grid structure', () => {
     expect(() => OdsPackage.read(bytes)).not.toThrow();
   });
 
-  it('a normal sheet with an embedded object stays a normal sheet', () => {
+  it('a sheet with a value and an embedded object keeps both', () => {
     const bytes = ods(
       `<table:table table:name="Sheet1"><table:table-row>${float(7)}<table:table-cell><draw:frame svg:width="5cm" svg:height="5cm"><draw:object xlink:href="./Object 1"/></draw:frame></table:table-cell></table:table-row></table:table>`,
       {
@@ -346,7 +347,8 @@ describe('ODS grid structure', () => {
       },
     );
     const sheet = readOds(bytes).activeSheet;
-    expect(sheet.isChartSheet).toBe(false);
+    expect(sheet.objects).toHaveLength(1);
+    expect(sheet.objects[0]!.frame).toMatchObject({ row: 0, column: 1 });
     expect(sheet.getValue(0, 0)).toEqual(CellValue.number(7));
   });
 
@@ -664,12 +666,12 @@ describe('ODS values', () => {
     workbook.activeSheet.setValue(0, 0, CellValue.number(1));
     const chart = createChart({ title: 'Q\u0001 sales\u001f', type: 'column' });
     chart.series.push(createSeries({ valuesReference: 'Sheet1.A1:A1' }));
-    workbook.addChartSheet(chart);
+    addChart(workbook, chart);
     const bytes = writeOds(workbook);
     const objectContent = entryNames(bytes).find((n) => /^Object \d+\/content\.xml$/.test(n))!;
     const chartXml = readEntry(bytes, objectContent);
     expect(chartXml.includes('\u0001') || chartXml.includes('\u001f')).toBe(false);
-    expect(readOds(bytes).findSheet('Chart1')!.chart!.title).toBe('Q sales');
+    expect(chartOn(readOds(bytes).findSheet('Chart1'))!.title).toBe('Q sales');
   });
 
   it('keeps the manifest entry of a preserved embedded object', () => {

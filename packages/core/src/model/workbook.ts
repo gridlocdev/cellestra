@@ -1,5 +1,4 @@
-import type { ChartDefinition } from '@cellestra/charts';
-import { Defaults, nextChartSheetName, nextSheetName } from '../defaults.ts';
+import { Defaults, nextSheetName } from '../defaults.ts';
 import { StylePool } from '../styling/stylePool.ts';
 import { DocumentSettings } from './documentSettings.ts';
 import type { NamedRange } from './namedRange.ts';
@@ -56,12 +55,6 @@ export class Workbook {
     if (this.findSheet(n)) throw new Error(`A worksheet named '${n}' already exists.`);
     const sheet = new Worksheet(n);
     this.sheets.push(sheet);
-    return sheet;
-  }
-
-  addChartSheet(chart: ChartDefinition): Worksheet {
-    const sheet = this.addSheet(nextChartSheetName(this.sheets.map((s) => s.name)));
-    sheet.chart = chart;
     return sheet;
   }
 

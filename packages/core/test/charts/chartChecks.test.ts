@@ -9,6 +9,7 @@ import {
   table as makeTable,
   Workbook,
 } from '../../src/index.ts';
+import { addChart } from '../support/charts.ts';
 
 function book(): Workbook {
   const wb = Workbook.createNew();
@@ -39,7 +40,8 @@ describe('ChartChecks.problems', () => {
 
   it('explains references that can’t plot', () => {
     const wb = book();
-    wb.addChartSheet(createChart());
+    // A sheet holding a chart is an ordinary sheet: its cells can be plotted.
+    addChart(wb, createChart());
     const chart = createChart({
       categoriesReference: 'Nope.A2:A4',
       series: [
@@ -53,7 +55,6 @@ describe('ChartChecks.problems', () => {
       [{ kind: 'nameCell', series: 0 }, 'A name cell is one cell, like Sheet1.B1.'],
       [{ kind: 'values', series: 0 }, '“B2:” isn’t a cell range. Write it like Sheet1.B2:B7.'],
       [{ kind: 'values', series: 1 }, 'Use one column or one row of cells, not a block.'],
-      [{ kind: 'values', series: 2 }, '“Chart1” is a chart sheet. Use cells on a sheet with data.'],
     ]);
   });
 

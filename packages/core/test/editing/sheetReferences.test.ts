@@ -11,6 +11,7 @@ import { StructuralEditCommand } from '../../src/editing/structuralEditCommand.t
 import { CellRange } from '../../src/model/cellRange.ts';
 import { Workbook } from '../../src/model/workbook.ts';
 import { CellValue } from '../../src/values/cellValue.ts';
+import { addChart, chartOn } from '../support/charts.ts';
 
 const R = (a1: string): CellRange => CellRange.parse(a1);
 const str = (r: CellRange | null | undefined): string | null => r?.toString() ?? null;
@@ -33,7 +34,8 @@ describe('RenameSheetCommand', () => {
     workbook.addNamedRange({ name: 'Total', target: R('Sheet1.A1') });
     workbook.addNamedRange({ name: 'Local', target: R('Sheet1.A1:A2'), scope: 'Sheet1' });
     other.addValidation(dataValidation('list', R('B1'), { listSource: R('Sheet1.A1:A3') }));
-    const chart = workbook.addChartSheet(
+    const chart = addChart(
+      workbook,
       createChart({
         categoriesReference: 'Sheet1.A1:A3',
         series: [createSeries({ valuesReference: 'Sheet1.B1:B3', nameReference: 'Sheet1.B1' })],
@@ -59,9 +61,9 @@ describe('RenameSheetCommand', () => {
     expect(local.scope).toBe('Data 2024');
     expect(str(local.target)).toBe("'Data 2024'.A1:A2");
     expect(str(other.validations[0]!.listSource)).toBe("'Data 2024'.A1:A3");
-    expect(chart.chart!.categoriesReference).toBe("'Data 2024'.A1:A3");
-    expect(chart.chart!.series[0]!.valuesReference).toBe("'Data 2024'.B1:B3");
-    expect(chart.chart!.series[0]!.nameReference).toBe("'Data 2024'.B1");
+    expect(chartOn(chart)!.categoriesReference).toBe("'Data 2024'.A1:A3");
+    expect(chartOn(chart)!.series[0]!.valuesReference).toBe("'Data 2024'.B1:B3");
+    expect(chartOn(chart)!.series[0]!.nameReference).toBe("'Data 2024'.B1");
 
     history.undo();
     expect(data.name).toBe('Sheet1');
@@ -69,7 +71,7 @@ describe('RenameSheetCommand', () => {
     expect(str(workbook.findNamedRange('Total')!.target)).toBe('Sheet1.A1');
     expect(workbook.findNamedRange('Local', 'Sheet1')!.scope).toBe('Sheet1');
     expect(str(other.validations[0]!.listSource)).toBe('Sheet1.A1:A3');
-    expect(chart.chart!.series[0]!.valuesReference).toBe('Sheet1.B1:B3');
+    expect(chartOn(chart)!.series[0]!.valuesReference).toBe('Sheet1.B1:B3');
 
     history.redo();
     expect(data.name).toBe('Data 2024');
@@ -96,7 +98,8 @@ describe('StructuralEditCommand moves references outside formulas', () => {
     sheet.addTable(
       table('T', R('F1:H5'), { filter: { hasHeader: true, columns: new Map([[7, { condition: 'x' }]]) } }),
     );
-    const chart = workbook.addChartSheet(
+    const chart = addChart(
+      workbook,
       createChart({ series: [createSeries({ valuesReference: 'Sheet1.B2:B5' })] }),
     );
     return { workbook, sheet, chart, history: new EditHistory(workbook) };
@@ -110,13 +113,13 @@ describe('StructuralEditCommand moves references outside formulas', () => {
     expect(str(sheet.validations[0]!.listSource)).toBe('Sheet1.E3:E5');
     expect(str(sheet.activeFilter)).toBe('A3:D7');
     expect([...sheet.activeFilterSpec!.columns.keys()]).toEqual([3]);
-    expect(chart.chart!.series[0]!.valuesReference).toBe('Sheet1.B4:B7');
+    expect(chartOn(chart)!.series[0]!.valuesReference).toBe('Sheet1.B4:B7');
 
     history.undo();
     expect(str(workbook.findNamedRange('Prices')!.target)).toBe('Sheet1.B2:B5');
     expect(str(sheet.validations[0]!.target)).toBe('C2:C5');
     expect(str(sheet.activeFilter)).toBe('A1:D5');
-    expect(chart.chart!.series[0]!.valuesReference).toBe('Sheet1.B2:B5');
+    expect(chartOn(chart)!.series[0]!.valuesReference).toBe('Sheet1.B2:B5');
   });
 
   it('inserting columns re-keys filter, sort and table criteria', () => {
@@ -129,7 +132,7 @@ describe('StructuralEditCommand moves references outside formulas', () => {
     expect(str(sheet.tables[0]!.range)).toBe('G1:I5');
     expect([...sheet.tables[0]!.filter!.columns.keys()]).toEqual([8]);
     expect(str(sheet.validations[0]!.target)).toBe('D2:D5');
-    expect(chart.chart!.series[0]!.valuesReference).toBe('Sheet1.C2:C5');
+    expect(chartOn(chart)!.series[0]!.valuesReference).toBe('Sheet1.C2:C5');
 
     history.undo();
     expect([...sheet.activeFilterSpec!.columns.keys()]).toEqual([3]);
@@ -154,7 +157,7 @@ describe('StructuralEditCommand moves references outside formulas', () => {
     expect(sheet.activeFilterSpec!.columns.size).toBe(0);
     expect(sheet.activeSort!.levels).toHaveLength(0);
     // The chart's only series lived in the deleted columns.
-    expect(chart.chart!.series).toHaveLength(0);
+    expect(chartOn(chart)!.series).toHaveLength(0);
   });
 
   it('a whole-column reference stays whole after rows are deleted', () => {
@@ -199,7 +202,8 @@ describe('DeleteSheetCommand fixes references outside formulas', () => {
     workbook.addNamedRange({ name: 'Local', target: R('Sheet1.A1'), scope: 'Data' });
     workbook.addNamedRange({ name: 'Kept', target: R('Sheet1.B1:B2') });
     main.addValidation(dataValidation('list', R('B1:B5'), { listSource: R('Data.A1:A3') }));
-    const chartSheet = workbook.addChartSheet(
+    const chartSheet = addChart(
+      workbook,
       createChart({
         categoriesReference: 'Data.A1:A3',
         series: [
@@ -219,8 +223,8 @@ describe('DeleteSheetCommand fixes references outside formulas', () => {
     const rule = main.validations[0]!;
     expect(str(rule.target)).toBe('B1:B5');
     expect(rule.listSource ?? null).toBeNull(); // #REF!: the list accepts nothing
-    expect(chartSheet.chart!.series.map((s) => s.valuesReference)).toEqual(['Sheet1.C1:C3']);
-    expect(chartSheet.chart!.categoriesReference).toBeNull();
+    expect(chartOn(chartSheet)!.series.map((s) => s.valuesReference)).toEqual(['Sheet1.C1:C3']);
+    expect(chartOn(chartSheet)!.categoriesReference).toBeNull();
 
     // A new sheet of the same name doesn't pick the old references back up.
     workbook.addSheet('Data');
@@ -234,7 +238,7 @@ describe('DeleteSheetCommand fixes references outside formulas', () => {
 
     expect(workbook.namedRanges.map((n) => n.name).sort()).toEqual(['Kept', 'Local', 'Src']);
     expect(str(main.validations[0]!.listSource)).toBe('Data.A1:A3');
-    expect(chartSheet.chart!.series).toHaveLength(2);
-    expect(chartSheet.chart!.categoriesReference).toBe('Data.A1:A3');
+    expect(chartOn(chartSheet)!.series).toHaveLength(2);
+    expect(chartOn(chartSheet)!.categoriesReference).toBe('Data.A1:A3');
   });
 });

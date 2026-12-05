@@ -13,6 +13,7 @@ import {
   writeCsv,
   type FunctionMetadata,
   type Worksheet,
+  findObject,
 } from '@cellestra/core';
 import { display, formulaOrValue, pickSheet, resolveCell, resolveRange } from '../infra/cells.ts';
 import { EditSession } from '../infra/editSession.ts';
@@ -505,8 +506,17 @@ export const diff: CommandSpec = {
         'columns',
         'usedRange',
       ]);
-      if (sheetA.isChartSheet && sheetB.isChartSheet) {
-        compareObjects(name, describeChart(sheetA), describeChart(sheetB), structure, line, ['sheet']);
+      for (const objectA of sheetA.objects) {
+        const objectB = findObject(sheetB.objects, objectA.name);
+        if (objectA.kind !== 'chart' || objectB?.kind !== 'chart') continue;
+        compareObjects(
+          `${name}/${objectA.name}`,
+          describeChart({ sheet: sheetA, object: objectA }),
+          describeChart({ sheet: sheetB, object: objectB }),
+          structure,
+          line,
+          ['sheet', 'name'],
+        );
       }
     }
     compareObjects(

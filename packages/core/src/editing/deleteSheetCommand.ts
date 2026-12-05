@@ -91,7 +91,7 @@ export function sheetDeletionImpact(workbook: Workbook, sheetName: string): Shee
   const isDeleted = (sheet: string | null | undefined): boolean =>
     sheet !== null && sheet !== undefined && sheet.toLowerCase() === target.name.toLowerCase();
 
-  let empty = !target.isChartSheet && target.chart === null;
+  let empty = target.objects.length === 0;
   if (empty)
     for (const [, , cell] of target.enumerateCells()) {
       if (cell.formula !== null || cell.value.kind !== 'empty' || cell.unmodeled !== null) {
@@ -131,8 +131,9 @@ export function sheetDeletionImpact(workbook: Workbook, sheetName: string): Shee
       );
       if ([...read.values()].some((ref) => isDeleted(ref.sheet))) formulas++;
     }
-    const chart = sheet.chart;
-    if (chart) {
+    for (const object of sheet.objects) {
+      if (object.kind !== 'chart') continue;
+      const chart = object.chart;
       const home = chartHome ?? sheet.name;
       const refs = [
         chart.categoriesReference,

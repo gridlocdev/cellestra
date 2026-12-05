@@ -1,4 +1,4 @@
-import type { ChartDefinition } from '@cellestra/charts';
+import type { SheetObject } from '../model/sheetObject.ts';
 import { ChartTableBinding } from '../charts/chartTableBinding.ts';
 import { DataRegion } from '../data/dataRegion.ts';
 import { TableAutoExpand } from '../data/tables.ts';
@@ -123,18 +123,26 @@ export const TableCommands = {
     const error = tableNameError(workbook, next, table);
     if (error) throw new EditRefusedError(error);
     const swap = swapTable('Rename Table', sheet, table, { ...table, name: next });
-    let before: Map<Worksheet, ChartDefinition | null> = new Map();
+    let before: Map<Worksheet, readonly SheetObject[]> = new Map();
     const charts = new ActionCommand(
       'Rename Table',
       (wb) => {
-        before = new Map(wb.worksheets.map((s) => [s, s.chart]));
+        before = new Map(wb.worksheets.map((s) => [s, s.objects]));
         for (const s of wb.worksheets) {
-          if (s.chart) s.chart = ChartTableBinding.renameTable(s.chart, table.name, next);
+          if (!s.objects.some((o) => o.kind === 'chart')) continue;
+          s.objects = s.objects.map((o) =>
+            o.kind === 'chart'
+              ? { ...o, chart: ChartTableBinding.renameTable(o.chart, table.name, next) }
+              : o,
+          );
         }
         return EditResult.none;
       },
       (wb) => {
-        for (const s of wb.worksheets) if (before.has(s)) s.chart = before.get(s) ?? null;
+        for (const s of wb.worksheets) {
+          const objects = before.get(s);
+          if (objects) s.objects = objects;
+        }
         return EditResult.none;
       },
     );

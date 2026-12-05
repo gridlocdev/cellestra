@@ -17,7 +17,7 @@ export function objectCommands(app: AppController): CommandSpec[] {
       shortcut: 'mod+alt+shift+o',
       icon: 'layers',
       keywords: 'chart text box picture shape',
-      enabled: () => !app.session.activeSheet.value.isChartSheet && o.objects.value.length > 0,
+      enabled: () => o.objects.value.length > 0,
       run: () => void o.selectFirst(),
     },
     {
@@ -96,7 +96,6 @@ export const OBJECT_SAFE = new Set([
   'edit.findNext',
   'insert.sheet',
   'insert.namedRange',
-  'insert.chartSheet',
   'formula.recalc',
   'formula.manualCalc',
   'format.cleanUpWorkbook',

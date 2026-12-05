@@ -1,6 +1,7 @@
 import type { ReadonlySignal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
+import { ChartTypes, type ChartAggregate } from '@cellestra/charts';
 import type { ChartObject, ObjectFrame, ResolvedChart, SheetObject } from '@cellestra/core';
 import { ChartSvg } from '../charts/ChartSvg.tsx';
 import { Icon } from '../components/Icon.tsx';
@@ -13,6 +14,8 @@ import {
   HANDLES,
   handleCursor,
   handlePoint,
+  MIN_CHART_SIZE,
+  MIN_DRAG_SIZE,
   movedBox,
   paneOf,
   paneRect,
@@ -51,6 +54,8 @@ export interface ObjectLayerHost {
   shortcut(e: KeyboardEvent): boolean;
   /** A chart's data, resolved against the workbook. */
   chart(object: ChartObject): ResolvedChart | null;
+  /** The quick aggregate button: how a chart's repeated categories combine. Omitted, no button. */
+  setAggregate?(name: string, aggregate: ChartAggregate): void;
   /** What a screen reader says for the object: "Chart: Sales, column chart". */
   describe(object: SheetObject): string;
   /** Content the app draws itself (a text box), or undefined for the layer's own. */
@@ -142,7 +147,7 @@ export function ObjectLayer({ host, viewport, scrollBy }: ObjectLayerProps) {
       const box =
         d.kind === 'move'
           ? movedBox(view, start.box, dx, dy, keys)
-          : resizedBox(view, start.box, d.handle!, dx, dy, keys);
+          : resizedBox(view, start.box, d.handle!, dx, dy, keys, minSize(host, name, start.box));
       frames.set(name, frameOf(view, box));
     }
     return frames;
@@ -419,6 +424,9 @@ export function ObjectLayer({ host, viewport, scrollBy }: ObjectLayerProps) {
                       />
                     );
                   })}
+                {on && selected.length === 1 && o.kind === 'chart' && host.setAggregate && (
+                  <QuickAggregate host={host} object={o} />
+                )}
               </div>
             );
           })}
@@ -426,6 +434,62 @@ export function ObjectLayer({ host, viewport, scrollBy }: ObjectLayerProps) {
       ))}
     </div>
   );
+}
+
+const AGGREGATES: readonly (readonly [ChartAggregate, string])[] = [
+  ['sum', 'Sum'],
+  ['average', 'Average'],
+  ['count', 'Count'],
+  ['min', 'Min'],
+  ['max', 'Max'],
+];
+
+/**
+ * A selected category chart whose rows merge names its aggregate at its top-right corner; picking
+ * another changes it in one undo step (PRD §8.18), so a summary can be tried several ways.
+ */
+function QuickAggregate({ host, object }: { host: ObjectLayerHost; object: ChartObject }) {
+  const resolved = host.chart(object);
+  if (!resolved?.rowCounts || !ChartTypes.groupsCategories(object.chart.type)) return null;
+  const stop = (e: Event) => e.stopPropagation();
+  return (
+    <select
+      class="cs-object-aggregate"
+      aria-label="Combine repeated rows"
+      title="How rows that repeat a category combine"
+      value={object.chart.aggregate}
+      onPointerDown={stop}
+      onKeyDown={stop}
+      onDblClick={stop}
+      onChange={(e) =>
+        host.setAggregate?.(object.name, (e.currentTarget as HTMLSelectElement).value as ChartAggregate)
+      }
+    >
+      {AGGREGATES.map(([value, label]) => (
+        <option key={value} value={value}>
+          {label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** How small a drag may make the object `name`: a chart keeps room to be read. */
+function minSize(host: ObjectLayerHost, name: string, box: SheetBox): { width: number; height: number } {
+  const object = host.objects.peek().find((o) => o.name === name);
+  if (object?.kind !== 'chart') return { width: MIN_DRAG_SIZE, height: MIN_DRAG_SIZE };
+  return {
+    width: Math.min(MIN_CHART_SIZE.width, box.width),
+    height: Math.min(MIN_CHART_SIZE.height, box.height),
+  };
+}
+
+/**
+ * A chart's text, markers and gaps scale with its width (PRD §8.18): full size from 480 px, down
+ * in proportion to 60% at 288 px, and 60% below that.
+ */
+export function chartScale(width: number): number {
+  return Math.min(1, Math.max(0.6, width / 480));
 }
 
 function ObjectContent(props: {
@@ -438,8 +502,20 @@ function ObjectContent(props: {
   const { host, object, width, height } = props;
   const own = host.content?.(object, width, height);
   if (own !== undefined) return <>{own}</>;
-  if (object.kind === 'chart')
-    return <ChartSvg chart={host.chart(object)} width={width} height={height} dark={props.dark} />;
+  if (object.kind === 'chart') {
+    // Drawn larger and shrunk, so everything in it shrinks together.
+    const scale = chartScale(width);
+    return (
+      <div class="cs-object-chart" style={{ transform: scale < 1 ? `scale(${scale})` : undefined }}>
+        <ChartSvg
+          chart={host.chart(object)}
+          width={width / scale}
+          height={height / scale}
+          dark={props.dark}
+        />
+      </div>
+    );
+  }
   // A small box shows the icon alone, a tiny one only its dashed border.
   const label = KEPT_LABELS[object.kept] ?? 'Object';
   return (

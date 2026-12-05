@@ -1,5 +1,6 @@
 import { createChart, createSeries, type ChartAggregate } from '@cellestra/charts';
 import { describe, expect, it } from 'vitest';
+import { addChart, chartOn } from '../support/charts.ts';
 import {
   CellValue,
   ChartDataResolver,
@@ -153,13 +154,14 @@ describe('Grouping in the resolver', () => {
 
   it('round-trips the aggregate through the .ods, and reads a chart without one as sum', () => {
     const wb = book();
-    wb.addChartSheet(
+    addChart(
+      wb,
       createChart({ aggregate: 'average', series: [createSeries({ valuesReference: 'Sheet1.B1:B3' })] }),
     );
-    expect(readOdsWithPackage(writeOds(wb)).workbook.findSheet('Chart1')!.chart!.aggregate).toBe('average');
+    expect(chartOn(readOdsWithPackage(writeOds(wb)).workbook.findSheet('Chart1'))!.aggregate).toBe('average');
     const plain = book();
-    plain.addChartSheet(createChart({ series: [createSeries({ valuesReference: 'Sheet1.B1:B3' })] }));
+    addChart(plain, createChart({ series: [createSeries({ valuesReference: 'Sheet1.B1:B3' })] }));
     const bytes = writeOds(plain);
-    expect(readOdsWithPackage(bytes).workbook.findSheet('Chart1')!.chart!.aggregate).toBe('sum');
+    expect(chartOn(readOdsWithPackage(bytes).workbook.findSheet('Chart1'))!.aggregate).toBe('sum');
   });
 });

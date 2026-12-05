@@ -10,7 +10,6 @@ import type { CellValue } from '../../values/cellValue.ts';
 import type { XmlElement } from '../../xml/index.ts';
 import { readCellValue } from './odsCellValue.ts';
 import { cellStyleIdOf, pinCells, pinsAbove, runFormat, type ColumnFormat } from './odsCellStyleRuns.ts';
-import { ChartSheetProbe, OdsCharts } from './odsCharts.ts';
 import {
   CheckboxCollector,
   isTakenControl,
@@ -35,7 +34,7 @@ import {
 } from './odsReadLimits.ts';
 import type { OdsStyleIndex } from './odsStyleIndex.ts';
 import { recordValidationRect, type ValidationCells } from './odsValidation.ts';
-import { Draw, OdsXmlNames as N, Office, Table, Text, Xlink } from './odsXmlNames.ts';
+import { OdsXmlNames as N, Office, Table, Text, Xlink } from './odsXmlNames.ts';
 
 /**
  * Reading one `table:table`: its grid one row element at a time, through the feature modules
@@ -46,11 +45,6 @@ import { Draw, OdsXmlNames as N, Office, Table, Text, Xlink } from './odsXmlName
 export interface ReadContext {
   readonly styles: OdsStyleIndex;
   readonly validationCells: ValidationCells;
-  /**
-   * The sheet is a chart sheet, so its chart frame is modeled (not preserved) content. Settled
-   * before the first cell that could hold the frame is read.
-   */
-  chartSheet: boolean;
   /** Checkbox controls the model takes over; their cell-anchored `draw:control`s are dropped. */
   readonly checkboxIds: ReadonlySet<string>;
   /** The table's merges, gathered in reading order and added once the grid is read. */
@@ -70,9 +64,8 @@ export interface OpenSpan {
 
 /**
  * Reads one `table:table` as its children arrive. Grid rows go to a `TableGridReader`, except
- * while the table may still be a chart sheet or a checkbox still waits for its linked cell: those
- * change how a cell is read, so rows are held until they are settled (a chart sheet has no data,
- * and a checkbox's control sits in its own cell, so little is ever held). Every other child of the
+ * while a checkbox still waits for its linked cell: that changes how a cell is read, so rows are
+ * held until it is settled (a checkbox's control sits in its own cell, so little is ever held). Every other child of the
  * table is kept, and read when the table ends.
  */
 export class TableReader {
@@ -82,7 +75,6 @@ export class TableReader {
   private readonly context: ReadContext;
   private readonly pkg: OdsPackage | null;
   private readonly grid: TableGridReader;
-  private readonly chart = new ChartSheetProbe();
   private readonly checkboxes: CheckboxCollector;
   private readonly held: XmlElement[] = [];
   private readonly children: Array<{ readonly element: XmlElement; readonly afterGrid: boolean }> = [];
@@ -148,11 +140,8 @@ export class TableReader {
   row(element: XmlElement): void {
     this.nextRow = Math.min(this.nextRow + readPositive(element, Table('number-rows-repeated')), MAX_ROWS);
     this.sawRow = true;
-    this.chart.row(element);
     this.checkboxes.row(element);
-    // A chart sheet needs a probe to its end (pkg is how a chart is found, so none means none).
-    const waiting = (this.pkg !== null && !this.chart.settled) || this.checkboxes.pending;
-    if (waiting) {
+    if (this.checkboxes.pending) {
       this.held.push(element);
       return;
     }
@@ -162,7 +151,6 @@ export class TableReader {
 
   /** A child of the table outside its grid, once complete. */
   child(element: XmlElement, afterGrid: boolean): void {
-    this.chart.nonGridChild();
     // The table's first office:forms names its checkboxes; it comes before the grid.
     if (!this.sawForms && element.is(Office('forms'))) {
       this.sawForms = true;
@@ -177,9 +165,6 @@ export class TableReader {
   }
 
   finish(): void {
-    // A Cellestra chart sheet is a table holding nothing but the chart's frame in A1; the chart is
-    // modeled and its frame regenerated. A chart anywhere else is preserved like any shape.
-    this.context.chartSheet = OdsCharts.readChartSheet(this.chart, this.pkg, this.sheet) !== null;
     this.checkboxes.finish();
     this.readHeld();
     this.grid.finish();
@@ -479,7 +464,6 @@ function parseCell(element: XmlElement, context: ReadContext): ParsedCell {
 
   const shapes: XmlElement[] = [];
   const { paragraphs, preserved } = splitCellChildren(element, (child) => {
-    if (context.chartSheet) return child.is(Draw('frame')) || isTakenControl(child, context.checkboxIds);
     if (isObjectShape(child)) {
       shapes.push(child.clone());
       return true;

@@ -9,20 +9,31 @@ import {
   type ChartType,
 } from '@cellestra/charts';
 import {
+  CellAddress,
+  CellRange,
+  chartFrameBeside,
+  ChartEditCommands,
   ChartTableBinding,
   expandWholeLines,
+  findObject,
   parseChartRange,
   findTableByName,
+  nextObjectName,
+  NEW_CHART_HEIGHT,
+  NEW_CHART_WIDTH,
+  ObjectEditCommands,
   seedChartFromRange,
+  type ChartObject,
+  type ObjectFrame,
   type Workbook,
   type Worksheet,
 } from '@cellestra/core';
-import { pickSheet, resolveRange } from '../infra/cells.ts';
+import { pickSheet, resolveCell, resolveRange } from '../infra/cells.ts';
 import type { EditSession } from '../infra/editSession.ts';
 import { CliError } from '../infra/errors.ts';
 
 /**
- * Chart sheets from the command line — the headless face of Insert ▸ Chart Sheet. A chart is seeded
+ * Floating charts from the command line — the headless face of Insert ▸ Chart (PRD §8.18). A chart is seeded
  * from a tabular range (`from`) or wired field by field (`values`, `categories`, `xValues`,
  * `bubbleSizes`, `names`); each type accepts only the fields it can plot, checked up front. A
  * `from` that names a table binds the chart to it, so it follows the table as it grows.
@@ -48,18 +59,124 @@ export interface ChartLook {
 /** A chart type as the CLI prints it, all lowercase: `filledRadar` → `filledradar`. */
 const spellType = (type: ChartType): string => type.toLowerCase();
 
-/** Build, validate, and add one chart sheet — shared by the `chart` verb and `apply`. */
+/** Where a new chart goes: its sheet, top-left cell, size (`480x288`, px) and name. All optional. */
+export interface ChartPlace {
+  readonly sheet: string | null;
+  readonly at: string | null;
+  readonly size: string | null;
+  readonly name: string | null;
+}
+
+/** A chart found by sheet and name: what `charts show|update|remove` act on. */
+export interface FoundChart {
+  readonly sheet: Worksheet;
+  readonly object: ChartObject;
+}
+
+/**
+ * Build, validate, and add one floating chart — shared by the `chart` verb and `apply`. Without
+ * `at` it goes beside the data it plots, as Insert ▸ Chart places it; without `sheet`, on the sheet
+ * its data is on.
+ */
 export function addChart(
   session: EditSession,
   typeText: string,
   look: ChartLook,
   noLegend: boolean,
   data: ChartData,
+  place: ChartPlace,
 ): void {
-  const definition = buildDefinition(session.workbook, typeText, look, noLegend, data);
-  const sheet = session.workbook.addChartSheet(definition);
+  const wb = session.workbook;
+  const definition = buildDefinition(wb, typeText, look, noLegend, data);
+  const sheet = place.sheet !== null ? pickSheet(wb, place.sheet) : dataSheet(wb, data);
+  const name = place.name?.trim() || nextObjectName(sheet.objects, 'Chart');
+  if (findObject(sheet.objects, name))
+    throw new CliError(`There is already an object called '${name}' on ${sheet.name}.`);
+  const size = parseSize(place.size, { width: NEW_CHART_WIDTH, height: NEW_CHART_HEIGHT });
+  let frame: ObjectFrame;
+  if (place.at !== null) {
+    const { address } = resolveCell(wb, place.at, sheet.name);
+    frame = { row: address.row, column: address.column, x: 0, y: 0, ...size };
+  } else {
+    const beside = chartFrameBeside(
+      sheet,
+      ChartEditCommands.plottedBlock(wb, sheet.name, definition) ?? usedOrA1(sheet),
+    );
+    frame = { ...beside, ...size };
+  }
+  session.apply(
+    ObjectEditCommands.add(
+      sheet.name,
+      { kind: 'chart', name, frame, chart: definition, source: null },
+      'Insert Chart',
+    ),
+  );
   session.field('sheet', sheet.name);
-  session.note(`Added chart sheet '${sheet.name}'.`);
+  session.field('name', name);
+  session.field('at', CellAddress.of(frame.row, frame.column).toString());
+  session.note(
+    `Added chart '${name}' on ${sheet.name} at ${CellAddress.of(frame.row, frame.column).toString()}.`,
+  );
+}
+
+/** The sheet the chart's data is on: its `from` range or table, else its first values range. */
+function dataSheet(workbook: Workbook, data: ChartData): Worksheet {
+  const from = data.from?.trim() ?? '';
+  if (from !== '') {
+    const table = findTableByName(workbook, from);
+    if (table) return table.sheet;
+    return resolveRange(workbook, from).sheet;
+  }
+  const first = data.values[0];
+  const range = first ? parseChartRange(first) : null;
+  return pickSheet(workbook, range?.sheet ?? null);
+}
+
+const usedOrA1 = (sheet: Worksheet): CellRange => sheet.getUsedRange() ?? CellRange.tryParse('A1')!;
+
+/** `480x288` (px) as a size; `fallback` when not given. */
+export function parseSize(
+  text: string | null,
+  fallback: { width: number; height: number },
+): { width: number; height: number } {
+  if (text === null || text.trim() === '') return fallback;
+  const match = /^\s*(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)\s*$/i.exec(text);
+  const width = match ? Number(match[1]) : NaN;
+  const height = match ? Number(match[2]) : NaN;
+  if (!(width >= 1 && height >= 1))
+    throw new CliError(`'${text}' is not a size. Write it as WIDTHxHEIGHT in px, like 480x288.`);
+  return { width, height };
+}
+
+/**
+ * The chart called `name` on `sheet`. Without a name, the sheet's only chart; without a sheet, the
+ * chart of that name on any sheet, or the workbook's only chart.
+ */
+export function findChart(workbook: Workbook, sheetName: string | null, name: string | null): FoundChart {
+  const all: FoundChart[] = [];
+  for (const sheet of workbook.worksheets) {
+    if (sheetName !== null && sheet.name.toLowerCase() !== sheetName.toLowerCase()) continue;
+    for (const object of sheet.objects)
+      if (
+        object.kind === 'chart' &&
+        (name === null || object.name.toLowerCase() === name.trim().toLowerCase())
+      )
+        all.push({ sheet, object });
+  }
+  if (sheetName !== null) pickSheet(workbook, sheetName); // names the sheet in the error
+  if (all.length === 1) return all[0]!;
+  const where = sheetName === null ? 'the workbook' : `'${sheetName}'`;
+  if (all.length === 0)
+    throw new CliError(
+      name === null
+        ? `There is no chart on ${where}. \`cellestra charts list\` shows them.`
+        : `There is no chart called '${name}' on ${where}. \`cellestra charts list\` shows them.`,
+    );
+  throw new CliError(
+    `${where} has ${all.length} charts${name === null ? '' : ` called '${name}'`}: name one with --sheet and --name (${all
+      .map((c) => `${c.sheet.name}/${c.object.name}`)
+      .join(', ')}).`,
+  );
 }
 
 /**
@@ -68,14 +185,14 @@ export function addChart(
  */
 export function updateChart(
   session: EditSession,
-  sheetName: string,
+  found: FoundChart,
   typeText: string | null,
   look: ChartLook,
   legend: boolean | null,
   data: ChartData,
 ): void {
-  const sheet = chartSheet(session.workbook, sheetName);
-  const current = sheet.chart!;
+  const { sheet, object } = found;
+  const current = object.chart;
   const seeded = data.from !== null && data.from.length > 0;
   const rebuildData = data.values.length > 0 || seeded;
   const chartType = typeText === null ? current.type : parseType(typeText);
@@ -121,24 +238,21 @@ export function updateChart(
   }
 
   next.objectName = current.objectName; // the same embedded object, rewritten
-  sheet.chart = next;
+  session.apply(ChartEditCommands.setChart(sheet.name, object.name, next));
   session.field('sheet', sheet.name);
-  session.note(`Updated chart sheet '${sheet.name}'.`);
-}
-
-export function chartSheet(workbook: Workbook, name: string): Worksheet {
-  const sheet = pickSheet(workbook, name);
-  if (!sheet.isChartSheet) {
-    throw new CliError(`'${sheet.name}' is not a chart sheet. \`cellestra charts list\` shows them.`);
-  }
-  return sheet;
+  session.field('name', object.name);
+  session.note(`Updated chart '${object.name}' on ${sheet.name}.`);
 }
 
 /** Everything a chart is, as JSON — what `charts show` prints and `charts list` summarizes. */
-export function describeChart(sheet: Worksheet): Record<string, unknown> {
-  const c = sheet.chart!;
+export function describeChart({ sheet, object }: FoundChart): Record<string, unknown> {
+  const c = object.chart;
+  const { frame } = object;
   return {
     sheet: sheet.name,
+    name: object.name,
+    at: CellAddress.of(frame.row, frame.column).toString(),
+    size: `${round(frame.width)}x${round(frame.height)}`,
     type: spellType(c.type),
     title: c.title,
     stacking: c.stacking === 'none' ? null : c.stacking,
@@ -165,6 +279,9 @@ export function describeChart(sheet: Worksheet): Record<string, unknown> {
 }
 
 export const chartTypeName = spellType;
+
+/** px to one decimal: a size saved in cm reads back a hair off (300 px is 7.938 cm, read as 300.02). */
+const round = (n: number): number => Math.round(n * 10) / 10;
 
 function buildDefinition(
   workbook: Workbook,
@@ -217,7 +334,7 @@ function buildExplicit(definition: ChartDefinition, type: ChartType, data: Chart
 }
 
 /**
- * Seed the chart from `from`, the way Insert ▸ Chart Sheet seeds it from a selection: a table name
+ * Seed the chart from `from`, the way Insert ▸ Chart seeds it from a selection: a table name
  * binds the chart to the table (text column as categories, number columns as series); a range is
  * read as a tabular block.
  */

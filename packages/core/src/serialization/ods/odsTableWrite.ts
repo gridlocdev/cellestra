@@ -9,7 +9,6 @@ import type { Worksheet } from '../../model/worksheet.ts';
 import { XmlElement, XmlText } from '../../xml/index.ts';
 import { writeCellStyle } from './odsCellStyleRuns.ts';
 import { writeCellValue } from './odsCellValue.ts';
-import { OdsCharts } from './odsCharts.ts';
 import { addTableForms, checkboxCells, checkboxControl, checkboxForm } from './odsCheckboxes.ts';
 import { appendParagraphText } from './odsContentShared.ts';
 import { LineContainers } from './odsLineContainers.ts';
@@ -101,9 +100,6 @@ export function writeTable(
     { sheet, registry, validations, lastColumn, checkboxes, merges, objects },
     lastRow,
   );
-
-  // A chart sheet embeds its chart as an ODF draw frame (the object was written by writeObjects).
-  if (sheet.isChartSheet) OdsCharts.injectFrame(table, sheet);
 
   addLocalNamedExpressions(table, workbook, sheet, preserved?.namedExpressions ?? []);
   for (const child of preserved?.after ?? []) table.add(child.clone());

@@ -506,6 +506,7 @@ describe('grid focus at launch', () => {
       openList: () => false,
       topLeft: () => ({ row: 0, column: 0 }),
       revealCell: () => {},
+      revealFrame: () => {},
     };
 
     doc.activeElement = body;
@@ -914,46 +915,76 @@ describe('name box', () => {
   });
 });
 
-describe('chart sheets', () => {
-  it('leave styles and CSV export alone', async () => {
-    const { buildCommands } = await import('../src/app/commands.ts');
-    const { createChart } = await import('@cellestra/charts');
+describe('floating charts', () => {
+  // Selecting a chart focuses it on the next frame: there is no page to draw it on here.
+  globalThis.requestAnimationFrame ??= (() => 0) as typeof requestAnimationFrame;
+
+  async function withData() {
     const app = await makeApp();
+    const sheet = app.sheet;
+    const rows = [
+      ['Region', 'Q1', 'Q2'],
+      ['North', 10, 5],
+      ['South', 20, 8],
+    ];
+    rows.forEach((row, r) =>
+      row.forEach((v, c) =>
+        sheet.setValue(r, c, typeof v === 'number' ? CellValue.number(v) : CellValue.text(v)),
+      ),
+    );
+    app.session.touch();
+    return app;
+  }
+
+  it('Insert Chart plots the region around the cell beside it, selected, and undo takes it away', async () => {
+    const { buildCommands } = await import('../src/app/commands.ts');
+    const app = await withData();
     const catalog = buildCommands(app);
-    const exportCsv = catalog.get('file.exportCsv')!;
-    expect(catalog.isEnabled(exportCsv)).toBe(true);
-    app.insertChartSheet(createChart());
-    expect(app.sheet.isChartSheet).toBe(true);
-    expect(catalog.isEnabled(exportCsv)).toBe(false);
-    const undoable = app.session.canUndo.peek();
-    app.style('Bold', (st) => ({ ...st, font: { ...st.font, bold: true } }));
-    expect(app.session.canUndo.peek()).toBe(undoable);
-    expect(app.sheet.find(0, 0)).toBeUndefined();
+    app.selection.select(1, 1);
+    catalog.run('insert.chart');
+    expect(app.sheet.objects.map((o) => o.name)).toEqual(['Chart 1']);
+    expect(app.objects.selected.value).toEqual(['Chart 1']);
+    // The status line names the chart, not the cell the cursor was on.
+    expect(app.session.lastAction.value).toBe('Inserted chart');
+    const target = app.charts.target.value!;
+    expect(target.object.frame).toMatchObject({ row: 0, column: 4 });
+    expect(target.object.chart.series.map((x) => x.valuesReference)).toEqual([
+      `${app.sheetName}.B2:B3`,
+      `${app.sheetName}.C2:C3`,
+    ]);
+    // The Chart menu acts on it; Bold waits for the cells.
+    expect(catalog.isEnabled(catalog.get('chart.type.line')!)).toBe(true);
+    expect(catalog.isEnabled(catalog.get('format.bold')!)).toBe(false);
+    catalog.run('chart.type.line');
+    expect(app.charts.active?.type).toBe('line');
+    app.session.undo();
+    app.session.undo();
+    expect(app.sheet.objects).toEqual([]);
   });
 
-  it('pick a chart field on the data sheet: Enter fills it and returns, Escape changes nothing', async () => {
-    const { createChart, createSeries } = await import('@cellestra/charts');
-    const app = await makeApp();
+  it('pick a chart field on the sheet: Enter fills it and selects the chart again, Escape changes nothing', async () => {
+    const app = await withData();
     const data = app.sheetName;
-    app.insertChartSheet(createChart({ series: [createSeries({ valuesReference: `${data}.B2:B4` })] }));
-    const chartSheet = app.sheet;
+    app.selection.selectRange({ top: 0, left: 0, bottom: 2, right: 1 });
+    app.charts.insert();
+    const chart = () => app.charts.target.value!.object.chart;
 
-    app.startChartPick({ kind: 'values', series: 0 });
-    expect(app.sheetName).toBe(data);
-    expect(app.range.toString()).toBe('B2:B4'); // the field's current range, selected
-    expect(app.chartPick.value?.label).toBe('series 1 values');
-    app.selection.selectRange({ top: 1, left: 2, bottom: 5, right: 2 });
-    app.finishChartPick();
-    expect(app.sheet).toBe(chartSheet);
-    expect(app.chartPick.value).toBeNull();
-    expect(chartSheet.chart!.series[0]!.valuesReference).toBe(`${data}.C2:C6`);
+    app.charts.startPick({ kind: 'values', series: 0 });
+    expect(app.range.toString()).toBe('B2:B3'); // the field's current range, selected
+    expect(app.charts.pick.value?.label).toBe('series 1 values');
+    expect(app.charts.target.value).not.toBeNull(); // the panel stays while cells are picked
+    app.selection.selectRange({ top: 1, left: 2, bottom: 2, right: 2 });
+    app.charts.finishPick();
+    expect(app.charts.pick.value).toBeNull();
+    expect(app.objects.selected.value).toEqual(['Chart 1']);
+    expect(chart().series[0]!.valuesReference).toBe(`${data}.C2:C3`);
     app.session.undo();
-    expect(chartSheet.chart!.series[0]!.valuesReference).toBe(`${data}.B2:B4`);
+    expect(chart().series[0]!.valuesReference).toBe(`${data}.B2:B3`);
 
-    app.startChartPick({ kind: 'categories' });
-    app.cancelChartPick();
-    expect(app.sheet).toBe(chartSheet);
-    expect(chartSheet.chart!.categoriesReference).toBeNull();
+    app.charts.startPick({ kind: 'categories' });
+    app.charts.cancelPick();
+    expect(app.objects.selected.value).toEqual(['Chart 1']);
+    expect(chart().categoriesReference).toBe(`${data}.A2:A3`);
   });
 });
 

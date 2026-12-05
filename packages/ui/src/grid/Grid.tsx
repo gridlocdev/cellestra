@@ -1,6 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { effect, signal, type ReadonlySignal } from '@preact/signals';
-import { Defaults, type CellStyle, type CellValue, type StylePool, type Worksheet } from '@cellestra/core';
+import {
+  Defaults,
+  type CellStyle,
+  type CellValue,
+  type ObjectFrame,
+  type StylePool,
+  type Worksheet,
+} from '@cellestra/core';
 import { chromeButtons, hitChrome, TOUCH_REACH, type ChromeButton } from './chrome.ts';
 import { fillDownTarget, fillTarget } from './formulaEdit.ts';
 import { InlineEdit, type CellAt, type FormulaAssist as Assist, type InlineEditDeps } from './inlineEdit.ts';
@@ -127,6 +134,8 @@ export interface GridController {
   topLeft(): { row: number; column: number };
   /** Scroll so a cell shows (an object's anchor, when Tab moves to it). */
   revealCell(row: number, column: number): void;
+  /** Scroll so an object's whole frame shows, or its top-left corner when it is bigger than the grid. */
+  revealFrame(frame: ObjectFrame): void;
 }
 
 const MIN_COLUMN_WIDTH = 16;
@@ -1279,6 +1288,13 @@ export function Grid({
         return { row: v.rowAt(v.paneY), column: v.columnAt(v.paneX) };
       },
       revealCell: (row, column) => reveal(row, column),
+      revealFrame: (frame) => {
+        const v = state.current.viewport ?? viewport();
+        const right = v.columns.indexAt(v.columns.offset(frame.column) + frame.x + frame.width - 1);
+        const bottom = v.rows.indexAt(v.rows.offset(frame.row) + frame.y + frame.height - 1);
+        reveal(bottom, right);
+        reveal(frame.row, frame.column);
+      },
     };
 
   return (

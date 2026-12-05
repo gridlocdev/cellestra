@@ -3,6 +3,7 @@ import { renderHelp, type CommandSpec } from './spec.ts';
 import { apply } from './commands/apply.ts';
 import { cat, convert, evalCommand, get, info, recalc, set, sheets, validate } from './commands/baseline.ts';
 import { chart, charts } from './commands/chart.ts';
+import { objects } from './commands/objects.ts';
 import {
   cleanUp,
   dataValidation,
@@ -141,9 +142,10 @@ export function buildRoot(version: string): CommandSpec {
       pageSetup,
       // Printing — the headless face of File ▸ Export PDF.
       print,
-      // Chart sheets — the headless face of Insert ▸ Chart Sheet.
+      // Charts and other objects on a sheet — the headless face of Insert ▸ Chart.
       chart,
       charts,
+      objects,
     ],
     run(p, con) {
       const path = p.argOrNull('file');

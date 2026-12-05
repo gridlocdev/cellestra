@@ -1,5 +1,6 @@
 import { createChart, createSeries } from '@cellestra/charts';
 import { describe, expect, it } from 'vitest';
+import { addChart, chartOn } from '../support/charts.ts';
 import {
   CellRange,
   CellValue,
@@ -125,15 +126,15 @@ describe('ChartTableBinding.unavailableTypes', () => {
 describe('ChartEditCommands.makeTableForChart', () => {
   it('makes the data a table and binds the chart to it, in one undo step', () => {
     const wb = book();
-    const sheet = wb.addChartSheet(rangeChart());
-    const plan = ChartEditCommands.makeTableForChart(wb, sheet.name, 'Sales');
+    const sheet = addChart(wb, rangeChart());
+    const plan = ChartEditCommands.makeTableForChart(wb, sheet.name, 'Chart 1', 'Sales');
     if (!plan.ok) throw new Error(plan.reason);
     const history = new EditHistory(wb);
     history.execute(plan.command);
     expect(wb.findSheet('Data')!.tables.map((t) => [t.name, t.range.toString()])).toEqual([
       ['Sales', 'A1:C4'],
     ]);
-    expect(sheet.chart?.source).toEqual({
+    expect(chartOn(sheet)?.source).toEqual({
       table: 'Sales',
       categoryColumn: 'Region',
       series: [
@@ -143,26 +144,28 @@ describe('ChartEditCommands.makeTableForChart', () => {
     });
     history.undo();
     expect(wb.findSheet('Data')!.tables).toEqual([]);
-    expect(sheet.chart?.source).toBeNull();
-    expect(sheet.chart?.series[0]!.valuesReference).toBe('Data.B2:B4');
+    expect(chartOn(sheet)?.source).toBeNull();
+    expect(chartOn(sheet)?.series[0]!.valuesReference).toBe('Data.B2:B4');
   });
 
   it('adds a header row to data without one, and the chart still binds', () => {
     const wb = book(false);
-    const sheet = wb.addChartSheet(rangeChart(1, 3));
-    const plan = ChartEditCommands.makeTableForChart(wb, sheet.name, 'Sales');
+    const sheet = addChart(wb, rangeChart(1, 3));
+    const plan = ChartEditCommands.makeTableForChart(wb, sheet.name, 'Chart 1', 'Sales');
     if (!plan.ok) throw new Error(plan.reason);
     new EditHistory(wb).execute(plan.command);
-    expect(sheet.chart?.source?.series).toHaveLength(2);
-    expect(sheet.chart?.series[0]!.valuesReference).toBe('Data.B2:B4');
+    expect(chartOn(sheet)?.source?.series).toHaveLength(2);
+    expect(chartOn(sheet)?.series[0]!.valuesReference).toBe('Data.B2:B4');
   });
 
   it('refuses a bad name or a chart whose data can’t be one table', () => {
     const wb = book();
-    const sheet = wb.addChartSheet(rangeChart());
-    expect(ChartEditCommands.makeTableForChart(wb, sheet.name, 'A1')).toMatchObject({ ok: false });
-    const empty = wb.addChartSheet(createChart());
-    expect(ChartEditCommands.makeTableForChart(wb, empty.name, 'Sales')).toMatchObject({ ok: false });
+    const sheet = addChart(wb, rangeChart());
+    expect(ChartEditCommands.makeTableForChart(wb, sheet.name, 'Chart 1', 'A1')).toMatchObject({ ok: false });
+    const empty = addChart(wb, createChart());
+    expect(ChartEditCommands.makeTableForChart(wb, empty.name, 'Chart 1', 'Sales')).toMatchObject({
+      ok: false,
+    });
   });
 });
 

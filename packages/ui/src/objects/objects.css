@@ -86,3 +86,25 @@
 .cs-objects-dragging .cs-object-selected {
   opacity: 0.85;
 }
+
+/* A chart drawn at its design size and shrunk to the frame (PRD §8.18). */
+.cs-object-chart {
+  transform-origin: 0 0;
+}
+
+/* The quick aggregate menu at a selected chart's top-right corner (PRD §8.18). */
+.cs-object-aggregate {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  font-size: 0.75rem;
+  padding: 2px 20px 2px 6px;
+  border-radius: 4px;
+  pointer-events: auto;
+}
+@media (pointer: coarse) {
+  .cs-object-aggregate {
+    font-size: 1rem;
+    min-height: 44px;
+  }
+}

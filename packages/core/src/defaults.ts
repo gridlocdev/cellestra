@@ -5,7 +5,6 @@
 export const Defaults = {
   firstSheetName: 'Sheet1',
   sheetNamePrefix: 'Sheet',
-  chartSheetNamePrefix: 'Chart',
   fontFamily: 'Helvetica Neue',
   fontSizePoints: 10,
   /** ≈ 8 characters at the default font. */
@@ -21,11 +20,6 @@ export const Defaults = {
 /** Next unused default sheet name (Sheet2, Sheet3, …), case-insensitive. */
 export function nextSheetName(existing: Iterable<string>): string {
   return nextName(Defaults.sheetNamePrefix, existing);
-}
-
-/** Next unused chart-sheet name (Chart1, Chart2, …). */
-export function nextChartSheetName(existing: Iterable<string>): string {
-  return nextName(Defaults.chartSheetNamePrefix, existing);
 }
 
 function nextName(prefix: string, existing: Iterable<string>): string {

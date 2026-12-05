@@ -202,10 +202,9 @@ export {
   CHART_TYPE_LABELS,
   chartFamily,
   type ChartFamily,
-  ChartSheetView,
-  type ChartSheetViewProps,
   drawAsOptions,
-} from './charts/ChartSheetView.tsx';
+} from './charts/chartPanelParts.tsx';
+export { ChartPanel, type ChartPanelProps } from './charts/ChartPanel.tsx';
 export { ConditionalFormatDialog } from './components/ConditionalFormatDialog.tsx';
 export { printInFrame } from './print/printFrame.ts';
 export { draftOf, type PageSetupDraft, setupOf } from './components/pageSetupForm.ts';

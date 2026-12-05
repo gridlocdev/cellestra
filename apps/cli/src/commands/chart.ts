@@ -3,13 +3,13 @@ import { writeReport } from '../infra/report.ts';
 import { load } from '../infra/workspace.ts';
 import type { CommandSpec, OptionSpec } from '../spec.ts';
 import { dispatch } from './apply.ts';
-import { addChart, chartSheet, chartTypeName, describeChart } from './chartOps.ts';
+import { addChart, chartTypeName, describeChart, findChart, type FoundChart } from './chartOps.ts';
 import { editTarget, fileArg, inPlaceOpt, jsonOpt, outputOpt } from './options.ts';
 import { onOff } from './layout.ts';
 
 /**
- * Chart sheets from the command line — the headless face of the desktop's Insert ▸ Chart Sheet. The
- * result round-trips as an ODF embedded chart object, same as a GUI-made one.
+ * Floating charts from the command line — the headless face of the desktop's Insert ▸ Chart. The
+ * result round-trips as an ODF embedded chart object in a cell-anchored frame, same as a GUI-made one.
  */
 
 const TYPES = 'column|bar|line|area|pie|doughnut|scatter|bubble|radar|filled-radar';
@@ -23,9 +23,13 @@ const greedy = (name: string, description: string): OptionSpec => ({
 
 export const chart: CommandSpec = {
   name: 'chart',
-  description: 'Add a chart sheet plotting data from the workbook',
+  description: 'Add a chart on a sheet, beside the data it plots',
   args: [fileArg()],
   options: [
+    { name: '--sheet', description: 'The sheet the chart floats on (default: the sheet its data is on)' },
+    { name: '--at', description: 'The cell under its top-left corner (default: beside the data)' },
+    { name: '--size', description: 'WIDTHxHEIGHT in px (default 480x288)' },
+    { name: '--name', description: 'Its name, unique on the sheet (default Chart 1, Chart 2…)' },
     { name: '--type', description: TYPES, default: 'column' },
     { name: '--title', description: 'Chart title' },
     {
@@ -74,30 +78,40 @@ export const chart: CommandSpec = {
           bubbleSizes: p.str('--bubble-sizes'),
           from: p.str('--from'),
         },
+        { sheet: p.str('--sheet'), at: p.str('--at'), size: p.str('--size'), name: p.str('--name') },
       ),
     );
   },
 };
 
+const whichChart: readonly OptionSpec[] = [
+  { name: '--sheet', description: 'The sheet the chart is on' },
+  { name: '--name', description: 'The chart’s name (needed when the sheet has more than one)' },
+];
+
 export const charts: CommandSpec = {
   name: 'charts',
-  description: "List, show, update, or remove the workbook's chart sheets",
+  description: "List, show, update, or remove the workbook's charts",
   subcommands: [
     {
       name: 'list',
-      description: 'List chart sheets: name, type, title, series',
+      description: 'List charts: sheet, name, type, title, series',
       args: [fileArg()],
       options: [jsonOpt],
       run(p, con) {
         const loaded = load(con, p.arg('file'), 'ods', null);
-        const sheets = loaded.workbook.worksheets.filter((s) => s.isChartSheet);
+        const found: FoundChart[] = loaded.workbook.worksheets.flatMap((sheet) =>
+          sheet.objects.flatMap((object) => (object.kind === 'chart' ? [{ sheet, object }] : [])),
+        );
         if (p.flag('--json')) {
-          writeReport(con, sheets.map(describeChart));
+          writeReport(con, found.map(describeChart));
           return 0;
         }
-        for (const sheet of sheets) {
-          const c = sheet.chart!;
-          con.outLine(`${sheet.name}\t${chartTypeName(c.type)}\t${c.title ?? ''}\t${c.series.length} series`);
+        for (const { sheet, object } of found) {
+          const c = object.chart;
+          con.outLine(
+            `${sheet.name}\t${object.name}\t${chartTypeName(c.type)}\t${c.title ?? ''}\t${c.series.length} series`,
+          );
         }
         return 0;
       },
@@ -105,25 +119,27 @@ export const charts: CommandSpec = {
     {
       name: 'show',
       description: "Print a chart's definition as JSON",
-      args: [fileArg(), { name: 'sheet', description: 'The chart sheet' }],
+      args: [fileArg()],
+      options: whichChart,
       run(p, con) {
         const loaded = load(con, p.arg('file'), 'ods', null);
-        writeReport(con, describeChart(chartSheet(loaded.workbook, p.arg('sheet'))));
+        writeReport(con, describeChart(findChart(loaded.workbook, p.str('--sheet'), p.str('--name'))));
         return 0;
       },
     },
     {
       name: 'remove',
-      description: 'Remove a chart sheet',
-      args: [fileArg(), { name: 'sheet', description: 'The chart sheet to remove' }],
-      options: [inPlaceOpt, outputOpt, jsonOpt],
-      run: (p, con) => dispatch(p, con, 'chart-remove', { sheet: p.arg('sheet') }),
+      description: 'Remove a chart',
+      args: [fileArg()],
+      options: [...whichChart, inPlaceOpt, outputOpt, jsonOpt],
+      run: (p, con) => dispatch(p, con, 'chart-remove', { sheet: p.str('--sheet'), name: p.str('--name') }),
     },
     {
       name: 'update',
       description: 'Change a chart: any option given replaces that part; data options rebuild the series',
-      args: [fileArg(), { name: 'sheet', description: 'The chart sheet to change' }],
+      args: [fileArg()],
       options: [
+        ...whichChart,
         { name: '--type', description: TYPES },
         { name: '--title', description: 'Chart title' },
         {
@@ -148,7 +164,8 @@ export const charts: CommandSpec = {
         const values = p.multi('--values');
         const names = p.multi('--names');
         return dispatch(p, con, 'chart-update', {
-          sheet: p.arg('sheet'),
+          sheet: p.str('--sheet'),
+          name: p.str('--name'),
           type: p.str('--type'),
           title: p.str('--title'),
           from: p.str('--from'),

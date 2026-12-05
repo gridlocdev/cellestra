@@ -8,6 +8,10 @@ import { SheetDimensions } from '../model/sheetDimensions.ts';
 import type { Workbook } from '../model/workbook.ts';
 import type { Worksheet } from '../model/worksheet.ts';
 import { ActionCommand, type EditCommand, EditResult, requireSheet } from './editCommand.ts';
+import { ObjectEditCommands } from './objectEditCommands.ts';
+import { DataRegion } from '../data/dataRegion.ts';
+import { frameAt, linePosition, type ObjectRect } from '../model/objectGeometry.ts';
+import { findObject, nextObjectName, type ObjectFrame, type SheetObject } from '../model/sheetObject.ts';
 import { clampToUsed, EditCommands, OVERSIZED_CELL_CAP } from './editCommands.ts';
 import { tableNameError, TableCommands } from './tableCommands.ts';
 import { parseChartRange } from '../charts/chartReference.ts';
@@ -24,7 +28,7 @@ function columnRef(sheet: string, column: number, fromRow: number, toRow: number
  * values, for a scatter or bubble chart) and each other column becomes a series, named from a text
  * header row when present. A single column becomes one unnamed series with no categories. Nothing
  * when fewer than two rows are given. A huge range (whole columns, the whole sheet) is cut to the
- * used cells first, or it would chart every row. Insert ▸ Chart Sheet and the CLI's `chart --from`
+ * used cells first, or it would chart every row. Insert ▸ Chart and the CLI's `chart --from`
  * share it.
  */
 export function seedChartFromRange(definition: ChartDefinition, sheet: Worksheet, selected: CellRange): void {
@@ -53,27 +57,89 @@ export function seedChartFromRange(definition: ChartDefinition, sheet: Worksheet
   }
 }
 
+/** The block of cells a chart plots on `sheet` (its table, or the block its ranges span), or null. */
+function plottedBlock(workbook: Workbook, sheet: string, chart: ChartDefinition): CellRange | null {
+  const same = (name: string): boolean => name.toLowerCase() === sheet.toLowerCase();
+  if (chart.source) {
+    const found = findTableByName(workbook, chart.source.table);
+    return found && same(found.sheet.name) ? found.table.range : null;
+  }
+  const region = ChartTableBinding.tableRegion(workbook, chart);
+  return region && same(region.sheet) ? region.range : null;
+}
+
 /** The edit that makes a chart's data a table and binds the chart to it, or why it can't. */
 export type ChartTablePlan =
   { readonly ok: true; readonly command: EditCommand } | { readonly ok: false; readonly reason: string };
 
+/** A new chart's size in px (PRD §8.18). */
+export const NEW_CHART_WIDTH = 480;
+export const NEW_CHART_HEIGHT = 288;
+
+/** The floating chart called `name` on `sheet`, or null. */
+export function findChart(workbook: Workbook, sheet: string, name: string): ChartDefinition | null {
+  const found = findObject(workbook.findSheet(sheet)?.objects ?? [], name);
+  return found?.kind === 'chart' ? found.chart : null;
+}
+
+/** Whether any cell under `rect` (sheet px) has a value or a formula. */
+function coversData(sheet: Worksheet, rect: ObjectRect): boolean {
+  const used = sheet.getUsedRange();
+  if (!used) return false;
+  const start = frameAt(sheet, rect);
+  const end = frameAt(sheet, { ...rect, left: rect.left + rect.width, top: rect.top + rect.height });
+  for (let row = Math.max(start.row, used.top); row <= Math.min(end.row, used.bottom); row++)
+    for (let column = Math.max(start.column, used.left); column <= Math.min(end.column, used.right); column++)
+      if (sheet.getValue(row, column).kind !== 'empty') return true;
+  return false;
+}
+
+/**
+ * Where Insert ▸ Chart puts a chart of `block` (PRD §8.18): one column right of the block, level
+ * with its top row; when that box covers data, one row below the block, level with its left column;
+ * when that covers data too, right of the block anyway.
+ */
+export function chartFrameBeside(sheet: Worksheet, block: CellRange): ObjectFrame {
+  const size = { width: NEW_CHART_WIDTH, height: NEW_CHART_HEIGHT };
+  const right = {
+    ...size,
+    left: linePosition(sheet, 'column', block.right + 2),
+    top: linePosition(sheet, 'row', block.top),
+  };
+  if (!coversData(sheet, right)) return frameAt(sheet, right);
+  const below = {
+    ...size,
+    left: linePosition(sheet, 'column', block.left),
+    top: linePosition(sheet, 'row', block.bottom + 2),
+  };
+  return frameAt(sheet, coversData(sheet, below) ? right : below);
+}
+
 export const ChartEditCommands = {
-  /** Replace a chart sheet's definition (undo restores the previous one). */
-  setChart(sheet: string, next: ChartDefinition): EditCommand {
-    let previous: ChartDefinition | null = null;
-    return new ActionCommand(
-      'Edit Chart',
-      (wb) => {
-        const target = requireSheet(wb, sheet);
-        previous = target.chart;
-        target.chart = next;
-        return EditResult.none;
-      },
-      (wb) => {
-        requireSheet(wb, sheet).chart = previous;
-        return EditResult.none;
-      },
-    );
+  plottedBlock,
+
+  /**
+   * Insert ▸ Chart: a chart of `range` on `sheetName` (`chartFromRange`), placed beside the block it
+   * plots, as one undo step. `range` is the selection, or the current region around a single cell.
+   */
+  insert(
+    workbook: Workbook,
+    sheetName: string,
+    range: CellRange,
+    options: { readonly name?: string; readonly frame?: ObjectFrame; readonly chart?: ChartDefinition } = {},
+  ): { readonly command: EditCommand; readonly name: string } {
+    const sheet = requireSheet(workbook, sheetName);
+    const block = range.isSingleCell ? DataRegion.currentRegion(sheet, range.top, range.left) : range;
+    const chart = options.chart ?? ChartEditCommands.chartFromRange(workbook, sheetName, block);
+    const name = options.name?.trim() || nextObjectName(sheet.objects, 'Chart');
+    const frame = options.frame ?? chartFrameBeside(sheet, plottedBlock(workbook, sheetName, chart) ?? block);
+    const object: SheetObject = { kind: 'chart', name, frame, chart, source: null };
+    return { command: ObjectEditCommands.add(sheetName, object, 'Insert Chart'), name };
+  },
+
+  /** Replace the definition of the floating chart `name` on `sheet` (undo restores the previous one). */
+  setChart(sheet: string, name: string, next: ChartDefinition): EditCommand {
+    return ObjectEditCommands.setChart(sheet, name, next);
   },
 
   /**
@@ -81,9 +147,10 @@ export const ChartEditCommands = {
    * (`ChartTableBinding.tableRegion`) becomes a table called `name`, with a header row of labels
    * (one is added when the data has none), and the chart on `chartSheet` then plots the table's
    * columns by name. Each range binds to the column it sits in, so a range a row short still binds.
+   * The chart is `chartName` on `chartSheet`.
    */
-  makeTableForChart(workbook: Workbook, chartSheet: string, name: string): ChartTablePlan {
-    const chart = workbook.findSheet(chartSheet)?.chart ?? null;
+  makeTableForChart(workbook: Workbook, chartSheet: string, chartName: string, name: string): ChartTablePlan {
+    const chart = findChart(workbook, chartSheet, chartName);
     const region = chart ? ChartTableBinding.tableRegion(workbook, chart) : null;
     if (!region) return { ok: false, reason: 'The chart’s data can’t be made into one table.' };
     const error = tableNameError(workbook, name.trim());
@@ -93,19 +160,22 @@ export const ChartEditCommands = {
       name: name.trim(),
     });
     if (!plan.ok) return { ok: false, reason: 'The chart’s data overlaps a table.' };
-    let previous: ChartDefinition | null = null;
+    let previous: readonly SheetObject[] | null = null;
     const bind = new ActionCommand(
       'Plot Table Columns',
       (wb) => {
         // The table exists now, and a header row it inserted has moved the chart's ranges down.
         const target = requireSheet(wb, chartSheet);
-        previous = target.chart;
-        const result = previous ? ChartTableBinding.fromRanges(wb, previous, { wholeColumns: true }) : null;
-        if (result?.ok) target.chart = result.chart;
+        previous = target.objects;
+        const object = findObject(previous, chartName);
+        if (object?.kind !== 'chart') return EditResult.none;
+        const result = ChartTableBinding.fromRanges(wb, object.chart, { wholeColumns: true });
+        if (result.ok)
+          target.objects = previous.map((o) => (o === object ? { ...object, chart: result.chart } : o));
         return EditResult.none;
       },
       (wb) => {
-        requireSheet(wb, chartSheet).chart = previous;
+        if (previous) requireSheet(wb, chartSheet).objects = previous;
         return EditResult.none;
       },
     );
@@ -113,16 +183,16 @@ export const ChartEditCommands = {
   },
 
   /**
-   * The default chart for a new chart sheet, built from `range` on `sheetName` (the editor's
+   * The default chart for Insert ▸ Chart, built from `range` on `sheetName` (the editor's
    * selection). When the selection is in a table (or the sheet has just one table), the chart is
    * bound to that table: its first text column labels the categories and its number columns become
    * series (`ChartTableBinding.seed`). Otherwise, or when the table has no number column, the
-   * selection seeds plain ranges. A chart sheet or a missing sheet gives an empty column chart.
+   * selection seeds plain ranges. A missing sheet gives an empty column chart.
    */
   chartFromRange(workbook: Workbook, sheetName: string, range: CellRange): ChartDefinition {
     const definition = createChart({ type: 'column', title: 'Chart', series: [] });
     const sheet = workbook.findSheet(sheetName);
-    if (!sheet || sheet.isChartSheet) return definition;
+    if (!sheet) return definition;
     const table =
       sheet.tables.find((t) => t.range.contains(range.top, range.left)) ??
       (sheet.tables.length === 1 ? sheet.tables[0] : undefined);
@@ -146,17 +216,17 @@ export const ChartEditCommands = {
     }
     const region = ChartTableBinding.tableRegion(workbook, chart);
     if (region) return { sheet: region.sheet, range: region.range };
-    const fallback = workbook.worksheets.find((s) => !s.isChartSheet)?.name ?? null;
+    const fallback = workbook.worksheets[0]?.name ?? null;
     for (const text of [chart.categoriesReference, ...chart.series.map((s) => s.valuesReference)]) {
       const range = parseChartRange(text);
       const sheet = range ? workbook.findSheet(range.sheet ?? fallback ?? '') : null;
-      if (sheet && !sheet.isChartSheet) return { sheet: sheet.name, range: null };
+      if (sheet) return { sheet: sheet.name, range: null };
     }
     return fallback === null ? null : { sheet: fallback, range: null };
   },
 
   /**
-   * Edit Data Range: the chart re-plotted from one block, as Chart Sheet seeds a new chart (the
+   * Edit Data Range: the chart re-plotted from one block, as Insert ▸ Chart seeds a new chart (the
    * first column labels the categories, the others are series named from a header row), keeping
    * its type and look. A block inside a table binds the chart to that table. Null when the block
    * has nothing to plot.
@@ -168,7 +238,7 @@ export const ChartEditCommands = {
     range: CellRange,
   ): ChartDefinition | null {
     const sheet = workbook.findSheet(sheetName);
-    if (!sheet || sheet.isChartSheet) return null;
+    if (!sheet) return null;
     const next = cloneChart(chart);
     next.categoriesReference = null;
     next.series = [];

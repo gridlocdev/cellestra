@@ -8,9 +8,7 @@ Cellestra is a spreadsheet editor for OpenDocument spreadsheets (`.ods`) that ru
 
 **Workbook**: What you open, edit and save: one `.ods` file with its **Sheets**, **Names** and **Tables**. _Avoid_: spreadsheet (for the file), document, file (for the open workbook). The code's `document` is the workbook's link to its file.
 
-**Sheet**: One page of a **Workbook**: a grid of **Cells**, or a **Chart sheet**. _Avoid_: worksheet, tab (for the sheet itself; the **Sheet tab** is its button)
-
-**Chart sheet**: A **Sheet** that holds one **Chart** in place of a grid.
+**Sheet**: One page of a **Workbook**: a grid of **Cells**, with **Objects** floating over it. _Avoid_: worksheet, tab (for the sheet itself; the **Sheet tab** is its button)
 
 **Saved**: The **Workbook** matches its file. The title and status bar show "Saved" with the time.
 
@@ -72,7 +70,7 @@ Cellestra is a spreadsheet editor for OpenDocument spreadsheets (`.ods`) that ru
 
 ### Charts
 
-**Chart**: A picture of data from a **Table** or from **Ranges**, saved in the `.ods` file.
+**Chart**: A picture of data from a **Table** or from **Ranges**, floating on a **Sheet** as an **Object**, saved in the `.ods` file. **Insert ▸ Chart** puts a new one beside its data.
 
 **Series**: One set of values a **Chart** plots, such as one column of numbers.
 
@@ -92,7 +90,7 @@ Cellestra is a spreadsheet editor for OpenDocument spreadsheets (`.ods`) that ru
 
 **App appearance**: The theme (light, dark or the system's) of the window around the sheet. Set in **Settings…**; **Toggle Dark Mode** switches it.
 
-**Grid theme**: The theme the cells and chart sheets draw in (the row and column headers follow the **App appearance**), shown as **Cell grid** in **Settings…**. It follows the **App appearance** unless it is set on its own. _Avoid_: sheet theme, document theme (a document has no theme of its own)
+**Grid theme**: The theme the cells and charts draw in (the row and column headers follow the **App appearance**), shown as **Cell grid** in **Settings…**. It follows the **App appearance** unless it is set on its own. _Avoid_: sheet theme, document theme (a document has no theme of its own)
 
 **Formula bar**: The line above the grid that shows and edits the **Active cell**'s contents.
 
@@ -135,7 +133,7 @@ Cellestra is a spreadsheet editor for OpenDocument spreadsheets (`.ods`) that ru
 ## Relationships
 
 - A **Workbook** holds one or more **Sheets**, any number of **Names** and **Tables**, and is in one save state at a time: **Saved**, **Edited** or **Not saved**.
-- A **Sheet** is a grid of **Cells** or a **Chart sheet**, never both.
+- A **Chart** always floats on a **Sheet** as an **Object**; there are no chart sheets.
 - A **Table** belongs to one **Sheet**; a **Name** belongs to the **Workbook** or to one **Sheet**.
 - A **Chart** is in **Table mode** or **Range mode** and plots one or more **Series** against its **Categories**.
 - A **List** is one kind of **Validation rule**; its item colours are stored as **Conditional formats**.

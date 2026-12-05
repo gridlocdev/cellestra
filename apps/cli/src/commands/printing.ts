@@ -516,7 +516,6 @@ export const print: CommandSpec = {
     const rangeText = p.str('--range');
     const resolved = rangeText !== null ? resolveRange(workbook, rangeText, p.str('--sheet')) : null;
     const sheet = resolved?.sheet ?? pickSheet(workbook, p.str('--sheet'));
-    if (sheet.isChartSheet) throw new CliError(`'${sheet.name}' is a chart sheet; print a sheet with cells.`);
     const locale = resolveLocale(p.str('--locale')) ?? workbook.settings.effectiveLocale;
     const conditional = new ConditionalStyles(workbook);
     const r = resolved?.range;

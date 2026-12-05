@@ -180,10 +180,18 @@ input[type='number']::-webkit-inner-spin-button {
   flex-direction: column;
 }
 
+/* The grid, and the chart panel at its right while a chart is selected (PRD §8.18). */
+.cs-main-row {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
 /* Grid */
 .cs-grid {
   position: relative;
   flex: 1;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
   outline: none;

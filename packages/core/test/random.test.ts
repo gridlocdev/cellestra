@@ -92,7 +92,7 @@ function adopt(s: State, workbook: Workbook): void {
   s.steps = 0;
 }
 
-const sheets = (s: State): readonly Worksheet[] => s.workbook.worksheets.filter((w) => !w.isChartSheet);
+const sheets = (s: State): readonly Worksheet[] => s.workbook.worksheets;
 const sheet = (s: State, r: Random): Worksheet => r.pick(sheets(s));
 const cell = (r: Random): [number, number] => [r.int(ROWS), r.int(COLUMNS)];
 function range(r: Random, maxRows = 3, maxColumns = 3): CellRange {

@@ -26,7 +26,7 @@ import {
   drawAsOptions,
   fieldKey,
   seriesFieldKinds,
-} from '../src/charts/ChartSheetView.tsx';
+} from '../src/charts/chartPanelParts.tsx';
 
 const S = (values: number[], type: ChartType = 'column', name = 's'): ResolvedSeries => ({
   name,

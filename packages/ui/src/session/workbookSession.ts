@@ -225,15 +225,13 @@ export class WorkbookSession {
   }
 
   /**
-   * The sheet CSV writes. A CSV document is its first grid sheet, whichever sheet is on screen, so
-   * Save never swaps the file's data for a scratch sheet or a chart. An export of an .ods writes
-   * the active sheet, unless that is a chart.
+   * The sheet CSV writes. A CSV document is its first sheet, whichever sheet is on screen, so Save
+   * never swaps the file's data for a scratch sheet. An export of an .ods writes the active sheet.
    */
   csvSheet(format: DocumentFormat = this.#format.peek()): Worksheet {
-    const wb = this.#workbook.peek();
     const active = this.activeSheet.peek();
-    if (format !== 'csv' && !active.isChartSheet) return active;
-    return wb.worksheets.find((s) => !s.isChartSheet) ?? active;
+    if (format !== 'csv') return active;
+    return this.#workbook.peek().worksheets[0] ?? active;
   }
 
   /** Bytes in the document's own format (CSV writes one sheet's displayed values: `csvSheet`). */

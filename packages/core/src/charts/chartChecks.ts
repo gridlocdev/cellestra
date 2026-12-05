@@ -44,7 +44,7 @@ export const ChartChecks = {
     if (!reference || reference.trim() === '') return null;
     const range = parseChartRange(reference);
     const sheet = range ? workbook.findSheet(range.sheet ?? fallbackSheetName(workbook)) : null;
-    if (!range || !sheet || sheet.isChartSheet) return null;
+    if (!range || !sheet) return null;
     if (range.rowCount > 1 && range.columnCount > 1) return null;
     // Count up to the last used cell, as the chart plots: a whole column isn't a million cells.
     const used = sheet.getUsedRange();
@@ -91,8 +91,6 @@ export const ChartChecks = {
       const name = range.sheet ?? fallback;
       const sheet = workbook.findSheet(name);
       if (!sheet) return problem(`There is no sheet called “${name}”.`);
-      if (sheet.isChartSheet)
-        return problem(`“${sheet.name}” is a chart sheet. Use cells on a sheet with data.`);
       if (shape === 'cell' && !range.isSingleCell) return problem('A name cell is one cell, like Sheet1.B1.');
       if (shape === 'line' && range.rowCount > 1 && range.columnCount > 1)
         return problem('Use one column or one row of cells, not a block.');

@@ -8,6 +8,7 @@ import { SheetName } from '../../src/model/sheetName.ts';
 import { Workbook } from '../../src/model/workbook.ts';
 import { Worksheet } from '../../src/model/worksheet.ts';
 import { CellValue } from '../../src/values/cellValue.ts';
+import { addChart, chartOn } from '../support/charts.ts';
 
 const textAt = (sheet: Worksheet, row: number, column: number): string => {
   const v = sheet.getValue(row, column);
@@ -57,15 +58,14 @@ describe('Workbook model', () => {
     expect(textAt(source, 0, 0)).toBe('hello');
   });
 
-  it('duplicateSheet copies a chart sheet with its own chart', () => {
+  it("duplicateSheet copies a sheet's chart as a chart of its own", () => {
     const workbook = Workbook.createNew();
-    const source = workbook.addChartSheet(createChart({ title: 'Sales' }));
+    const source = addChart(workbook, createChart({ title: 'Sales' }));
 
     const copy = workbook.duplicateSheet(source);
 
-    expect(copy.isChartSheet).toBe(true);
-    expect(copy.chart!.title).toBe('Sales');
-    expect(copy.chart).not.toBe(source.chart); // a deep copy, not a shared reference
+    expect(chartOn(copy)!.title).toBe('Sales');
+    expect(chartOn(copy)).not.toBe(chartOn(source)); // a deep copy, not a shared reference
   });
 
   it('duplicateSheet renames copied tables so they stay unique', () => {

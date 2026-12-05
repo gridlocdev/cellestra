@@ -1,5 +1,6 @@
 import { createChart, createSeries, type ChartTableSource } from '@cellestra/charts';
 import { describe, expect, it } from 'vitest';
+import { addChart, chartOn } from '../support/charts.ts';
 import {
   CellRange,
   CellValue,
@@ -107,13 +108,13 @@ describe('ChartTableBinding.materialize', () => {
 describe('Renaming a bound table', () => {
   it('points the chart at the new name, and undo points it back', () => {
     const wb = book();
-    const sheet = wb.addChartSheet(bound(wb));
+    const sheet = addChart(wb, bound(wb));
     const history = new EditHistory(wb);
     history.execute(TableCommands.renameTable(wb, 'Data', wb.findSheet('Data')!.tables[0]!, 'Revenue'));
-    expect(sheet.chart!.source!.table).toBe('Revenue');
-    expect(ChartDataResolver.resolve(wb, sheet.chart!).series[0]!.values).toEqual([10, 20, 30]);
+    expect(chartOn(sheet)!.source!.table).toBe('Revenue');
+    expect(ChartDataResolver.resolve(wb, chartOn(sheet)!).series[0]!.values).toEqual([10, 20, 30]);
     history.undo();
-    expect(sheet.chart!.source!.table).toBe('Sales');
+    expect(chartOn(sheet)!.source!.table).toBe('Sales');
   });
 });
 
@@ -171,14 +172,14 @@ describe('ChartTableBinding.seed', () => {
 describe('ODS round trip of a bound chart', () => {
   it('writes the table’s current ranges for other readers and reads the binding back', () => {
     const wb = book();
-    wb.addChartSheet(bound(wb, ['Sales', 'Cost']));
+    addChart(wb, bound(wb, ['Sales', 'Cost']));
     const sheet = wb.findSheet('Data')!;
     sheet.setValue(4, 0, CellValue.text('West'));
     sheet.setValue(4, 1, CellValue.number(40));
     sheet.replaceTable(sheet.tables[0]!, { ...sheet.tables[0]!, range: R('A1:C5') });
 
     const reopened = readOdsWithPackage(writeOds(wb)).workbook;
-    const chart = reopened.findSheet('Chart1')!.chart!;
+    const chart = chartOn(reopened.findSheet('Chart1'))!;
     expect(chart.source).toEqual(source(['Sales', 'Cost']));
     expect(chart.categoriesReference).toBe('Data.A2:A5');
     expect(chart.series[1]!.valuesReference).toBe('Data.C2:C5');
@@ -186,8 +187,8 @@ describe('ODS round trip of a bound chart', () => {
 
   it('writes no binding for a range chart', () => {
     const wb = book();
-    wb.addChartSheet(ChartTableBinding.toRanges(wb, bound(wb)));
-    const chart = readOdsWithPackage(writeOds(wb)).workbook.findSheet('Chart1')!.chart!;
+    addChart(wb, ChartTableBinding.toRanges(wb, bound(wb)));
+    const chart = chartOn(readOdsWithPackage(writeOds(wb)).workbook.findSheet('Chart1'))!;
     expect(chart.source).toBeNull();
   });
 });

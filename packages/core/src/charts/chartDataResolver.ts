@@ -54,10 +54,9 @@ function qualify(reference: string, fallbackSheet: string): string {
   return r.includes('.') ? r : `${quoteSheetIfNeeded(fallbackSheet)}.${r}`;
 }
 
-/** The sheet an unqualified reference targets: the first data (non-chart) sheet, else the first sheet. */
+/** The sheet an unqualified reference targets: the first sheet. */
 function defaultSheetName(workbook: Workbook): string {
-  const data = workbook.worksheets.find((s) => !s.isChartSheet);
-  return data?.name ?? workbook.worksheets[0]?.name ?? Defaults.firstSheetName;
+  return workbook.worksheets[0]?.name ?? Defaults.firstSheetName;
 }
 
 function resolveRange(

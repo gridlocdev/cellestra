@@ -63,7 +63,7 @@ function resave(bytes: Uint8Array): Uint8Array {
 
 const content = (bytes: Uint8Array): string => readEntry(bytes, OdsXmlNames.contentPart);
 
-describe('chart sheets', () => {
+describe('charts on a sheet', () => {
   const chartXml = (): string => {
     const chart = createChart({ type: 'bar' });
     chart.series.push(createSeries({ valuesReference: 'Data.A1:A3' }));
@@ -74,10 +74,18 @@ describe('chart sheets', () => {
   const data = `<table:table table:name="Data"><table:table-column/><table:table-row><table:table-cell office:value-type="float" office:value="1"/></table:table-row></table:table>`;
   const objects = { 'Object 1/content.xml': chartXml(), 'Object 2/content.xml': chartXml() };
 
-  it('a sheet of shapes holding charts is not a chart sheet, and keeps every shape', () => {
+  it('a sheet of shapes holding charts reads each chart as an object, and keeps every shape', () => {
     const dash = `<table:table table:name="Dash"><table:shapes>${frame(1, '1cm')}${frame(2, '10cm')}<draw:rect svg:width="1cm" svg:height="1cm" svg:x="0cm" svg:y="9cm"/></table:shapes><table:table-column/><table:table-row><table:table-cell/></table:table-row></table:table>`;
     const bytes = ods(data + dash, { extra: objects });
-    expect(readOds(bytes).findSheet('Dash')!.isChartSheet).toBe(false);
+    expect(
+      readOds(bytes)
+        .findSheet('Dash')!
+        .objects.map((o) => [o.kind, o.name]),
+    ).toEqual([
+      ['chart', 'c1'],
+      ['chart', 'c2'],
+      ['kept', 'Shape 1'],
+    ]);
 
     const saved = content(resave(bytes));
     const dashXml = saved.slice(saved.indexOf('table:name="Dash"'));
@@ -86,21 +94,32 @@ describe('chart sheets', () => {
     expect(dashXml).toContain('draw:rect');
   });
 
-  it('a chart in A1 beside other cell content is preserved, not modeled', () => {
+  it('a chart in A1 beside other cell content is read as a chart, and the content beside it is kept', () => {
     const sheet = `<table:table table:name="Dash"><table:table-column table:number-columns-repeated="2"/><table:table-row><table:table-cell>${frame(1, '0cm')}</table:table-cell><table:table-cell><draw:rect svg:width="1cm" svg:height="1cm" svg:x="0cm" svg:y="0cm"/></table:table-cell></table:table-row></table:table>`;
     const bytes = ods(data + sheet, { extra: objects });
-    expect(readOds(bytes).findSheet('Dash')!.isChartSheet).toBe(false);
+    expect(
+      readOds(bytes)
+        .findSheet('Dash')!
+        .objects.map((o) => [o.kind, o.frame.row, o.frame.column]),
+    ).toEqual([
+      ['chart', 0, 0],
+      ['kept', 0, 1],
+    ]);
     expect(content(resave(bytes))).toContain('draw:rect');
   });
 
-  it('the frame Cellestra writes alone in A1 is still read as a chart sheet', () => {
-    // Cellestra marks the frames of the chart sheets it writes; an unmarked chart is another editor's.
+  it('a marked chart-sheet frame alone in A1 reads as a chart at A1 and saves without its mark', () => {
+    // Earlier Cellestra versions marked the frames of the chart sheets they wrote.
     const marked = frame(1, '0cm').replace(
       '<draw:frame ',
       '<draw:frame xmlns:cellestra="urn:cellestra:names:table:1.0" cellestra:chart-sheet="true" ',
     );
     const sheet = `<table:table table:name="Chart"><table:table-column/><table:table-row><table:table-cell>${marked}</table:table-cell></table:table-row></table:table>`;
-    expect(readOds(ods(data + sheet, { extra: objects })).findSheet('Chart')!.isChartSheet).toBe(true);
+    const bytes = ods(data + sheet, { extra: objects });
+    expect(readOds(bytes).findSheet('Chart')!.objects).toMatchObject([
+      { kind: 'chart', name: 'c1', frame: { row: 0, column: 0 } },
+    ]);
+    expect(content(resave(bytes))).not.toContain('chart-sheet');
   });
 });
 

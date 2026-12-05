@@ -155,7 +155,7 @@ export function sheetReport(sheet: Worksheet): Record<string, unknown> {
     tabColor: sheet.tabColor === null ? null : Argb.toHex(sheet.tabColor),
     group: sheet.group?.name ?? null,
     groupColor: sheet.group?.color == null ? null : Argb.toHex(sheet.group.color),
-    chart: sheet.isChartSheet ? true : null,
+    objects: sheet.objects.length > 0 ? sheet.objects.map((o) => o.name) : null,
     frozenRows: sheet.frozenRows > 0 ? sheet.frozenRows : null,
     frozenColumns: sheet.frozenColumns > 0 ? sheet.frozenColumns : null,
     tables: sheet.tables.length > 0 ? sheet.tables.map(tableReport) : null,

@@ -28,7 +28,7 @@
 | Move rows up / down | `⌥↑` / `⌥↓` | `Alt+↑` / `Alt+↓` |
 | Move columns left / right | `⌥←` / `⌥→` | `Alt+←` / `Alt+→` |
 | New sheet | `⇧F11` | `Shift+F11` |
-| Insert chart sheet | `F11` | `F11` |
+| Insert chart | `F11`, `⌥F1` | `F11`, `Alt+F1` |
 | Insert function | `⌃⌥F` | `Ctrl+Alt+F` |
 | Hyperlink | `⌥⌘K` | `Ctrl+Alt+K` |
 | Today's date / current time | `⌘;` / `⇧⌘;` | `Ctrl+;` / `Ctrl+Shift+;` |

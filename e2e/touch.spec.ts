@@ -620,24 +620,16 @@ test.describe('Phones and iPads', () => {
     await expect(contents).toHaveValue('2*');
   });
 
-  test('on a phone, a chart sheet shows the chart or its data panel, switched by Chart and Data', async ({
-    page,
-  }) => {
-    await runCommand(page, 'Chart Sheet');
+  test('on a phone, a new chart’s panel is a sheet along the bottom, and ✕ closes it', async ({ page }) => {
+    await runCommand(page, 'Chart');
     const panel = page.getByRole('complementary', { name: 'Chart data' });
-    const host = page.locator('.cs-chart-host');
-    const show = page.getByRole('radiogroup', { name: 'Show' });
-    await expect(host).toBeVisible();
-    await expect(panel).toBeHidden();
-    // The chart has the whole width, not what a desktop's side panel would leave it.
-    expect((await box(host)).width).toBeGreaterThan(PHONE.width - 40);
-    expect((await box(show.getByRole('radio', { name: 'Data' }))).height).toBeGreaterThanOrEqual(44);
-    await show.getByRole('radio', { name: 'Data' }).tap();
     await expect(panel).toBeVisible();
-    await expect(host).toBeHidden();
-    expect((await box(panel)).width).toBeGreaterThan(PHONE.width - 20);
-    await show.getByRole('radio', { name: 'Chart' }).tap();
-    await expect(host).toBeVisible();
+    const sheet = await box(panel);
+    expect(sheet.width).toBeGreaterThan(PHONE.width - 20);
+    expect(sheet.y + sheet.height).toBeGreaterThan(PHONE.height - 60);
+    const close = panel.getByRole('button', { name: 'Close' });
+    expect((await box(close)).height).toBeGreaterThanOrEqual(44);
+    await close.tap();
     await expect(panel).toBeHidden();
   });
 
@@ -872,7 +864,9 @@ test.describe('Phones and iPads', () => {
       return Math.min(parseFloat(before.width), parseFloat(before.height));
     });
     expect(reach).toBeGreaterThanOrEqual(44);
-    await hold(page, chart);
+    // The chart panel now sits at the right: hold the part of the chart left of it.
+    const b = (await chart.boundingBox())!;
+    await hold(page, { x: b.x + 30, y: b.y + b.height / 2 });
     const menu = page.getByRole('menu', { name: 'Object actions' });
     await expect(menu).toBeVisible();
     await expect(menu.getByRole('menuitem', { name: 'Duplicate' })).toBeEnabled();

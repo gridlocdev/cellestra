@@ -281,7 +281,6 @@ class ContentReader implements XmlEventHandler {
     const context: ReadContext = {
       styles: this.styles,
       validationCells: this.validationCells,
-      chartSheet: false,
       checkboxIds: this.checkboxes.ids,
       merges: [],
       repeats: this.repeats,

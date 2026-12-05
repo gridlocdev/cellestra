@@ -608,7 +608,7 @@ export const lint: CommandSpec = {
     if (only !== null) pickSheet(workbook, only); // validates the name
     const same = (name: string): boolean => only === null || name.toUpperCase() === only.toUpperCase();
     const findings: Finding[] = [];
-    const sheets = workbook.worksheets.filter((s) => !s.isChartSheet && same(s.name));
+    const sheets = workbook.worksheets.filter((s) => same(s.name));
     const index = FormulaIndex.build(workbook);
 
     // Errors — what validate reports, so lint is a superset.

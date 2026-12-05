@@ -1,5 +1,4 @@
 import type { ChartDefinition } from '@cellestra/charts';
-import { cloneChart } from '@cellestra/charts';
 import type { ColumnFilter, DataValidation, FilterSpec, SortSpec, Table } from '../data/types.ts';
 import { Expr } from '../formulas/ast/expr.ts';
 import { CellAddress } from '../model/cellAddress.ts';
@@ -29,7 +28,6 @@ interface SheetReferences {
   readonly activeFilter: CellRange | null;
   readonly activeFilterSpec: FilterSpec | null;
   readonly activeSort: SortSpec | null;
-  readonly chart: ChartDefinition | null;
   /** Immutable, so the list itself is the snapshot. */
   readonly objects: readonly SheetObject[];
 }
@@ -51,7 +49,6 @@ export function captureReferences(workbook: Workbook): ReferenceSnapshot {
       activeFilter: s.activeFilter,
       activeFilterSpec: s.activeFilterSpec,
       activeSort: s.activeSort,
-      chart: s.chart ? cloneChart(s.chart) : null,
       objects: s.objects,
     });
   }
@@ -69,7 +66,6 @@ export function restoreReferences(workbook: Workbook, snapshot: ReferenceSnapsho
     s.activeFilter = saved.activeFilter;
     s.activeFilterSpec = saved.activeFilterSpec;
     s.activeSort = saved.activeSort;
-    s.chart = saved.chart ? cloneChart(saved.chart) : null;
     s.objects = saved.objects;
   }
 }
@@ -210,9 +206,9 @@ export function transformReferences(
   transformStyleMaps(workbook, transform);
 }
 
-/** A chart's unqualified reference means the first data sheet (ChartDataResolver's rule). */
+/** A chart's unqualified reference means the first sheet (ChartDataResolver's rule). */
 export function defaultChartHome(workbook: Workbook): string | undefined {
-  return workbook.worksheets.find((s) => !s.isChartSheet)?.name ?? workbook.worksheets[0]?.name;
+  return workbook.worksheets[0]?.name;
 }
 
 function transformSheetReferences(s: Worksheet, transform: ReferenceTransform, chartHome: string): void {
@@ -235,7 +231,6 @@ function transformSheetReferences(s: Worksheet, transform: ReferenceTransform, c
     s.activeFilterSpec = transformFilterSpec(s.activeFilterSpec, home, transform);
   }
   if (s.activeSort) s.activeSort = transformSortSpec(s.activeSort, home, transform);
-  if (s.chart) s.chart = transformChart(s.chart, chartHome, transform);
   if (s.objects.some((o) => o.kind === 'chart')) {
     let changed = false;
     const objects = s.objects.map((o) => {

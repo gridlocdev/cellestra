@@ -19,12 +19,6 @@ import {
   TableCommands,
   tableNameError,
   findTableByName,
-  ChartChecks,
-  ChartEditCommands,
-  ChartFields,
-  ChartSwap,
-  ChartTableBinding,
-  type ChartField,
   DataScope,
   EdgeNavigator,
   FilterEngine,
@@ -103,11 +97,11 @@ import {
   type RecentEntry,
 } from '@cellestra/ui';
 
-import { cloneChart, type ChartDefinition, type ChartType } from '@cellestra/charts';
 import { DocumentStores } from './documentStores.ts';
 import { DocumentLifecycle } from './documentLifecycle.ts';
 import { message } from './lifecycleHost.ts';
 import { findMatches, nextMatch, replaceIn, replaceableText, type FindMatch } from './find.ts';
+import { SheetCharts } from './charts.ts';
 import { SheetObjects } from './objects.ts';
 
 /**
@@ -192,15 +186,6 @@ export type DialogState =
   | { readonly kind: 'editGroup'; readonly name: string }
   | { readonly kind: 'functions' }
   | { readonly kind: 'newSheet'; readonly group: string | null };
-
-/** A chart field being picked on a data sheet: the chart sheet to return to and the field to set. */
-export interface ChartPick {
-  readonly chartSheet: Worksheet;
-  /** The field to set, or `data`: Edit Data Range, which re-plots the chart from one block. */
-  readonly field: ChartField | 'data';
-  /** How the prompt names the field: “the category labels”. */
-  readonly label: string;
-}
 
 /** What the data commands act on: a table, else the current region (or selection). */
 export interface DataTarget {
@@ -303,6 +288,7 @@ export class AppController {
   readonly grid: { current: GridController | null } = { current: null };
   /** The active sheet's objects and which are selected (PRD §8.21). */
   readonly objects: SheetObjects = new SheetObjects(this);
+  readonly charts: SheetCharts = new SheetCharts(this);
   /** The formula bar's Name Box: Go To (⌃G) puts the keyboard there. */
   readonly nameBox: { current: HTMLInputElement | null } = { current: null };
 
@@ -383,8 +369,6 @@ export class AppController {
     normalizeAutoSave(Number(stored(AUTO_SAVE_KEY) ?? AutoSaveSeconds.default)),
   );
   readonly formatPainter = signal<FormatBlock | null>(null);
-  /** A chart field being picked on the sheet (the chart panel's "Pick on sheet"), or null. */
-  readonly chartPick = signal<ChartPick | null>(null);
   readonly findQuery = signal('');
   /** The copy/cut source the grid outlines with marching ants, until paste, Escape, or an edit. */
   readonly marquee = signal<{ sheet: string; range: GridRange; cut: boolean } | null>(null);
@@ -471,13 +455,11 @@ export class AppController {
         this.selection.state.value = kept;
       },
     });
-    // A pick ends when the user leaves for a chart sheet or another workbook opens.
+    // A pick ends when another workbook opens or its chart is gone.
     effect(() => {
-      const sheet = this.session.activeSheet.value;
-      const pick = this.chartPick.peek();
-      if (!pick) return;
-      if (sheet.isChartSheet || this.session.workbook.value.indexOf(pick.chartSheet) < 0)
-        this.chartPick.value = null;
+      void this.session.workbook.value;
+      void this.session.version.value;
+      this.charts.dropStalePick();
     });
     // Switching sheets starts at A1 (Calc keeps a per-sheet cursor; good enough for now).
     let lastSheet = this.session.activeSheet.peek();
@@ -1002,10 +984,6 @@ export class AppController {
   /** The active sheet (or just the selection) laid out in pages, or null for a chart sheet. */
   #printDocument(selectionOnly: boolean, setup: PageSetup | null = this.sheet.pageSetup) {
     const sheet = this.sheet;
-    if (sheet.isChartSheet) {
-      this.info('Chart sheets can’t be printed yet. Print a sheet with cells instead.');
-      return null;
-    }
     const r = this.range;
     const range = selectionOnly
       ? printableRange(sheet, { top: r.top, left: r.left, bottom: r.bottom, right: r.right })
@@ -1104,6 +1082,7 @@ export class AppController {
     return DataRegion.currentRegion(this.sheet, r.top, r.left);
   }
 
+  /** `target` names where the edit landed in the status line; `[]` names no cells (an edit to objects). */
   run(command: EditCommand | null, target?: GridRange | readonly GridRange[]): void {
     if (!command) return;
     try {
@@ -1246,8 +1225,6 @@ export class AppController {
 
   style(label: string, change: (s: CellStyle) => CellStyle): void {
     this.stylePreview.value = null;
-    // A chart sheet shows no cells: a style would land on an invisible A1.
-    if (this.sheet.isChartSheet) return;
     const wb = this.session.workbook.peek();
     this.run(
       each(
@@ -1930,160 +1907,6 @@ export class AppController {
         DataEditCommands.resetSheetLayout(this.sheetName),
       ]),
     );
-  }
-
-  insertChartSheet(chart: ChartDefinition | null): void {
-    if (!chart) return this.info('Select a range with numbers to chart.');
-    this.session.insertSheet((wb) => wb.addChartSheet(chart));
-  }
-
-  /** The chart on the active sheet, when it is a chart sheet. */
-  get activeChart(): ChartDefinition | null {
-    const sheet = this.sheet;
-    return sheet.isChartSheet ? sheet.chart : null;
-  }
-
-  /** Replace the active chart sheet's chart (one undo step); `notice` announces it with Undo. */
-  setChart(next: ChartDefinition, notice?: string): void {
-    if (!this.activeChart) return;
-    const command = ChartEditCommands.setChart(this.sheetName, next);
-    this.run(command);
-    if (notice && this.session.isLastEdit(command)) this.undoableInfo(notice, command);
-  }
-
-  /**
-   * "Make a Table" from the chart panel: make the chart's cells a table called `name` and plot its
-   * columns by name, as one undo step. Returns why it couldn't, or null.
-   */
-  makeChartTable(name: string): string | null {
-    if (!this.activeChart) return 'This isn’t a chart sheet.';
-    const plan = ChartEditCommands.makeTableForChart(this.session.workbook.peek(), this.sheetName, name);
-    if (!plan.ok) return plan.reason;
-    this.run(plan.command);
-    if (!this.session.isLastEdit(plan.command)) return 'The table couldn’t be made here.';
-    this.undoableInfo(`Made table “${name.trim()}”.`, plan.command);
-    return null;
-  }
-
-  /** Chart › Type: draw the active chart as `type`, keeping what it plots where it can. */
-  setChartType(type: ChartType): void {
-    const chart = this.activeChart;
-    if (!chart || chart.type === type) return;
-    this.setChart(ChartTableBinding.retype(this.session.workbook.peek(), chart, type));
-  }
-
-  /** Whether the active chart's data can be drawn as `type` (a bound chart may lack the columns). */
-  chartTypeAvailable(type: ChartType): boolean {
-    const chart = this.activeChart;
-    if (!chart) return false;
-    // Ten Chart commands ask this on every menu refresh, and each answer reads the whole table:
-    // work it out once per chart and workbook version.
-    const version = this.session.version.peek();
-    let cached = this.#unavailableTypes;
-    if (!cached || cached.chart !== chart || cached.version !== version) {
-      cached = {
-        chart,
-        version,
-        types: ChartTableBinding.unavailableTypes(this.session.workbook.peek(), chart),
-      };
-      this.#unavailableTypes = cached;
-    }
-    return !cached.types.has(type);
-  }
-  #unavailableTypes: {
-    readonly chart: ChartDefinition;
-    readonly version: number;
-    readonly types: ReadonlyMap<ChartType, string>;
-  } | null = null;
-
-  toggleChartLegend(): void {
-    const chart = this.activeChart;
-    if (!chart) return;
-    const next = cloneChart(chart);
-    next.showLegend = !chart.showLegend;
-    this.setChart(next);
-  }
-
-  /** Chart › Swap Rows and Columns: series become categories and categories series. */
-  swapChartRowsColumns(): void {
-    const chart = this.activeChart;
-    if (!chart) return;
-    const result = ChartSwap.swap(this.session.workbook.peek(), chart);
-    if (!result.ok) return this.info(result.reason);
-    this.setChart(result.chart, 'Swapped rows and columns.');
-  }
-
-  /**
-   * "Pick on sheet" from the chart panel: show the data sheet with the field's current range
-   * selected, and wait for Enter (`finishChartPick`) or Escape (`cancelChartPick`).
-   */
-  startChartPick(field: ChartField): void {
-    const chartSheet = this.sheet;
-    const chart = chartSheet.chart;
-    if (!chartSheet.isChartSheet || !chart) return;
-    const wb = this.session.workbook.peek();
-    const target = ChartFields.pickTarget(wb, chart, field);
-    const sheet = target ? wb.findSheet(target.sheet) : null;
-    if (!target || !sheet) return this.info('There is no sheet with cells to pick.');
-    this.session.setActiveSheet(wb.indexOf(sheet));
-    const r = target.range;
-    if (r) this.selection.selectRange({ top: r.top, left: r.left, bottom: r.bottom, right: r.right });
-    this.chartPick.value = { chartSheet, field, label: ChartFields.label(field) };
-    queueMicrotask(() => this.grid.current?.focus());
-  }
-
-  /**
-   * Chart › Edit Data Range: show the chart's data selected on its sheet, and on Enter re-plot the
-   * chart from the block picked (labels in the first column, a series in each other column).
-   */
-  startChartDataPick(): void {
-    const chartSheet = this.sheet;
-    const chart = chartSheet.chart;
-    if (!chartSheet.isChartSheet || !chart) return;
-    const wb = this.session.workbook.peek();
-    const target = ChartEditCommands.dataRangeTarget(wb, chart);
-    const sheet = target ? wb.findSheet(target.sheet) : null;
-    if (!target || !sheet) return this.info('There is no sheet with cells to pick.');
-    this.session.setActiveSheet(wb.indexOf(sheet));
-    const r = target.range;
-    if (r) this.selection.selectRange({ top: r.top, left: r.left, bottom: r.bottom, right: r.right });
-    this.chartPick.value = { chartSheet, field: 'data', label: 'the chart’s data' };
-    queueMicrotask(() => this.grid.current?.focus());
-  }
-
-  /** Enter while picking: put the selection in the chart's field and go back to the chart. */
-  finishChartPick(): void {
-    const pick = this.chartPick.peek();
-    if (!pick) return;
-    const sheetName = this.sheetName;
-    const range = this.range;
-    this.#endChartPick(pick);
-    const chart = pick.chartSheet.chart;
-    if (!chart) return;
-    if (pick.field === 'data') {
-      const next = ChartEditCommands.withDataRange(this.session.workbook.peek(), chart, sheetName, range);
-      if (!next) return this.info('Select cells with numbers to chart.');
-      const summary = ChartChecks.summary(this.session.workbook.peek(), next);
-      return this.setChart(next, `The chart now plots ${summary.charAt(0).toLowerCase()}${summary.slice(1)}`);
-    }
-    this.run(
-      ChartEditCommands.setChart(
-        pick.chartSheet.name,
-        ChartFields.set(chart, pick.field, ChartFields.reference(sheetName, range)),
-      ),
-    );
-  }
-
-  /** Escape while picking: go back to the chart and change nothing. */
-  cancelChartPick(): void {
-    const pick = this.chartPick.peek();
-    if (pick) this.#endChartPick(pick);
-  }
-
-  #endChartPick(pick: ChartPick): void {
-    this.chartPick.value = null;
-    const i = this.session.workbook.peek().indexOf(pick.chartSheet);
-    if (i >= 0) this.session.setActiveSheet(i);
   }
 
   // ── Clipboard ────────────────────────────────────────────────────────────

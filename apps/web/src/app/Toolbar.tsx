@@ -38,7 +38,7 @@ const TOOLBAR: readonly (string | '|')[] = [
   '|',
   'data.toggleFilter',
   'data.createTable',
-  'insert.chartSheet',
+  'insert.chart',
   'insert.function',
   '|',
   'insert.rowsAbove',

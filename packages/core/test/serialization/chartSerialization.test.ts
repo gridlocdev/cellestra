@@ -3,7 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { Workbook } from '../../src/model/workbook.ts';
 import { readOds, writeOds } from '../../src/serialization/index.ts';
 import { CellValue } from '../../src/values/cellValue.ts';
+import { addChart, chartOn, TEST_CHART_FRAME } from '../support/charts.ts';
 import { entryNames, readEntry, roundTripWithPackage } from './helpers.ts';
+
+/** The embedded chart objects' directories in a saved file (`Object 1`, …). */
+const objectDirectories = (bytes: Uint8Array): string[] =>
+  entryNames(bytes)
+    .filter((n) => n.startsWith('Object') && n.endsWith('/content.xml'))
+    .map((n) => n.slice(0, n.indexOf('/')));
 
 function buildWithChart(): Workbook {
   const workbook = Workbook.createNew();
@@ -28,19 +35,20 @@ function buildWithChart(): Workbook {
   });
   chart.series.push(createSeries({ nameReference: 'Sheet1.B1', valuesReference: 'Sheet1.B2:B4' }));
   chart.series.push(createSeries({ name: 'Second', valuesReference: 'Sheet1.C2:C4', type: 'line' }));
-  workbook.addChartSheet(chart);
+  addChart(workbook, chart);
   return workbook;
 }
 
 describe('ChartSerialization', () => {
-  it('chart sheet round trips its definition', () => {
+  it('a floating chart round trips its definition and frame', () => {
     const { workbook: reopened } = roundTripWithPackage(buildWithChart());
 
     const chartSheet = reopened.findSheet('Chart1');
     expect(chartSheet).toBeDefined();
-    expect(chartSheet!.isChartSheet).toBe(true);
+    expect(chartSheet!.objects).toHaveLength(1);
+    expect(chartSheet!.objects[0]).toMatchObject({ kind: 'chart', name: 'Chart 1', frame: TEST_CHART_FRAME });
 
-    const chart = chartSheet!.chart!;
+    const chart = chartOn(chartSheet)!;
     expect(chart.title).toBe('Quarterly');
     expect(chart.type).toBe('bar');
     expect(chart.stacking).toBe('percent');
@@ -78,29 +86,39 @@ describe('ChartSerialization', () => {
     expect(readEntry(bytes, 'META-INF/manifest.xml')).toContain('application/vnd.oasis.opendocument.chart');
   });
 
-  it('a duplicated chart sheet saves its own chart object', () => {
+  it('a duplicated sheet saves its chart to an object of its own', () => {
     const { workbook, package: pkg } = roundTripWithPackage(buildWithChart());
     const copy = workbook.duplicateSheet(workbook.findSheet('Chart1')!);
-    copy.chart!.title = 'Copy';
+    chartOn(copy)!.title = 'Copy';
 
-    const reopened = readOds(writeOds(workbook, pkg));
-    expect(reopened.findSheet('Chart1')!.chart!.title).toBe('Quarterly');
-    expect(reopened.findSheet(copy.name)!.chart!.title).toBe('Copy');
+    const bytes = writeOds(workbook, pkg);
+    const reopened = readOds(bytes);
+    const original = chartOn(reopened.findSheet('Chart1'))!;
+    const copied = chartOn(reopened.findSheet(copy.name))!;
+    expect(original.title).toBe('Quarterly');
+    expect(copied.title).toBe('Copy');
+    expect(copied.objectName).not.toBe(original.objectName);
+    expect(objectDirectories(bytes)).toHaveLength(2);
   });
 
-  it('two chart sheets that claim the same object are saved to separate objects', () => {
+  it('two charts that claim the same object directory are saved to separate ones', () => {
     const workbook = buildWithChart();
-    const first = workbook.findSheet('Chart1')!.chart!;
-    first.objectName = 'Object 1';
-    workbook.addChartSheet(createChart({ title: 'Other', objectName: 'Object 1' }));
+    const sheet = workbook.findSheet('Chart1')!;
+    chartOn(sheet)!.objectName = 'Object 1';
+    addChart(workbook, createChart({ title: 'Other', objectName: 'Object 1' }), {
+      sheet,
+      name: 'Chart 2',
+      frame: { ...TEST_CHART_FRAME, row: 20 },
+    });
 
-    const reopened = readOds(writeOds(workbook));
-    const titles = reopened.worksheets.filter((s) => s.isChartSheet).map((s) => s.chart!.title);
-    expect(titles).toEqual(['Quarterly', 'Other']);
+    const bytes = writeOds(workbook);
+    const reopened = readOds(bytes).findSheet('Chart1');
+    expect([chartOn(reopened)!.title, chartOn(reopened, 'Chart 2')!.title]).toEqual(['Quarterly', 'Other']);
+    expect(objectDirectories(bytes)).toHaveLength(2);
   });
 
-  it('data sheet without a chart stays a plain sheet', () => {
+  it('a data sheet without a chart has no objects', () => {
     const { workbook: reopened } = roundTripWithPackage(buildWithChart());
-    expect(reopened.findSheet('Sheet1')!.isChartSheet).toBe(false);
+    expect(reopened.findSheet('Sheet1')!.objects).toEqual([]);
   });
 });

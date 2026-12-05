@@ -135,11 +135,17 @@ export class SheetObjects {
     this.#app.grid.current?.focus();
   }
 
-  /** Put the keyboard on the last selected object, once it is drawn. */
+  /**
+   * Put the keyboard on the last selected object, once it is drawn, unless focus has gone somewhere
+   * else meanwhile (a ⌘K pressed right after ⌘] keeps the command menu).
+   */
   focus(): void {
     const name = this.selected.peek().at(-1);
     if (name === undefined) return;
+    const was = document.activeElement;
     nextFrame(() => {
+      const now = document.activeElement;
+      if (now !== was && now !== document.body && !now?.closest('.cs-grid')) return;
       const el = [...document.querySelectorAll<HTMLElement>('.cs-object')].find(
         (e) => e.dataset['object'] === name,
       );
@@ -207,7 +213,7 @@ export class SheetObjects {
 
   setFrames(frames: ReadonlyMap<string, ObjectFrame>, label: 'Move Object' | 'Resize Object'): void {
     this.#nudge = null;
-    this.#app.run(ObjectEditCommands.setFrames(this.#sheet, frames, label));
+    this.#app.run(ObjectEditCommands.setFrames(this.#sheet, frames, label), []);
     this.#sayWhere([...frames.keys()], label === 'Move Object' ? 'moved' : 'resized');
   }
 
@@ -237,7 +243,7 @@ export class SheetObjects {
     }
     if (merging) s.undo();
     const command = ObjectEditCommands.setFrames(this.#sheet, frames, 'Move Object');
-    this.#app.run(command);
+    this.#app.run(command, []);
     this.#nudge = { command, at: performance.now(), names: key };
     this.select(names);
     this.#sayWhere(names, 'moved');
@@ -246,7 +252,7 @@ export class SheetObjects {
   remove(): void {
     const names = this.selected.peek();
     if (names.length === 0) return;
-    this.#app.run(ObjectEditCommands.remove(this.#sheet, names));
+    this.#app.run(ObjectEditCommands.remove(this.#sheet, names), []);
     this.announcement.value = names.length === 1 ? `${names[0]} deleted` : `${names.length} objects deleted`;
     this.clear();
   }
@@ -259,14 +265,14 @@ export class SheetObjects {
       this.#sheet,
       names,
     );
-    this.#app.run(command);
+    this.#app.run(command, []);
     this.select(copies);
   }
 
   reorder(order: ObjectOrder): void {
     const names = this.selected.peek();
     if (names.length === 0) return;
-    this.#app.run(ObjectEditCommands.reorder(this.#sheet, names, order));
+    this.#app.run(ObjectEditCommands.reorder(this.#sheet, names, order), []);
     this.focus();
   }
 
@@ -329,7 +335,7 @@ export class SheetObjects {
       names.push(name);
       commands.push(ObjectEditCommands.add(sheet.name, copy, 'Paste'));
     });
-    this.#app.run(commands.length === 1 ? commands[0]! : new CompositeEditCommand('Paste', commands));
+    this.#app.run(commands.length === 1 ? commands[0]! : new CompositeEditCommand('Paste', commands), []);
     this.select(names);
   }
 

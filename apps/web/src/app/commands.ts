@@ -1,6 +1,5 @@
 import {
   Borders,
-  ChartEditCommands,
   BorderEdges,
   CellRange,
   NumberFormats,
@@ -681,35 +680,35 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       run: () => (app.dialog.value = { kind: 'namedRanges' }),
     },
     {
-      id: 'insert.chartSheet',
-      title: 'Chart Sheet',
-      description: 'Chart the selected data on a new sheet',
+      id: 'insert.chart',
+      title: 'Chart',
+      description: 'Chart the selected data beside it on the sheet',
       group: 'Insert',
       shortcut: 'f11',
+      alternates: ['alt+f1'],
       icon: 'chart-column',
+      keywords: 'chart sheet graph plot',
       run: () => {
         try {
-          app.insertChartSheet(
-            ChartEditCommands.chartFromRange(s.workbook.value, app.sheetName, app.regionOrSelection),
-          );
+          app.charts.insert();
         } catch (e) {
           app.error(e);
         }
       },
     },
-    // Chart: the active chart sheet's type, legend and layout; disabled on sheets of cells.
+    // Chart: the selected chart's type, legend and layout; disabled when no chart is selected.
     ...CHART_TYPE_LABELS.map(([type, label]) => ({
       id: `chart.type.${type}`,
       title: `${label} Chart`,
       description: `Draw this chart as a ${label.toLowerCase()} chart`,
       group: 'Chart' as const,
       icon: CHART_TYPE_ICONS[type],
-      active: () => app.activeChart?.type === type,
+      active: () => app.charts.active?.type === type,
       enabled: () => (
         s.version.value,
-        app.activeChart !== null && app.activeChart.type !== type && app.chartTypeAvailable(type)
+        app.charts.active !== null && app.charts.active.type !== type && app.charts.typeAvailable(type)
       ),
-      run: () => app.setChartType(type),
+      run: () => app.charts.setType(type),
     })),
     {
       id: 'chart.legend',
@@ -717,9 +716,9 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       description: 'Show or hide the key naming each series',
       group: 'Chart',
       icon: 'list',
-      active: () => app.activeChart?.showLegend === true,
-      enabled: () => (s.version.value, app.activeChart !== null),
-      run: () => app.toggleChartLegend(),
+      active: () => app.charts.active?.showLegend === true,
+      enabled: () => (s.version.value, app.charts.active !== null),
+      run: () => app.charts.toggleLegend(),
     },
     {
       id: 'chart.editDataRange',
@@ -727,8 +726,8 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       description: 'Pick one block of cells for the chart to plot',
       group: 'Chart',
       icon: 'grid-2x2',
-      enabled: () => (s.version.value, app.activeChart !== null),
-      run: () => app.startChartDataPick(),
+      enabled: () => (s.version.value, app.charts.active !== null),
+      run: () => app.charts.startDataPick(),
     },
     {
       id: 'chart.swapRowsColumns',
@@ -736,8 +735,8 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       description: 'Plot the series as categories and the categories as series',
       group: 'Chart',
       icon: 'arrow-left-right',
-      enabled: () => (s.version.value, app.activeChart !== null),
-      run: () => app.swapChartRowsColumns(),
+      enabled: () => (s.version.value, app.charts.active !== null),
+      run: () => app.charts.swap(),
     },
     {
       id: 'insert.date',
@@ -1420,24 +1419,15 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
     },
   ];
   specs.push(...objectCommands(app));
-  // A chart sheet shows no grid: cell, format, and data commands would write to an invisible A1.
-  const onChart = () => s.activeSheet.value.isChartSheet;
-  const gridOnly = (c: CommandSpec) =>
-    (GRID_GROUPS.has(c.group) && !GRID_EXEMPT.has(c.id)) || GRID_EXTRA.has(c.id);
   // While objects are selected, commands that act on cells wait (PRD §8.21).
   const onObjects = () => app.objects.any.value;
   const cellsOnly = (c: CommandSpec) =>
     GRID_GROUPS.has(c.group) && !OBJECT_SAFE.has(c.id) && !c.id.startsWith('object.');
   const catalog = new CommandCatalog(
     specs.map((c) => {
-      const grid = gridOnly(c);
-      const cells = cellsOnly(c);
-      if (!grid && !cells) return c;
+      if (!cellsOnly(c)) return c;
       const enabled = c.enabled;
-      return {
-        ...c,
-        enabled: () => !(grid && onChart()) && !(cells && onObjects()) && (enabled?.() ?? true),
-      };
+      return { ...c, enabled: () => !onObjects() && (enabled?.() ?? true) };
     }),
   );
   // A command run while a cell is being edited (⌘S, ⌥⌘→, a ribbon button) first commits the
@@ -1485,14 +1475,5 @@ function insertNow(app: AppController, what: 'date' | 'time'): void {
   app.commit(row, column, text);
 }
 
+/** The command groups that act on cells. */
 const GRID_GROUPS = new Set(['Edit', 'Format', 'Data', 'Insert']);
-/** Commands outside those groups that only make sense on a sheet of cells. */
-const GRID_EXTRA = new Set(['sheet.resetData', 'file.exportCsv']);
-/** Edit/Insert commands that still make sense on a chart sheet. */
-const GRID_EXEMPT = new Set([
-  'edit.undo',
-  'edit.redo',
-  'insert.sheet',
-  'insert.namedRange',
-  'insert.chartSheet',
-]);

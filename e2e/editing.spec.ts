@@ -138,14 +138,39 @@ test.describe('Data tools', () => {
 });
 
 test.describe('Charts', () => {
-  test('Chart Sheet adds a sheet with a chart of the selection, saved in the file', async ({ page }) => {
+  test('Insert Chart puts a chart of the selection beside it, selected with its panel open, saved in the file', async ({
+    page,
+  }) => {
     await goTo(page, 'A1:C3');
-    await runCommand(page, 'Chart Sheet');
-    await expect(page.getByRole('tablist', { name: 'Sheets' }).getByRole('tab')).toHaveCount(2);
+    await page.keyboard.press('F11');
+    const chart = page.locator('.cs-object[data-object="Chart 1"]');
+    await expect(chart).toHaveClass(/cs-object-selected/);
+    await expect(page.getByRole('complementary', { name: 'Chart data' })).toBeVisible();
+    await expect(page.getByRole('tablist', { name: 'Sheets' }).getByRole('tab')).toHaveCount(1);
+    // Beside the data: right of column C, level with row 1.
+    const grid = page.getByRole('grid');
+    const at = await chart.boundingBox();
+    const g = await grid.boundingBox();
+    expect(at!.x - g!.x).toBeGreaterThan(200);
+    // A click on a cell goes back to the cells, and the panel closes.
+    await page.mouse.click(g!.x + 60, g!.y + 400);
+    await expect(page.getByRole('complementary', { name: 'Chart data' })).toBeHidden();
     await save(page);
     await openApp(page);
     await openFile(page, 'budget.ods');
-    await expect(page.getByRole('tablist', { name: 'Sheets' }).getByRole('tab')).toHaveCount(2);
+    await expect(page.locator('.cs-object[data-object="Chart 1"]')).toBeVisible();
+  });
+
+  test('Esc in the chart panel goes back to the chart; ✕ closes the panel', async ({ page }) => {
+    await goTo(page, 'A1:C3');
+    await page.keyboard.press('Alt+F1');
+    const panel = page.getByRole('complementary', { name: 'Chart data' });
+    await panel.getByRole('textbox', { name: 'Title' }).click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.cs-object[data-object="Chart 1"]')).toBeFocused();
+    await panel.getByRole('button', { name: 'Close' }).click();
+    await expect(panel).toBeHidden();
+    await expect(page.getByRole('textbox', { name: 'Cell reference' })).not.toHaveValue('Chart 1');
   });
 
   test('Make a Table turns the chart’s cells into a table it plots by name, and Undo puts the cells back', async ({
@@ -169,7 +194,7 @@ test.describe('Charts', () => {
 
   test('a range that can’t plot says why under its field', async ({ page }) => {
     await goTo(page, 'A1:C3');
-    await runCommand(page, 'Chart Sheet');
+    await page.keyboard.press('F11');
     const field = page.getByRole('textbox', { name: 'Category labels' });
     await field.click();
     await page.keyboard.press('ControlOrMeta+KeyA');
@@ -181,7 +206,7 @@ test.describe('Charts', () => {
 
   test('removing a series offers Undo in the status bar', async ({ page }) => {
     await goTo(page, 'A1:C3');
-    await runCommand(page, 'Chart Sheet');
+    await page.keyboard.press('F11');
     const series = page
       .getByRole('complementary', { name: 'Chart data' })
       .getByRole('button', { name: /^Remove / });
@@ -194,14 +219,14 @@ test.describe('Charts', () => {
 
   test('a range field shows the first values it holds', async ({ page }) => {
     await goTo(page, 'A1:C3');
-    await runCommand(page, 'Chart Sheet');
+    await page.keyboard.press('F11');
     const panel = page.getByRole('complementary', { name: 'Chart data' });
     await expect(panel.getByText('January, February', { exact: true })).toBeVisible();
   });
 
   test('Edit Data Range re-plots the chart from the block picked on the sheet', async ({ page }) => {
     await goTo(page, 'A1:C3');
-    await runCommand(page, 'Chart Sheet');
+    await page.keyboard.press('F11');
     await expect(
       page.getByRole('complementary', { name: 'Chart data' }).getByRole('button', { name: /^Remove / }),
     ).toHaveCount(2);
@@ -221,7 +246,7 @@ test.describe('Charts', () => {
 
   test('a series opened by a problem stays open while you fix it', async ({ page }) => {
     await goTo(page, 'A1:C3');
-    await runCommand(page, 'Chart Sheet');
+    await page.keyboard.press('F11');
     const categories = page.getByRole('textbox', { name: 'Category labels' });
     await categories.click();
     await page.keyboard.press('ControlOrMeta+KeyA');
@@ -238,7 +263,7 @@ test.describe('Charts', () => {
 
   test('removing a series leaves the next one folded or open as it was', async ({ page }) => {
     await goTo(page, 'A1:C3');
-    await runCommand(page, 'Chart Sheet');
+    await page.keyboard.press('F11');
     const rent = page.getByRole('button', { name: /^Rent/ });
     const groceries = page.getByRole('button', { name: /^Groceries/ });
     await rent.click();
@@ -250,7 +275,7 @@ test.describe('Charts', () => {
 
   test('a whole column plots, written out as cells', async ({ page }) => {
     await goTo(page, 'A1:C3');
-    await runCommand(page, 'Chart Sheet');
+    await page.keyboard.press('F11');
     const categories = page.getByRole('textbox', { name: 'Category labels' });
     await categories.click();
     await page.keyboard.press('ControlOrMeta+KeyA');
@@ -263,7 +288,7 @@ test.describe('Charts', () => {
 
   test('the Chart commands change the type and swap rows and columns', async ({ page }) => {
     await goTo(page, 'A1:C3');
-    await runCommand(page, 'Chart Sheet');
+    await page.keyboard.press('F11');
     await runCommand(page, 'Bar Chart');
     await expect(page.getByRole('radio', { name: 'Bar' })).toBeChecked();
     await page.getByRole('radio', { name: 'Bar' }).press('ArrowRight');

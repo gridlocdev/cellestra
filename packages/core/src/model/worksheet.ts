@@ -1,5 +1,3 @@
-import type { ChartDefinition } from '@cellestra/charts';
-import { cloneChart } from '@cellestra/charts';
 import { CellValue } from '../values/cellValue.ts';
 import type { DataValidation, FilterSpec, SortSpec, Table } from '../data/types.ts';
 import { Cell } from './cell.ts';
@@ -31,7 +29,7 @@ export interface WorksheetLayout {
 /**
  * One sheet: sparse cells keyed by packed (row, column), sparse row/column layout, merges,
  * frozen panes, tables, filter/sort state, validation rules, and the objects floating over the grid
- * (PRD §8.21). A chart sheet carries a `chart`.
+ * (PRD §8.21).
  */
 export class Worksheet {
   private readonly cells = new Map<number, Cell>();
@@ -44,7 +42,6 @@ export class Worksheet {
   #cellExtent: { lastRow: number; lastColumn: number } | null | undefined = null;
 
   name: string;
-  chart: ChartDefinition | null = null;
   frozenRows = 0;
   frozenColumns = 0;
   activeFilter: CellRange | null = null;
@@ -63,10 +60,6 @@ export class Worksheet {
 
   constructor(name: string) {
     this.name = name;
-  }
-
-  get isChartSheet(): boolean {
-    return this.chart !== null;
   }
 
   get cellCount(): number {
@@ -424,8 +417,6 @@ export class Worksheet {
     copy.outline = this.outline;
     copy.tabColor = this.tabColor;
     copy.group = this.group;
-    // The copy is a new embedded object; the writer gives it a directory of its own.
-    copy.chart = this.chart ? { ...cloneChart(this.chart), objectName: '' } : null;
     copy.objects = this.objects.map((o) => copyObject(o, o.name));
     return copy;
   }
@@ -434,7 +425,7 @@ export class Worksheet {
 
   /**
    * Empty the sheet as if it were new: cells, row and column layout, merges, tables, validation,
-   * filter and sort, frozen panes and outline go. Its name, chart, objects and page setup stay.
+   * filter and sort, frozen panes and outline go. Its name, objects and page setup stay.
    */
   clear(): void {
     this.cells.clear();

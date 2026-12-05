@@ -117,19 +117,19 @@ export const ChartFields = {
 
   /**
    * Where to pick `field`: the sheet and range it already points at; else the sheet of any other
-   * reference in the chart; else the first sheet that isn't a chart sheet. Null when there is none.
+   * reference in the chart; else the first sheet. Null when there is none.
    */
   pickTarget(
     workbook: Workbook,
     chart: ChartDefinition,
     field: ChartField,
   ): { sheet: string; range: CellRange | null } | null {
-    const fallback = workbook.worksheets.find((s) => !s.isChartSheet)?.name ?? null;
+    const fallback = workbook.worksheets[0]?.name ?? null;
     const parse = (text: string | null) => {
       const range = parseChartRange(text);
       if (!range) return null;
       const sheet = workbook.findSheet(range.sheet ?? fallback ?? '');
-      return sheet && !sheet.isChartSheet ? { sheet: sheet.name, range: range.withSheet(null) } : null;
+      return sheet ? { sheet: sheet.name, range: range.withSheet(null) } : null;
     };
     const own = parse(ChartFields.get(chart, field));
     if (own) return own;

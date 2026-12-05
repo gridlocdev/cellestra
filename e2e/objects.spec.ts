@@ -142,8 +142,9 @@ test.describe('Objects on a sheet', () => {
     await page.keyboard.press('ControlOrMeta+BracketRight');
     expect(await order(page)).toEqual(['Box', 'Chart 1', 'Sales chart', 'Note', 'Logo']);
     await page.keyboard.press('ControlOrMeta+KeyK');
-    await page.keyboard.type('Bold');
     const menu = page.getByRole('dialog', { name: 'Command menu' });
+    await expect(menu.getByRole('combobox')).toBeFocused();
+    await page.keyboard.type('Bold');
     await expect(menu.getByRole('option', { name: /^Bold/ })).toHaveAttribute('aria-disabled', 'true');
   });
 

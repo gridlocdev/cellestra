@@ -51,9 +51,9 @@ export function plottedReferences(chart: ChartDefinition): string[] {
   ].filter((r): r is string => r !== null && r.trim() !== '');
 }
 
-/** The sheet an unqualified chart reference points at: the first sheet with cells. */
+/** The sheet an unqualified chart reference points at: the first sheet. */
 export function fallbackSheetName(workbook: Workbook): string {
-  return workbook.worksheets.find((s) => !s.isChartSheet)?.name ?? '';
+  return workbook.worksheets[0]?.name ?? '';
 }
 
 const letters = (column: number): string => SheetDimensions.columnToLetters(column);
@@ -446,7 +446,7 @@ export const ChartTableBinding = {
     const names = new Set(ranges.map((r) => (r.sheet ?? fallbackSheet).toLowerCase()));
     if (names.size !== 1) return null;
     const sheet = workbook.findSheet(ranges[0]!.sheet ?? fallbackSheet);
-    if (!sheet || sheet.isChartSheet) return null;
+    if (!sheet) return null;
     if (ChartTypes.isXY(chart.type)) {
       // Every series must share one X column, or the new table couldn't be plotted by name.
       const xs = new Set(chart.series.map((s) => s.xValuesReference?.trim().toLowerCase() ?? ''));

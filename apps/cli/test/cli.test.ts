@@ -23,6 +23,7 @@ import {
   writeOds,
   type Worksheet,
 } from '@cellestra/core';
+import type { ChartDefinition } from '@cellestra/charts';
 import { runCli } from '../src/cli.ts';
 import { buildRoot } from '../src/index.ts';
 import { isExpectedError } from '../src/infra/errors.ts';
@@ -83,6 +84,12 @@ type Json = any;
 const json = (text: string): Json => JSON.parse(text);
 const read = (path: string): Workbook => readOds(readFileSync(path));
 const sheet1 = (path: string, name = 'Sheet1'): Worksheet => read(path).findSheet(name)!;
+/** The floating chart `name` on `sheet`. */
+const chartOf = (path: string, sheet = 'Sheet1', name = 'Chart 1'): ChartDefinition => {
+  const found = sheet1(path, sheet).objects.find((o) => o.name === name);
+  if (found?.kind !== 'chart') throw new Error(`no chart ${name} on ${sheet}`);
+  return found.chart;
+};
 
 describe('basics', () => {
   it('eval computes a formula', () => {
@@ -1302,7 +1309,7 @@ describe('sheet groups', () => {
   });
 });
 
-describe('chart sheets', () => {
+describe('charts', () => {
   function chartDataBook(): string {
     const ods = path2('chartdata.ods');
     run('new', ods);
@@ -1323,9 +1330,7 @@ describe('chart sheets', () => {
     expect(
       run('chart', ods, '--type', 'column', '--title', 'Sales', '--from', 'Sheet1.A1:C3', '--in-place').exit,
     ).toBe(0);
-    const sheet = sheet1(ods, 'Chart1');
-    expect(sheet.isChartSheet).toBe(true);
-    const chart = sheet.chart!;
+    const chart = chartOf(ods);
     expect(chart.title).toBe('Sales');
     expect(chart.type).toBe('column');
     expect(chart.categoriesReference).toBe('Sheet1.A2:A3');
@@ -1339,7 +1344,7 @@ describe('chart sheets', () => {
     expect(run('chart', ods, '--categories', 'Sheet1.A:A', '--values', 'Sheet1.B:B', '--in-place').exit).toBe(
       0,
     );
-    const doc = json(run('charts', 'show', ods, 'Chart1').out);
+    const doc = json(run('charts', 'show', ods).out);
     expect(doc.categories).toBe('Sheet1.A1:A1048576');
     expect(doc.series[0].values).toBe('Sheet1.B1:B1048576');
   });
@@ -1348,7 +1353,7 @@ describe('chart sheets', () => {
     const ods = chartDataBook();
     expect(run('rename-sheet', ods, 'Sheet1', 'Q Sales', '--in-place').exit).toBe(0);
     expect(run('chart', ods, '--type', 'column', '--from', "'Q Sales'.A1:C3", '--in-place').exit).toBe(0);
-    const chart = sheet1(ods, 'Chart1').chart!;
+    const chart = chartOf(ods, 'Q Sales');
     expect(chart.categoriesReference).toBe("'Q Sales'.A2:A3");
     expect(chart.series[0]!.valuesReference).toBe("'Q Sales'.B2:B3");
     expect(chart.series[0]!.nameReference).toBe("'Q Sales'.B1");
@@ -1358,7 +1363,7 @@ describe('chart sheets', () => {
     const ods = chartDataBook();
     expect(run('clear', ods, 'A1', '--in-place').exit).toBe(0);
     expect(run('chart', ods, '--type', 'column', '--from', 'Sheet1.A1:C3', '--in-place').exit).toBe(0);
-    const chart = sheet1(ods, 'Chart1').chart!;
+    const chart = chartOf(ods);
     expect(chart.categoriesReference).toBe('Sheet1.A2:A3');
     expect(chart.series[1]!.nameReference).toBe('Sheet1.C1');
   });
@@ -1367,45 +1372,86 @@ describe('chart sheets', () => {
     const ods = chartDataBook();
     run('chart', ods, '--type', 'column', '--title', 'Sales', '--from', 'Sheet1.A1:C3', '--in-place');
 
-    expect(run('charts', 'list', ods).out).toContain('Chart1\tcolumn\tSales\t2 series');
-    let doc = json(run('charts', 'show', ods, 'Chart1').out);
+    expect(run('charts', 'list', ods).out).toContain('Sheet1\tChart 1\tcolumn\tSales\t2 series');
+    let doc = json(run('charts', 'show', ods).out);
     expect(doc.categories).toBe('Sheet1.A2:A3');
     expect(doc.series).toHaveLength(2);
 
     expect(
-      run(
-        'charts',
-        'update',
-        ods,
-        'Chart1',
-        '--type',
-        'line',
-        '--title',
-        'Trend',
-        '--legend',
-        'false',
-        '--in-place',
-      ).exit,
+      run('charts', 'update', ods, '--type', 'line', '--title', 'Trend', '--legend', 'false', '--in-place')
+        .exit,
     ).toBe(0);
-    doc = json(run('charts', 'show', ods, 'Chart1').out);
+    doc = json(run('charts', 'show', ods).out);
     expect(doc.type).toBe('line');
     expect(doc.title).toBe('Trend');
     expect(doc.legend).toBe(false);
     expect(doc.series).toHaveLength(2);
 
     expect(
-      run('charts', 'update', ods, 'Chart1', '--values', 'Sheet1.B2:B3', '--names', 'Only', '--in-place')
-        .exit,
+      run('charts', 'update', ods, '--values', 'Sheet1.B2:B3', '--names', 'Only', '--in-place').exit,
     ).toBe(0);
-    doc = json(run('charts', 'show', ods, 'Chart1').out);
+    doc = json(run('charts', 'show', ods).out);
     expect(doc.series).toHaveLength(1);
     expect(doc.title).toBe('Trend');
     expect(doc.categories).toBe('Sheet1.A2:A3');
 
-    expect(run('charts', 'update', ods, 'Chart1', '--legend', 'maybe', '--in-place').exit).toBe(2);
-    expect(run('charts', 'show', ods, 'Sheet1').exit).toBe(1);
-    expect(run('charts', 'remove', ods, 'Chart1', '--in-place').exit).toBe(0);
+    expect(run('charts', 'update', ods, '--legend', 'maybe', '--in-place').exit).toBe(2);
+    expect(run('charts', 'show', ods, '--sheet', 'Nope').exit).toBe(1);
+    expect(run('charts', 'show', ods, '--name', 'Chart 9').exit).toBe(1);
+    expect(run('charts', 'remove', ods, '--sheet', 'Sheet1', '--name', 'chart 1', '--in-place').exit).toBe(0);
     expect(run('charts', 'list', ods, '--json').out.trim()).toBe('[]');
+  });
+
+  it('a chart goes beside its data, or where --at, --size and --name put it', () => {
+    const ods = chartDataBook();
+    expect(run('chart', ods, '--from', 'Sheet1.A1:C3', '--in-place').exit).toBe(0);
+    let doc = json(run('charts', 'show', ods).out);
+    expect(doc).toMatchObject({ sheet: 'Sheet1', name: 'Chart 1', at: 'E1', size: '480x288' });
+    expect(
+      run(
+        'chart',
+        ods,
+        '--from',
+        'Sheet1.A1:C3',
+        '--at',
+        'B10',
+        '--size',
+        '300x200',
+        '--name',
+        'Small',
+        '--in-place',
+      ).exit,
+    ).toBe(0);
+    doc = json(run('charts', 'show', ods, '--name', 'small').out);
+    expect(doc).toMatchObject({ name: 'Small', at: 'B10', size: '300x200' });
+    expect(run('charts', 'show', ods).exit).toBe(1); // two charts: name one
+    expect(run('chart', ods, '--from', 'Sheet1.A1:C3', '--name', 'SMALL', '--in-place').exit).toBe(1);
+    expect(run('chart', ods, '--from', 'Sheet1.A1:C3', '--size', 'big', '--in-place').exit).toBe(1);
+  });
+
+  it('objects are listed, moved, resized, layered and removed by name', () => {
+    const ods = chartDataBook();
+    run('chart', ods, '--from', 'Sheet1.A1:C3', '--in-place');
+    run('chart', ods, '--from', 'Sheet1.A1:C3', '--at', 'A20', '--name', 'Second', '--in-place');
+    expect(run('objects', 'list', ods).out).toBe(
+      'Sheet1\tChart 1\tchart\tE1\t480x288\nSheet1\tSecond\tchart\tA20\t480x288\n',
+    );
+    expect(run('objects', 'move', ods, 'chart 1', '--at', 'H3', '--x', '5', '--in-place').exit).toBe(0);
+    expect(run('objects', 'resize', ods, 'Chart 1', '--size', '200x100', '--in-place').exit).toBe(0);
+    expect(run('objects', 'order', ods, 'Second', '--to', 'back', '--in-place').exit).toBe(0);
+    let list = json(run('objects', 'list', ods, '--json').out);
+    expect(list.map((o: Json) => o.name)).toEqual(['Second', 'Chart 1']);
+    expect(list[1]).toMatchObject({
+      kind: 'chart',
+      at: 'H3',
+      offset: { x: 5, y: 0 },
+      size: { width: 200, height: 100 },
+    });
+    expect(run('objects', 'order', ods, 'Second', '--to', 'sideways', '--in-place').exit).toBe(1);
+    expect(run('objects', 'move', ods, 'Nope', '--at', 'A1', '--in-place').exit).toBe(1);
+    expect(run('objects', 'remove', ods, 'Second', 'Chart 1', '--in-place').exit).toBe(0);
+    list = json(run('objects', 'list', ods, '--json').out);
+    expect(list).toEqual([]);
   });
 
   it('a chart from a table name is bound to the table and follows it as it grows', () => {
@@ -1414,7 +1460,7 @@ describe('chart sheets', () => {
     expect(
       run('chart', ods, '--type', 'column', '--from', 'sales', '--aggregate', 'max', '--in-place').exit,
     ).toBe(0);
-    let doc = json(run('charts', 'show', ods, 'Chart1').out);
+    let doc = json(run('charts', 'show', ods).out);
     expect(doc.table).toEqual({ name: 'Sales', categories: 'Region', columns: ['Q1', 'Q2'] });
     expect(doc.aggregate).toBe('max');
     expect(doc.categories).toBe('Sheet1.A2:A3');
@@ -1423,14 +1469,13 @@ describe('chart sheets', () => {
     run('set', ods, 'B4', '30', '--in-place');
     run('table', ods, 'Sales', '--resize', 'Sheet1.A1:C4', '--in-place');
     run('rename-table', ods, 'Sales', 'Revenue', '--in-place');
-    run('charts', 'update', ods, 'Chart1', '--title', 'Grown', '--in-place'); // saves the chart again
-    doc = json(run('charts', 'show', ods, 'Chart1').out);
+    run('charts', 'update', ods, '--title', 'Grown', '--in-place'); // saves the chart again
+    doc = json(run('charts', 'show', ods).out);
     expect(doc.table).toMatchObject({ name: 'Revenue' });
     expect(doc.series[0].values).toBe('Sheet1.B2:B4');
 
     expect(
-      run('charts', 'update', ods, 'Chart1', '--type', 'scatter', '--aggregate', 'average', '--in-place')
-        .exit,
+      run('charts', 'update', ods, '--type', 'scatter', '--aggregate', 'average', '--in-place').exit,
     ).toBe(1);
     expect(run('chart', ods, '--type', 'bubble', '--from', 'Revenue', '--in-place').exit).toBe(1);
   });
@@ -1461,7 +1506,7 @@ describe('chart sheets', () => {
         '--in-place',
       ).exit,
     ).toBe(0);
-    const chart = sheet1(ods, 'Chart1').chart!;
+    const chart = chartOf(ods);
     expect(chart.type).toBe('bar');
     expect(chart.stacking).toBe('percent');
     expect(chart.showLegend).toBe(false);
@@ -1486,7 +1531,7 @@ describe('chart sheets', () => {
         '--in-place',
       ).exit,
     ).toBe(0);
-    const series = sheet1(ods, 'Chart1').chart!.series;
+    const series = chartOf(ods).series;
     expect(series).toHaveLength(1);
     expect(series[0]!.xValuesReference).toBe('Sheet1.B2:B3');
     expect(series[0]!.valuesReference).toBe('Sheet1.C2:C3');
