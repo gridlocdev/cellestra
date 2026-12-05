@@ -911,6 +911,10 @@ export function Grid({
       // A finger on a handle or a header border drags it: the grid mustn't scroll under it.
       if (e.type === 'touchstart' && e.touches.length === 1 && state.current.grab && e.cancelable)
         e.preventDefault();
+      // A finger's tap acts on its lift (the pointer events), so the mouse events and click WebKit would
+      // send after it are cancelled: a tap that redraws the page leaves that click waiting, and it
+      // swallows the next tap anywhere else (the phone's title, a toolbar button).
+      if (e.type === 'touchend' && e.touches.length === 0 && e.cancelable) e.preventDefault();
       const factor = pinch.move(e.touches);
       if (!pinch.active) return;
       if (e.cancelable) e.preventDefault();

@@ -4,10 +4,11 @@ import { coarse, phone } from './touch.ts';
 /**
  * The layer behind an open menu, sheet or list on a touch screen or a phone (PRD §6.9): a tap on it
  * closes what's open and does nothing else, so a finger tapping away from a menu can't also select a
- * cell or switch a sheet. It closes on the tap's click, after the finger lifts, so nothing under it gets
- * the rest of the tap. Only a tap that started on it counts: the long press that opened a menu ends
- * on the scrim too. Dimmed on a phone, clear on an iPad. Not drawn for a mouse, which keeps its
- * click-away.
+ * cell or switch a sheet. A finger closes it as it lifts, and the tap's mouse events and click are
+ * cancelled, so nothing under it gets the rest of the tap (and iOS, which may hold a tap's click back,
+ * never leaves one waiting); a click closes it otherwise. Only a tap that started on it counts: the long
+ * press that opened a menu ends on the scrim too. Dimmed on a phone, clear on an iPad. Not drawn for a
+ * mouse, which keeps its click-away.
  */
 export function Scrim(props: { readonly onClose: () => void; readonly under?: 'menu' | 'list' }) {
   const pressed = useRef(false);
@@ -21,6 +22,11 @@ export function Scrim(props: { readonly onClose: () => void; readonly under?: 'm
       onPointerDown={(e) => {
         e.stopPropagation();
         pressed.current = true;
+      }}
+      onTouchEnd={(e) => {
+        if (e.cancelable) e.preventDefault();
+        if (pressed.current) props.onClose();
+        pressed.current = false;
       }}
       onContextMenu={(e) => e.preventDefault()}
       onClick={() => {

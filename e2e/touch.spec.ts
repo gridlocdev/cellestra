@@ -482,6 +482,36 @@ test.describe('Phones and iPads', () => {
     await expect(page.getByRole('dialog', { name: /Settings/ })).toBeVisible();
   });
 
+  test('on a phone, a tap on the cells or beside the File sheet leaves no click waiting to swallow the next tap', async ({
+    page,
+  }) => {
+    // iOS holds back the click of a tap that redraws the page, and the held click eats the next tap
+    // elsewhere. Both act as the finger lifts, so they cancel the rest of the tap.
+    const lifts = () => page.evaluate(() => (window as unknown as { lifts: boolean[] }).lifts.splice(0));
+    await page.evaluate(() => {
+      const w = window as unknown as { lifts: boolean[]; watch: (el: Element) => void };
+      w.lifts = [];
+      w.watch = (el) =>
+        el.addEventListener('touchend', (e) => queueMicrotask(() => w.lifts.push(e.defaultPrevented)));
+      w.watch(document.querySelector('.cs-grid-scroller')!);
+    });
+    const c3 = await cellAt(page, 2, 2);
+    await page.touchscreen.tap(c3.x, c3.y);
+    await expect(page.getByRole('textbox', { name: 'Cell reference' })).toHaveValue('C3');
+    expect(await lifts()).toEqual([true]);
+    const title = page.getByRole('button', { name: /^budget\.ods.*: File$/ });
+    await title.tap();
+    const sheet = page.getByRole('menu', { name: 'File' });
+    await expect(sheet).toBeVisible();
+    await page
+      .locator('.cs-scrim')
+      .evaluate((el) => (window as unknown as { watch: (el: Element) => void }).watch(el));
+    await page.touchscreen.tap(300, (await box(sheet)).y / 2);
+    await expect(sheet).toBeHidden();
+    expect(await lifts()).toEqual([true]);
+    await expect(page.getByRole('textbox', { name: 'Cell reference' })).toHaveValue('C3');
+  });
+
   test('on a phone, Rename… in the File sheet renames the workbook in a dialog', async ({ page }) => {
     await page.getByRole('button', { name: /^budget\.ods.*: File$/ }).tap();
     await page.getByRole('menu', { name: 'File' }).getByRole('menuitem', { name: 'Rename…' }).tap();
