@@ -7,7 +7,9 @@ import {
   objectNameBase,
   type ObjectFrame,
   type SheetObject,
+  type TextBoxObject,
 } from '../model/sheetObject.ts';
+import { textBoxProblem, type TextBox } from '../model/textBox.ts';
 import type { Workbook } from '../model/workbook.ts';
 import {
   ActionCommand,
@@ -174,5 +176,37 @@ export const ObjectEditCommands = {
       if (object.kind !== 'chart') throw new EditRefusedError(`${object.name} is not a chart.`);
       return objects.map((o) => (o === object ? { ...object, chart } : o));
     });
+  },
+
+  /**
+   * Replace a text box's content and look (PRD §8.22). The step keeps only the box before and after,
+   * not the list. Given the box it already holds, it changes nothing and keeps nothing (the list
+   * stays the same array), so a caller can tell an edit that changed nothing. A box that breaks the
+   * model's rules is refused.
+   */
+  setTextBox(sheet: string, name: string, box: TextBox, label = 'Edit Text'): EditCommand {
+    let swap: { readonly before: TextBoxObject; readonly after: TextBoxObject } | null = null;
+    const replace = (wb: Workbook, from: SheetObject, to: SheetObject): void => {
+      const target = requireSheet(wb, sheet);
+      target.objects = target.objects.map((o) => (o === from ? to : o));
+    };
+    return new ActionCommand(
+      label,
+      (wb) => {
+        swap = null;
+        const object = requireObject(requireSheet(wb, sheet).objects, name);
+        if (object.kind !== 'textBox') throw new EditRefusedError(`${object.name} is not a text box.`);
+        if (object.box === box) return EditResult.none;
+        const problem = textBoxProblem(box);
+        if (problem) throw new EditRefusedError(`That text box can't be saved: ${problem}.`);
+        swap = { before: object, after: { ...object, box } };
+        replace(wb, swap.before, swap.after);
+        return EditResult.none;
+      },
+      (wb) => {
+        if (swap) replace(wb, swap.after, swap.before);
+        return EditResult.none;
+      },
+    );
   },
 } as const;

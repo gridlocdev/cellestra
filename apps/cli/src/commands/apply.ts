@@ -57,6 +57,7 @@ import { APPLY_REFERENCE } from '../referenceTexts.ts';
 import type { CommandSpec, Parsed } from '../spec.ts';
 import { addChart, findChart, updateChart } from './chartOps.ts';
 import { runObjectOp } from './objectOps.ts';
+import { runTextBoxOp } from './textBoxOps.ts';
 import { editTarget, fileArg, inPlaceOpt, jsonOpt, localeOpt, outputOpt } from './options.ts';
 import {
   checkStructuralEdit,
@@ -182,7 +183,8 @@ export class Op {
 
 export const apply: CommandSpec = {
   name: 'apply',
-  description: 'Apply a batch of typed operations from JSON: cells, styles, layout, structure, data, charts',
+  description:
+    'Apply a batch of typed operations from JSON: cells, styles, layout, structure, data, charts, text boxes',
   args: [
     fileArg(),
     fileArg('ops', 'JSON file of operations (or - for stdin) — see `cellestra schema apply`'),
@@ -498,6 +500,10 @@ function run(session: EditSession, op: Op, kind: string): void {
     case 'object-remove':
     case 'object-order':
       return runObjectOp(session, kind, op);
+    case 'textbox':
+    case 'textbox-update':
+    case 'textbox-remove':
+      return runTextBoxOp(session, kind, op);
     case 'chart-update':
       updateChart(
         session,

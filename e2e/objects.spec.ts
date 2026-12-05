@@ -31,7 +31,7 @@ test.describe('Objects on a sheet', () => {
     page,
   }) => {
     await expect(page.getByRole('img', { name: 'Chart: Sales, column chart' })).toBeVisible();
-    await expect(page.getByRole('img', { name: 'Text box: Note' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Text box: Note' })).toBeVisible();
     await expect(page.getByRole('img', { name: 'Picture: Logo' })).toBeVisible();
     expect(await order(page)).toEqual(['Box', 'Sales chart', 'Note', 'Logo']);
   });

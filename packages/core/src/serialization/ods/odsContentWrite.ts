@@ -8,6 +8,7 @@ import { NO_PAGE_PLAN, isGeneratedTableStyle, type PagePlan } from './odsPageSet
 import { OdsPreserved } from './odsPreserved.ts';
 import { StyleRegistry } from './odsStyleRegistry.ts';
 import { writeTable, type ValidationTargets } from './odsTableWrite.ts';
+import { isGeneratedTextBoxStyle } from './odsTextBoxWrite.ts';
 import { addContentValidations } from './odsValidation.ts';
 import {
   Calcext,
@@ -46,6 +47,8 @@ export function writeContentXml(
   for (const style of preserved?.automaticStyles ?? []) {
     // Table styles an earlier save wrote for page setups are written again below, renamed.
     if (isGeneratedTableStyle(style)) continue;
+    // So are the styles an earlier save wrote for text boxes: the boxes that named them are.
+    if (isGeneratedTextBoxStyle(style)) continue;
     const name = style.attr(Style('name'));
     if (name !== null) reserved.add(name);
     autoStyles.add(style.clone());

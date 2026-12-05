@@ -196,6 +196,7 @@ export class SheetObjects {
       const title = object.chart.title.trim() || object.name;
       return `Chart: ${title}, ${type.toLowerCase()} chart`;
     }
+    if (object.kind === 'textBox') return `Text box: ${object.name}`;
     return `${KEPT_KIND[object.kept] ?? 'Object'}: ${object.name}`;
   }
 

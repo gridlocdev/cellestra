@@ -79,7 +79,7 @@ export function writeTable(
   for (const [index, model] of sheet.columns) if (!model.isDefault) lastColumn = Math.max(lastColumn, index);
 
   // An object's anchor cell is written, wherever it is, to hold its frame.
-  const objects = objectFrames(sheet);
+  const objects = objectFrames(sheet, registry);
   for (const o of sheet.objects) {
     lastColumn = Math.max(lastColumn, o.frame.column);
     lastRow = Math.max(lastRow, o.frame.row);

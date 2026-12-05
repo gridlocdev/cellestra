@@ -23,6 +23,7 @@ export class StyleRegistry {
   private readonly columnStyleNames = new Map<string, string>();
   private readonly rowStyleNames = new Map<string, string>();
   private next = 0;
+  private readonly keyedStyleNames = new Map<string, string>();
   private readonly commonStyles: XmlElement[] | null;
   private readonly commonStyleNames = new Map<number, string>();
   private readonly commonDataStyleNames = new Map<string, string>();
@@ -54,6 +55,19 @@ export class StyleRegistry {
       const sections = prefix === 'N' ? [0, 1, 2].map((i) => `${name}P${i}`) : [];
       if (!this.reserved.has(name) && !sections.some((n) => this.reserved.has(n))) return name;
     }
+  }
+
+  /**
+   * An automatic style other features write (a text box's, PRD §8.22): built once per `key` and
+   * named `prefix` and a number no other style takes.
+   */
+  automaticStyle(key: string, prefix: string, build: (name: string) => XmlElement): string {
+    const existing = this.keyedStyleNames.get(key);
+    if (existing !== undefined) return existing;
+    const name = this.nextName(prefix);
+    this.autoStyles.add(build(name));
+    this.keyedStyleNames.set(key, name);
+    return name;
   }
 
   cellStyle(styleId: number): string {

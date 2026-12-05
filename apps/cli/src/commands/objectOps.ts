@@ -21,7 +21,8 @@ import { parseSize } from './chartOps.ts';
 
 /** What kind of object it is, as the CLI prints it: chart, picture, shape, text box or object. */
 export function objectKind(object: SheetObject): string {
-  return object.kind === 'kept' ? object.kept : object.kind;
+  if (object.kind === 'kept') return object.kept;
+  return object.kind === 'textBox' ? 'text box' : object.kind;
 }
 
 /** px to one decimal: a size saved in cm reads back a hair off (300 px is 7.938 cm, read as 300.02). */

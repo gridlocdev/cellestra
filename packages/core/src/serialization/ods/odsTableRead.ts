@@ -195,7 +195,7 @@ export class TableReader {
       const kept = withoutCheckboxes(rest, ids);
       if (kept) (afterGrid ? after : before).push(kept);
     }
-    readObjects(this.sheet, this.context.shapes, this.pkg);
+    readObjects(this.sheet, this.context.shapes, this.pkg, this.context.styles);
     const attributes = keptTableAttributes(this.outline);
     if (attributes.length > 0 || before.length > 0 || after.length > 0 || namedExpressions.length > 0) {
       OdsPreserved.setTable(this.sheet, {

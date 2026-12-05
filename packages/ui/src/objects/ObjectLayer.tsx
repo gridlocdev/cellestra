@@ -517,10 +517,11 @@ function ObjectContent(props: {
     );
   }
   // A small box shows the icon alone, a tiny one only its dashed border.
-  const label = KEPT_LABELS[object.kept] ?? 'Object';
+  const kind = object.kind === 'textBox' ? 'text box' : object.kept;
+  const label = KEPT_LABELS[kind] ?? 'Object';
   return (
     <div class="cs-object-kept-label" title={label}>
-      {width >= 20 && height >= 16 && <Icon name={KEPT_ICONS[object.kept] ?? 'square-dashed'} />}
+      {width >= 20 && height >= 16 && <Icon name={KEPT_ICONS[kind] ?? 'square-dashed'} />}
       {width >= 110 && height >= 24 && <span>{label}</span>}
     </div>
   );

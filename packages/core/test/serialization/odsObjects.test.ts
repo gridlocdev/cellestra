@@ -19,7 +19,7 @@ const chartFrame = (content: string): string =>
 
 const summary = (o: SheetObject) => ({
   name: o.name,
-  kind: o.kind === 'chart' ? 'chart' : o.kept,
+  kind: o.kind === 'kept' ? o.kept : o.kind,
   row: o.frame.row,
   column: o.frame.column,
 });
@@ -29,9 +29,9 @@ describe('objects LibreOffice saved', () => {
     const { workbook } = readOdsWithPackage(fixture);
     const sheet = workbook.findSheet('Data')!;
     expect(sheet.objects.map(summary)).toEqual([
-      { name: 'Box', kind: 'shape', row: 1, column: 6 },
+      { name: 'Box', kind: 'textBox', row: 1, column: 6 },
       { name: 'Sales chart', kind: 'chart', row: 1, column: 3 },
-      { name: 'Note', kind: 'text box', row: 6, column: 1 },
+      { name: 'Note', kind: 'textBox', row: 6, column: 1 },
       { name: 'Logo', kind: 'picture', row: 7, column: 2 },
     ]);
     // The box was anchored to the page: it stays at the same place on the sheet.

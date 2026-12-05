@@ -2,6 +2,7 @@ import type { ChartDefinition } from '@cellestra/charts';
 import { cloneChart } from '@cellestra/charts';
 import type { XmlElement } from '../xml/index.ts';
 import { SheetDimensions } from './sheetDimensions.ts';
+import { textBoxProblem, type TextBox } from './textBox.ts';
 
 /**
  * Where an object sits (PRD §8.21): the cell under its top-left corner, its offset in px from that
@@ -35,6 +36,22 @@ export interface ChartObject extends ObjectBase {
 }
 
 /**
+ * A text box (PRD §8.22): a `draw:frame` holding a `draw:text-box`, or LibreOffice's rectangle
+ * with text (`draw:custom-shape`).
+ */
+export interface TextBoxObject extends ObjectBase {
+  readonly kind: 'textBox';
+  readonly box: TextBox;
+  /**
+   * The element the box was read from, detached and never changed, and the box as read from it.
+   * While `box` is still that very object the element is written back as it was (only its anchor,
+   * position, size and name rewritten), keeping what the model doesn't hold; both null for a new box.
+   */
+  readonly source: XmlElement | null;
+  readonly read: TextBox | null;
+}
+
+/**
  * A frame or shape Cellestra doesn't model, kept as it was read (PRD §8.21): only its anchor,
  * position, size and name are rewritten on save.
  */
@@ -46,7 +63,7 @@ export interface KeptObject extends ObjectBase {
 }
 
 /** Something floating over a cell sheet's grid. Immutable: an edit replaces the object. */
-export type SheetObject = ChartObject | KeptObject;
+export type SheetObject = ChartObject | TextBoxObject | KeptObject;
 
 /** The smallest an object may be, in px. */
 export const MIN_OBJECT_SIZE = 1;
@@ -54,6 +71,7 @@ export const MIN_OBJECT_SIZE = 1;
 /** A name's base: what `nextObjectName` numbers. */
 export function objectNameBase(object: SheetObject): string {
   if (object.kind === 'chart') return 'Chart';
+  if (object.kind === 'textBox') return 'Text Box';
   switch (object.kept) {
     case 'picture':
       return 'Picture';
@@ -101,6 +119,8 @@ export function normalizeFrame(frame: ObjectFrame): ObjectFrame {
 /**
  * A copy of `object` called `name`. A copied chart is a new embedded object (its `objectName` is
  * cleared, so the writer gives it a directory of its own) and is written fresh, not from `source`.
+ * A copied text box shares its immutable box and source with the original, so an unedited copy is
+ * written as the original was read.
  */
 export function copyObject(
   object: SheetObject,
@@ -131,6 +151,10 @@ export function objectsProblem(objects: readonly SheetObject[]): string | null {
       n.height !== f.height
     )
       return `${o.name} has a frame outside the rules`;
+    if (o.kind === 'textBox') {
+      const problem = textBoxProblem(o.box);
+      if (problem) return `${o.name}: ${problem}`;
+    }
   }
   return null;
 }

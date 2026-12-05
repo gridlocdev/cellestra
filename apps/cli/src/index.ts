@@ -4,6 +4,7 @@ import { apply } from './commands/apply.ts';
 import { cat, convert, evalCommand, get, info, recalc, set, sheets, validate } from './commands/baseline.ts';
 import { chart, charts } from './commands/chart.ts';
 import { objects } from './commands/objects.ts';
+import { textbox } from './commands/textbox.ts';
 import {
   cleanUp,
   dataValidation,
@@ -142,9 +143,10 @@ export function buildRoot(version: string): CommandSpec {
       pageSetup,
       // Printing — the headless face of File ▸ Export PDF.
       print,
-      // Charts and other objects on a sheet — the headless face of Insert ▸ Chart.
+      // Charts, text boxes and other objects on a sheet — the headless face of Insert ▸ Chart and Text Box.
       chart,
       charts,
+      textbox,
       objects,
     ],
     run(p, con) {

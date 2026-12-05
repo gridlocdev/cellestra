@@ -11,6 +11,9 @@ import { OdsDataStyles } from './mapping/odsDataStyles.ts';
 import { CM_PER_INCH, cmToPx } from './odsContentShared.ts';
 import { Fo, NumberNs, Office, Style, Svg } from './odsXmlNames.ts';
 
+/** The style families a text box's look comes from. */
+export type DrawingStyleFamily = 'graphic' | 'paragraph' | 'text';
+
 /** How deep a `style:parent-style-name` chain may go before it is treated as a cycle. */
 const MAX_STYLE_DEPTH = 32;
 
@@ -32,6 +35,10 @@ export class OdsStyleIndex {
   private readonly styleIds = new Map<string, number | null>();
   private readonly formats = new Map<string, NumberFormat>();
   private plainId: number | null = null;
+  /** Graphic, paragraph and text styles by family and name: content's automatic ones, styles.xml's common ones. */
+  private readonly automaticDrawingStyles = new Map<string, XmlElement>();
+  private readonly commonDrawingStyles = new Map<string, XmlElement>();
+  private defaultGraphic: XmlElement | null = null;
   /**
    * Content automatic styles the model does not regenerate (table, graphic, paragraph, text): the
    * styles preserved content (a sheet's `table:style-name`, a comment's shapes) refers to.
@@ -60,12 +67,14 @@ export class OdsStyleIndex {
             const name = element.attr(Style('name'));
             if (name !== null) this.commonCellStyles.set(name, element);
           }
+          if (container?.is(Office('styles'))) this.indexDrawingStyle(element, this.commonDrawingStyles);
         }
       }
     }
 
     for (const element of contentRoot.element(Office('automatic-styles'))?.elements() ?? []) {
       if (this.indexDataStyle(element)) continue;
+      this.indexDrawingStyle(element, this.automaticDrawingStyles);
       const name = element.attr(Style('name'));
       if (!element.is(Style('style')) || name === null) {
         this.preservedAutomaticStyles.push(element.clone());
@@ -149,6 +158,37 @@ export class OdsStyleIndex {
       this.formats.set(name, format);
     }
     return format;
+  }
+
+  /**
+   * A graphic, paragraph or text style (PRD §8.22): content.xml's automatic one of that name, else
+   * styles.xml's common one; only the common one when `commonOnly` (what a parent names). For a
+   * graphic style, `name` null is styles.xml's default graphic style.
+   */
+  drawingStyle(family: DrawingStyleFamily, name: string | null, commonOnly = false): XmlElement | null {
+    if (name === null) return family === 'graphic' ? this.defaultGraphic : null;
+    const key = `${family}:${name}`;
+    return (
+      (commonOnly ? undefined : this.automaticDrawingStyles.get(key)) ??
+      this.commonDrawingStyles.get(key) ??
+      null
+    );
+  }
+
+  /** The family a `style:font-face` stands for, or null. */
+  fontFamily(name: string): string | null {
+    return this.fontFaces.get(name) ?? null;
+  }
+
+  private indexDrawingStyle(element: XmlElement, into: Map<string, XmlElement>): void {
+    const family = element.attr(Style('family'));
+    if (family !== 'graphic' && family !== 'paragraph' && family !== 'text') return;
+    if (element.is(Style('default-style'))) {
+      if (family === 'graphic' && into === this.commonDrawingStyles) this.defaultGraphic = element;
+      return;
+    }
+    const name = element.attr(Style('name'));
+    if (element.is(Style('style')) && name !== null) into.set(`${family}:${name}`, element);
   }
 
   private indexDataStyle(element: XmlElement): boolean {

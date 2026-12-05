@@ -12,6 +12,7 @@ import {
   type SheetObject,
 } from '../../src/model/sheetObject.ts';
 import { SheetDimensions } from '../../src/model/sheetDimensions.ts';
+import { textBoxOf, type TextBox } from '../../src/model/textBox.ts';
 import { Workbook } from '../../src/model/workbook.ts';
 
 const frame = (init: Partial<ObjectFrame> = {}): ObjectFrame => ({
@@ -95,6 +96,30 @@ describe('objectsProblem', () => {
     expect(objectsProblem([chart('A'), kept('a')])).toMatch(/two objects/);
     expect(objectsProblem([chart(' ')])).toMatch(/no name/);
     expect(objectsProblem([chart('A', { width: 0 })])).toMatch(/frame/);
+  });
+
+  it('finds a text box that breaks the text model’s rules', () => {
+    const box = (b: TextBox): SheetObject => ({
+      kind: 'textBox',
+      name: 'Text Box 1',
+      frame: frame(),
+      box: b,
+      source: null,
+      read: null,
+    });
+    expect(objectsProblem([box(textBoxOf('hi'))])).toBeNull();
+    expect(objectsProblem([box({ ...textBoxOf('hi'), paragraphs: [] })])).toMatch(
+      /Text Box 1: .*no paragraphs/,
+    );
+    const p = {
+      runs: [
+        { text: 'a', format: { bold: true } },
+        { text: 'b', format: { bold: true } },
+      ],
+      align: 'left',
+      bullet: false,
+    } as const;
+    expect(objectsProblem([box({ ...textBoxOf(''), paragraphs: [p] })])).toMatch(/alike/);
   });
 });
 

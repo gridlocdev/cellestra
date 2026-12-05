@@ -15,6 +15,8 @@ import { OdsCharts } from './odsCharts.ts';
 import { cmToPx, formatUpTo3, pxToCm } from './odsContentShared.ts';
 import type { OdsPackage } from './odsPackage.ts';
 import { parseLength } from './odsStyleIndex.ts';
+import { OdsTextBoxes, type TextBoxStyles } from './odsTextBoxes.ts';
+import { OdsTextBoxWrite, type AutomaticStyleSink } from './odsTextBoxWrite.ts';
 import { CellestraNs, Draw, Svg, Table, Xlink } from './odsXmlNames.ts';
 
 /**
@@ -67,7 +69,12 @@ function keptKind(element: XmlElement): KeptObjectKind {
  * the order they were read). Each keeps its `draw:name` unless it has none or another took it.
  * Call once the table's rows and columns are read: a page-anchored shape needs their sizes.
  */
-export function readObjects(sheet: Worksheet, shapes: readonly ReadShape[], pkg: OdsPackage | null): void {
+export function readObjects(
+  sheet: Worksheet,
+  shapes: readonly ReadShape[],
+  pkg: OdsPackage | null,
+  styles: TextBoxStyles,
+): void {
   if (shapes.length === 0) return;
   const ordered = shapes
     .map((shape, index) => ({ shape, index, z: Number(shape.element.attr(Draw('z-index')) ?? NaN) }))
@@ -86,10 +93,7 @@ export function readObjects(sheet: Worksheet, shapes: readonly ReadShape[], pkg:
     const frame: ObjectFrame = anchor
       ? normalizeFrame({ row: anchor.row, column: anchor.column, x, y, width, height })
       : frameAt(sheet, { left: x, top: y, width, height });
-    const chart = OdsCharts.readChartObject(element, pkg);
-    const object: SheetObject = chart
-      ? { kind: 'chart', name: '', frame, chart, source: element }
-      : { kind: 'kept', name: '', frame, kept: keptKind(element), xml: element };
+    const object = readObject(element, frame, pkg, styles);
     const name = element.attr(Draw('name'))?.trim() ?? '';
     objects.push({
       ...object,
@@ -100,14 +104,34 @@ export function readObjects(sheet: Worksheet, shapes: readonly ReadShape[], pkg:
   sheet.objects = objects;
 }
 
+/** A chart Cellestra reads, a text box, or else a kept object. Named later. */
+function readObject(
+  element: XmlElement,
+  frame: ObjectFrame,
+  pkg: OdsPackage | null,
+  styles: TextBoxStyles,
+): SheetObject {
+  const chart = OdsCharts.readChartObject(element, pkg);
+  if (chart) return { kind: 'chart', name: '', frame, chart, source: element };
+  const box = OdsTextBoxes.read(element, styles);
+  if (box) return { kind: 'textBox', name: '', frame, box, source: element, read: box };
+  return { kind: 'kept', name: '', frame, kept: keptKind(element), xml: element };
+}
+
 /**
  * Each object's `draw:frame` (or kept shape) for the cell it is anchored to, by `cellKey`. Call
- * after `OdsCharts.writeObjects`, which names each chart's object directory.
+ * after `OdsCharts.writeObjects`, which names each chart's object directory. A text box's
+ * automatic styles go to `styles`.
  */
-export function objectFrames(sheet: Worksheet): Map<number, XmlElement[]> {
+export function objectFrames(sheet: Worksheet, styles: AutomaticStyleSink): Map<number, XmlElement[]> {
   const frames = new Map<number, XmlElement[]>();
   sheet.objects.forEach((object, z) => {
-    const element = object.kind === 'chart' ? chartFrame(object) : object.xml.clone();
+    const element =
+      object.kind === 'chart'
+        ? chartFrame(object)
+        : object.kind === 'textBox'
+          ? OdsTextBoxWrite.element(object, styles)
+          : object.xml.clone();
     placeFrame(element, object, z);
     const key = cellKey(object.frame.row, object.frame.column);
     const list = frames.get(key);

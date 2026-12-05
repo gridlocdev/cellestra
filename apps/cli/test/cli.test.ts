@@ -1589,6 +1589,198 @@ describe('charts', () => {
   });
 });
 
+describe('text boxes', () => {
+  /** The text box `name` on `sheet`, read back from the written file. */
+  const boxOf = (path: string, sheet = 'Sheet1', name = 'Text Box 1') => {
+    const found = sheet1(path, sheet).objects.find((o) => o.name === name);
+    if (found?.kind !== 'textBox') throw new Error(`no text box ${name} on ${sheet}`);
+    return found;
+  };
+  const book = (): string => {
+    const ods = path2('boxes.ods');
+    run('new', ods);
+    return ods;
+  };
+
+  it('textbox add makes a paragraph per line, formatted as asked, and the file reads back', () => {
+    const ods = book();
+    const r = run(
+      'textbox',
+      'add',
+      ods,
+      '--text',
+      'Q1 notes\nSecond line',
+      '--at',
+      'C3',
+      '--size',
+      '240x120',
+      '--bold',
+      '--font-size',
+      '14',
+      '--color',
+      '#AA0000',
+      '--align',
+      'center',
+      '--bullets',
+      '--fill',
+      'none',
+      '--border',
+      '#336699',
+      '--valign',
+      'middle',
+      '--in-place',
+      '--json',
+    );
+    expect(r.exit).toBe(0);
+    expect(json(r.out)).toMatchObject({ ok: true, sheet: 'Sheet1', name: 'Text Box 1', at: 'C3' });
+    const object = boxOf(ods);
+    expect(object.frame).toMatchObject({ row: 2, column: 2 });
+    expect(Math.round(object.frame.width)).toBe(240);
+    const { box } = object;
+    expect(box.paragraphs.map((p) => p.runs.map((run) => run.text).join(''))).toEqual([
+      'Q1 notes',
+      'Second line',
+    ]);
+    expect(box.paragraphs[1]).toMatchObject({ align: 'center', bullet: true });
+    expect(box.paragraphs[0]!.runs[0]!.format).toEqual({ bold: true, size: 14, color: '#aa0000' });
+    expect(box).toMatchObject({ fill: 'none', border: '#336699', verticalAlign: 'middle' });
+  });
+
+  it('textbox show prints the text, and --json the model and where it is', () => {
+    const ods = book();
+    run('textbox', 'add', ods, '--text', 'One\nTwo', '--name', 'Notes', '--italic', '--in-place');
+    expect(run('textbox', 'show', ods).out).toBe('One\nTwo\n');
+    const doc = json(run('textbox', 'show', ods, '--name', 'notes', '--json').out);
+    expect(doc).toMatchObject({
+      sheet: 'Sheet1',
+      name: 'Notes',
+      kind: 'text box',
+      at: 'A1',
+      size: { width: 192, height: 96 },
+      text: 'One\nTwo',
+      fill: 'theme',
+      border: 'theme',
+      valign: 'top',
+    });
+    expect(doc.paragraphs[0]).toEqual({
+      align: 'left',
+      bullet: false,
+      runs: [{ text: 'One', format: { italic: true } }],
+    });
+    expect(run('objects', 'list', ods).out).toBe('Sheet1\tNotes\ttext box\tA1\t192x96\n');
+  });
+
+  it('a new text box goes beside the data when --at is left out', () => {
+    const ods = book();
+    run('set', ods, 'Sheet1.A1', 'x', '--in-place');
+    run('textbox', 'add', ods, '--text', 'Hi', '--in-place');
+    expect(json(run('textbox', 'show', ods, '--json').out).at).not.toBe('A1');
+  });
+
+  it('textbox update replaces the text in its first format and formats all of it', () => {
+    const ods = book();
+    run('textbox', 'add', ods, '--text', 'Old', '--bold', '--align', 'right', '--in-place');
+    expect(run('textbox', 'update', ods, '--text', 'New\nLines', '--in-place').exit).toBe(0);
+    let box = boxOf(ods).box;
+    expect(box.paragraphs).toHaveLength(2);
+    expect(box.paragraphs[1]).toMatchObject({
+      align: 'right',
+      runs: [{ text: 'Lines', format: { bold: true } }],
+    });
+
+    expect(
+      run(
+        'textbox',
+        'update',
+        ods,
+        '--bold',
+        'false',
+        '--underline',
+        '--font',
+        'Georgia',
+        '--fill',
+        '#EEEEEE',
+        '--in-place',
+      ).exit,
+    ).toBe(0);
+    box = boxOf(ods).box;
+    expect(box.paragraphs.every((p) => p.runs.every((r) => r.format.underline && !r.format.bold))).toBe(true);
+    expect(box.paragraphs[0]!.runs[0]!.format.font).toBe('Georgia');
+    expect(box.fill).toBe('#eeeeee');
+    expect(run('textbox', 'update', ods, '--font', 'default', '--in-place').exit).toBe(0);
+    expect(boxOf(ods).box.paragraphs[0]!.runs[0]!.format.font).toBeUndefined();
+  });
+
+  it('rich text from show --json makes the same box with --from', () => {
+    const ods = book();
+    run('textbox', 'add', ods, '--text', 'Rich\nText', '--color', '#112233', '--bullets', '--in-place');
+    const saved = path2('box.json');
+    writeFileSync(saved, run('textbox', 'show', ods, '--json').out);
+    expect(
+      run('textbox', 'add', ods, '--from', saved, '--name', 'Copy', '--at', 'H1', '--in-place').exit,
+    ).toBe(0);
+    expect(boxOf(ods, 'Sheet1', 'Copy').box).toEqual(boxOf(ods).box);
+    writeFileSync(saved, '{"paragraphs": []}');
+    expect(run('textbox', 'add', ods, '--from', saved, '--in-place').exit).toBe(1);
+  });
+
+  it('textbox remove takes it off the sheet', () => {
+    const ods = book();
+    run('textbox', 'add', ods, '--text', 'Bye', '--in-place');
+    expect(run('textbox', 'remove', ods, '--in-place').exit).toBe(0);
+    expect(sheet1(ods).objects).toEqual([]);
+  });
+
+  it('the textbox ops add, update and remove boxes in one batch', () => {
+    const ods = book();
+    const ops = path2('ops.json');
+    writeFileSync(
+      ops,
+      JSON.stringify([
+        { op: 'textbox', text: 'A\nB', name: 'Notes', at: 'B2', fontSize: 18, italic: true },
+        {
+          op: 'textbox',
+          box: { paragraphs: [{ runs: [{ text: 'Rich', format: { bold: true } }] }] },
+          name: 'Rich',
+        },
+        { op: 'textbox-update', name: 'Notes', text: 'C', color: '#00FF00', valign: 'bottom' },
+        { op: 'textbox-remove', name: 'Rich' },
+      ]),
+    );
+    expect(run('apply', ods, ops, '--in-place').exit).toBe(0);
+    expect(sheet1(ods).objects.map((o) => o.name)).toEqual(['Notes']);
+    const { box } = boxOf(ods, 'Sheet1', 'Notes');
+    expect(box.paragraphs[0]!.runs).toEqual([
+      { text: 'C', format: { italic: true, size: 18, color: '#00ff00' } },
+    ]);
+    expect(box.verticalAlign).toBe('bottom');
+    expect(run('schema', 'apply').out).toContain('"op":"textbox-update"');
+  });
+
+  it('errors name the text boxes there are', () => {
+    const ods = book();
+    let r = run('textbox', 'show', ods);
+    expect(r.exit).toBe(1);
+    expect(r.err).toContain('no text box');
+    run('textbox', 'add', ods, '--text', 'One', '--in-place');
+    run('textbox', 'add', ods, '--text', 'Two', '--at', 'E1', '--in-place');
+    r = run('textbox', 'update', ods, '--bold', '--in-place');
+    expect(r.exit).toBe(1);
+    expect(r.err).toContain('Sheet1/Text Box 1, Sheet1/Text Box 2');
+    r = run('textbox', 'remove', ods, '--name', 'Nope', '--in-place');
+    expect(r.exit).toBe(1);
+    expect(r.err).toContain("no text box called 'Nope'");
+    expect(r.err).toContain('Text Box 2');
+    expect(run('textbox', 'update', ods, '--name', 'Text Box 1', '--in-place').exit).toBe(1);
+    expect(run('textbox', 'add', ods, '--in-place').exit).toBe(1);
+    expect(run('textbox', 'add', ods, '--text', 'x', '--name', 'text box 1', '--in-place').exit).toBe(1);
+    expect(run('textbox', 'add', ods, '--text', 'x', '--font-size', '900', '--in-place').exit).toBe(1);
+    expect(run('textbox', 'add', ods, '--text', 'x', '--fill', 'red', '--in-place').exit).toBe(1);
+    expect(run('textbox', 'add', ods, '--text', 'x', '--align', 'justify', '--in-place').exit).toBe(1);
+    expect(sheet1(ods).objects).toHaveLength(2);
+  });
+});
+
 describe('cellestra <file> — the launcher', () => {
   it('launching a workbook that does not exist is refused before anything launches', () => {
     const r = run(path2('nope.ods'));

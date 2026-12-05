@@ -85,6 +85,19 @@ Data
   {"op":"chart-update", "sheet":"Data", "name":"Chart 1", "title":"…", "type":"line", …}   only the keys given change; data keys rebuild the series
   {"op":"chart-remove", "sheet":"Data", "name":"Chart 1"}   "name" may be left out when the sheet has one chart
 
+Text boxes
+  {"op":"textbox", "text":"Q1 notes\\nSecond paragraph", "sheet":"Data", "at":"F2", "size":"192x96", "name":"Notes"}
+                 each line of "text" is a paragraph; "sheet", "at", "size" (px) and "name" are optional: by default
+                 beside the data on the active sheet. Or "box": rich text, as \`cellestra textbox show --json\` prints it:
+                 {"paragraphs":[{"runs":[{"text":"Hi","format":{"bold":true,"size":14}}],"align":"left","bullet":false}],
+                  "fill":"theme", "border":"theme", "valign":"top"}
+                 formatting for all its text and the box: "bold", "italic", "underline", "strikethrough": true|false,
+                 "font":"Helvetica Neue", "fontSize":14 (6-400 pt), "color":"#1A1A1A"   null or "default" goes back to the default;
+                 "align":"left|center|right", "bullets":true|false, "fill"/"border":"theme|none|#RRGGBB", "valign":"top|middle|bottom"
+  {"op":"textbox-update", "sheet":"Data", "name":"Notes", "text":"…", "bold":true, "fill":"none"}   "text" (or "box") replaces
+                 the text, in its first run's format; only the keys given change; "name" may be left out when there is one text box
+  {"op":"textbox-remove", "sheet":"Data", "name":"Notes"}
+
 Objects (charts, text boxes, pictures, shapes; by "sheet" and "name")
   {"op":"object-move", "sheet":"Data", "name":"Logo", "at":"H2", "x":4, "y":0}   "at" resets the offset; "x"/"y" are px inside the cell
   {"op":"object-resize", "sheet":"Data", "name":"Logo", "size":"200x120"}

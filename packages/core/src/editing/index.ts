@@ -12,6 +12,7 @@ export {
   seedChartFromRange,
 } from './chartEditCommands.ts';
 export { DUPLICATE_OFFSET, ObjectEditCommands, type ObjectOrder } from './objectEditCommands.ts';
+export { TextBoxEditCommands, type TextBoxInsertOptions } from './textBoxEditCommands.ts';
 export { ClipboardBlock, type ClipboardCell } from './clipboardBlock.ts';
 export { DataEditCommands } from './dataEditCommands.ts';
 export { DataToolCommands } from './dataToolCommands.ts';
@@ -67,6 +68,13 @@ export {
 export { MoveLinesCommand } from './moveLinesCommand.ts';
 export { SwapCellsCommand } from './swapCellsCommand.ts';
 export { TableCommands, type TableHeaderChoice, tableNameError, type TablePlan } from './tableCommands.ts';
+export {
+  type BoxStyle,
+  type RunFormatPatch,
+  TextBoxEdits,
+  type TextEditResult,
+  type TextLine,
+} from './textBoxEdits.ts';
 export { ValidationCommands } from './validationCommands.ts';
 export {
   captureReferences,
