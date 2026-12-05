@@ -52,7 +52,8 @@ export interface RenderInput {
   readonly chrome?: readonly ChromeButton[];
   /** Transient marks drawn over the cells (drag previews, the copy marquee, formula references). */
   readonly overlay?: GridOverlay;
-  /** A touch screen: the selection gets round corner handles and a fill square a finger can grab. */
+  /** A touch screen: the selection gets round corner handles and a fill square a finger can grab, and the
+   * headers' labels are big enough to read at arm's length. */
   readonly touch?: boolean;
 }
 
@@ -895,11 +896,17 @@ function drawTouchHandles(input: RenderInput): void {
   ctx.restore();
 }
 
+/** The font of the column letters and row numbers: 11 px with a mouse, 13 px on a touch screen (PRD §6.9),
+ * following the zoom between three quarters and one and a half times. */
+export function headerFont(zoom: number, touch: boolean): string {
+  return `${(touch ? 13 : 11) * Math.min(1.5, Math.max(0.75, zoom))}px system-ui, -apple-system, sans-serif`;
+}
+
 function drawHeaders(input: RenderInput): void {
   const { ctx, viewport: v, selection } = input;
   const palette = input.headerPalette ?? input.palette;
   const inSel = (pred: (r: RenderSelection['ranges'][number]) => boolean) => selection.ranges.some(pred);
-  ctx.font = `${11 * Math.min(1.5, Math.max(0.75, v.zoom))}px system-ui, -apple-system, sans-serif`;
+  ctx.font = headerFont(v.zoom, input.touch ?? false);
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
 

@@ -2,7 +2,7 @@
 // right-click does, targets are 44 pt, fields are 16 px, and on a phone the menus, the group list and
 // dialogs open as bottom sheets.
 import type { Locator, Page } from '@playwright/test';
-import { expect, hold, isChromium, openApp, openFile, runCommand, test } from './fixtures.ts';
+import { expect, hold, isChromium, openApp, openFile, runCommand, smallText, test } from './fixtures.ts';
 
 const PHONE = { width: 390, height: 844 };
 const IPAD_MINI = { width: 744, height: 1133 };
@@ -213,6 +213,13 @@ test.describe('Phones and iPads', () => {
     expect(Math.abs(menu.x - at.x)).toBeLessThan(8);
   });
 
+  test('on an iPad, text is big enough to read at arm’s length, on the screen and every kind of menu', async ({
+    page,
+  }) => {
+    await openFile(page, 'budget.ods');
+    await expectReadableText(page, false);
+  });
+
   test('on an iPad with a split or floating keyboard, the formula keys sit under the formula bar', async ({
     page,
   }) => {
@@ -242,6 +249,62 @@ test.describe('Phones and iPads', () => {
     await expect(strip).toBeHidden();
   });
 });
+
+/**
+ * Open each kind of layer in turn (the ⌘K menu, a held cell's and a held tab's menus, the ribbon's or the File
+ * menu, a filter popover and a dialog) and expect no text under the touch-screen floors on any of them, nor on
+ * the main screen (PRD §6.9).
+ */
+async function expectReadableText(page: Page, phone: boolean): Promise<void> {
+  const check = async (what: string, layer: Locator, close = () => page.keyboard.press('Escape')) => {
+    await expect(layer).toBeVisible();
+    expect(await smallText(page), what).toEqual([]);
+    // A popover listens for a tap away a moment after it shows, sooner than a finger could tap.
+    await expect(async () => {
+      await close();
+      await expect(layer).toBeHidden({ timeout: 500 });
+    }).toPass();
+  };
+  const tapAway = async () => {
+    // The formula bar's fx label, which no menu, sheet or popover covers.
+    const fx = await box(page.locator('.cs-fx'));
+    await page.touchscreen.tap(fx.x + fx.width / 2, fx.y + fx.height / 2);
+  };
+  expect(await smallText(page), 'main screen').toEqual([]);
+
+  await page.keyboard.press('ControlOrMeta+KeyK');
+  const commands = page.getByRole('dialog', { name: 'Command menu' });
+  await expect(commands.getByRole('combobox')).toBeFocused();
+  await page.keyboard.type('Bo');
+  await check('command menu', commands);
+
+  await hold(page, await cellAt(page, 1, 2));
+  await check('cell menu', page.getByRole('menu', { name: 'Cell actions' }));
+  await hold(page, page.getByRole('tab', { name: 'Sheet1' }));
+  await check('tab menu', page.getByRole('menu', { name: 'Sheet actions' }), tapAway);
+
+  if (phone) {
+    await page.getByRole('button', { name: /^budget\.ods.*: File$/ }).tap();
+    await check('File menu', page.getByRole('menu', { name: 'File' }));
+  } else {
+    await page.getByRole('button', { name: 'Paste options' }).tap();
+    await check('ribbon menu', page.getByRole('menu', { name: 'Paste options' }));
+  }
+
+  await runCommand(page, 'AutoFilter');
+  const arrow = await cellAt(page, 0, 0);
+  const main = await box(page.getByRole('main'));
+  await page.touchscreen.tap(main.x + 46 + 82.5 - 10, arrow.y);
+  const filter = page.locator('.cs-filter-popup');
+  await expect(filter).toBeVisible();
+  // Its text grows on a touch screen, and so does its width, which stays on screen.
+  const pop = await box(filter);
+  expect(pop.x + pop.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await check('filter popover', filter, tapAway);
+
+  await runCommand(page, 'Format Cells…');
+  await check('dialog', page.getByRole('dialog', { name: 'Format Cells' }));
+}
 
 /** Stand in for the on-screen keyboard, which Chromium lacks: shrink the visual viewport as a phone does. */
 async function fakeKeyboard(page: Page): Promise<(px: number) => Promise<void>> {
@@ -734,6 +797,12 @@ test.describe('Phones and iPads', () => {
     await expect(search).toHaveAttribute('autocorrect', 'off');
     await expect(search).toHaveAttribute('autocapitalize', 'off');
     await expect(search).toHaveAttribute('spellcheck', 'false');
+  });
+
+  test('on a phone, text is big enough to read at arm’s length, on the screen and every kind of menu', async ({
+    page,
+  }) => {
+    await expectReadableText(page, true);
   });
 
   test('while the on-screen keyboard is up, the app fits above it and the sheet tabs step aside', async ({

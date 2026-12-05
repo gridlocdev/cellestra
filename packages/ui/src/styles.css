@@ -1198,6 +1198,65 @@ input[type='number']::-webkit-inner-spin-button {
   :is(input, select, textarea):not(.cs-grid-editor) {
     font-size: max(16px, 1rem) !important;
   }
+  /* Text is read at arm's length: what you read or pick (menus, lists, dialogs, popovers, and the details in
+     their rows) is 1rem, secondary text (hints, counts, status, section headers) 0.8125rem, and captions under an icon
+     0.75rem. Each component's sheet sets its desktop size, so these win with !important. */
+  body,
+  .cs-popover,
+  .cs-check,
+  .cs-names,
+  .cs-dialog .cs-tab-color-option,
+  .cs-format-cells label.cs-fc-check,
+  .cs-context-menu,
+  .rb-menu-item,
+  /* Inside a row the details read with it. */
+  .cs-palette li .cs-group,
+  .cs-palette li .cs-quick-detail,
+  .cs-file-list .cs-meta,
+  .cs-find-results button,
+  .cs-find-results li.cs-muted,
+  .cs-group-count,
+  .cs-group-problem {
+    font-size: 1rem !important;
+  }
+  .cs-grid-suggest-key,
+  .cs-grid-tip,
+  .cs-grid-assist,
+  .cs-status,
+  .cs-calc-badge,
+  .cs-dialog label,
+  .cs-phone-edited,
+  .cs-muted,
+  .cs-problem,
+  .cs-conditional .cs-cf-empty,
+  .cs-conditional .cs-cf-sample,
+  .cs-format-cells .cs-fc-section legend,
+  .cs-format-cells .cs-fc-label,
+  .cs-page-setup legend,
+  .cs-page-setup .cs-ps-margins label,
+  .cs-chart-tip,
+  .cs-chart-tip-note,
+  .cs-chart-hint,
+  .cs-chart-field > span,
+  .cs-chart-columns > legend,
+  .cs-chart-kind,
+  .cs-chart-summary,
+  .cs-chart-label,
+  .cs-chart-problem,
+  .cs-chart-offer > p,
+  .cs-chart-series-ref,
+  .cs-chart-more > summary,
+  .cs-chart-sample,
+  .rb-status,
+  .rb-swatch-reset,
+  .rb-table-name,
+  .rb-g.small {
+    font-size: 0.8125rem !important;
+  }
+  .rb-grp-label,
+  .cs-chart-type {
+    font-size: 0.75rem !important;
+  }
   .cs-palette .cs-kbd,
   .cs-context-key,
   .rb-menu-key,

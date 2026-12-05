@@ -174,3 +174,30 @@ export async function save(page: Page): Promise<void> {
   await page.keyboard.press('ControlOrMeta+KeyS');
   await expect(page).not.toHaveTitle(/^• /);
 }
+
+/**
+ * Visible text under the touch-screen floors: 16 px for reading text (menu entries, list options, rows, list items),
+ * 12 px for everything else. Run it on a touch-screen page with each menu, sheet and dialog open, and expect `[]`.
+ * Sizes are computed, so a `rem` that is too small counts the same as a `px`.
+ */
+export async function smallText(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const READING = '[role^="menuitem"], [role="option"], [role="row"], [role="listitem"], li';
+    const found: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent?.trim();
+      const el = node.parentElement;
+      if (!text || !el || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+      const box = el.getBoundingClientRect();
+      if (box.bottom < 0 || box.top > innerHeight || box.right < 0 || box.left > innerWidth) continue;
+      const size = parseFloat(getComputedStyle(el).fontSize);
+      const floor = el.closest(READING) ? 16 : 12;
+      if (size < floor) {
+        const name = `${el.tagName.toLowerCase()}${el.className ? `.${String(el.className).split(' ').join('.')}` : ''}`;
+        found.push(`${name} "${text.slice(0, 30)}" is ${size}px, under ${floor}px`);
+      }
+    }
+    return found;
+  });
+}

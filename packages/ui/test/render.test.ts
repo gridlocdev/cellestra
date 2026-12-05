@@ -7,6 +7,7 @@ import {
   checkboxRect,
   fillHandleRect,
   touchHandles,
+  headerFont,
   TOUCH_FILL_OFFSET,
   overflowEdge,
   renderGrid,
@@ -400,5 +401,14 @@ describe('sticky table headers', () => {
     expect(fitText(ctx, 'short', 60)).toBe('short');
     expect(fitText(ctx, 'a much longer title', 60)).toBe('a much lo…');
     expect(fitText(ctx, 'abc', 3)).toBe('');
+  });
+});
+
+describe('headerFont', () => {
+  it('reads at arm’s length on a touch screen, and follows the zoom within bounds', () => {
+    expect(headerFont(1, false)).toMatch(/^11px /);
+    expect(headerFont(1, true)).toMatch(/^13px /);
+    expect(headerFont(2, true)).toMatch(/^19.5px /);
+    expect(headerFont(0.25, false)).toMatch(/^8.25px /);
   });
 });

@@ -73,11 +73,12 @@ function Popover(props: {
       removeEventListener('keydown', key, true);
     };
   }, []);
-  // Keep it on screen: flip left of the anchor's right edge when it would overflow.
-  const left = Math.max(4, Math.min(props.anchor.x, innerWidth - 260));
+  // Keep it on screen: move it left when it would run off the right edge. Its width is in em, so the edge is
+  // worked out in CSS, at whatever text size it has.
+  const left = `max(4px, min(${props.anchor.x}px, 100vw - 4px - var(--cs-popover-width)))`;
   const top = props.anchor.y + props.anchor.h + 2;
   return (
-    <div ref={ref} class={`cs-popover ${props.class ?? ''}`} style={{ left: `${left}px`, top: `${top}px` }}>
+    <div ref={ref} class={`cs-popover ${props.class ?? ''}`} style={{ left, top: `${top}px` }}>
       {props.children}
     </div>
   );
