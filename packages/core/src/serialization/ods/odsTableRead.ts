@@ -23,6 +23,7 @@ import { addMerges, readMergeSpans } from './odsMerges.ts';
 import { readNamedExpressions } from './odsNamedExpressions.ts';
 import type { OdsPackage } from './odsPackage.ts';
 import { keptTableAttributes, OdsPreserved, splitCellChildren } from './odsPreserved.ts';
+import { isObjectShape, readObjects, takePageShapes, type ReadShape } from './odsObjects.ts';
 import {
   chargeRepeatedCells,
   CONTENT_RUN_CELL_LIMIT,
@@ -56,6 +57,8 @@ export interface ReadContext {
   readonly merges: MergedRegion[];
   /** What repeats have created in the whole workbook. */
   readonly repeats: RepeatBudget;
+  /** The table's objects (PRD §8.21), gathered from its cells and its `table:shapes`. */
+  readonly shapes: ReadShape[];
 }
 
 /** A row or column container being read: where it starts, and what it says about its lines. */
@@ -200,10 +203,14 @@ export class TableReader {
         namedExpressions.push(...readNamedExpressions(element, this.workbook, this.sheet.name));
         continue;
       }
+      // Shapes anchored to the page become objects; anything else in table:shapes stays.
+      const rest = element.is(Table('shapes')) ? takePageShapes(element, this.context.shapes) : element;
+      if (!rest) continue;
       // The checkboxes the model took over are regenerated on save; the rest of the forms stay.
-      const kept = withoutCheckboxes(element, ids);
+      const kept = withoutCheckboxes(rest, ids);
       if (kept) (afterGrid ? after : before).push(kept);
     }
+    readObjects(this.sheet, this.context.shapes, this.pkg);
     const attributes = keptTableAttributes(this.outline);
     if (attributes.length > 0 || before.length > 0 || after.length > 0 || namedExpressions.length > 0) {
       OdsPreserved.setTable(this.sheet, {
@@ -351,6 +358,8 @@ interface ParsedCell {
   readonly hyperlink: Hyperlink | null;
   readonly preserved: UnmodeledCellContent | null;
   readonly richText: CellRichText | null;
+  /** The objects anchored to the cell, taken out of its children. */
+  readonly shapes: readonly XmlElement[];
 }
 
 /**
@@ -399,6 +408,7 @@ function readCells(
     }
 
     const parsed = parseCell(element, context);
+    for (const shape of parsed.shapes) context.shapes.push({ element: shape, anchor: { row, column } });
     const hasContent =
       parsed.value.kind !== 'empty' ||
       parsed.formula !== null ||
@@ -467,10 +477,15 @@ function storeCell(sheet: Worksheet, row: number, column: number, parsed: Parsed
 function parseCell(element: XmlElement, context: ReadContext): ParsedCell {
   const formula = element.attr(Table('formula'));
 
-  const { paragraphs, preserved } = splitCellChildren(
-    element,
-    (child) => (context.chartSheet && child.is(Draw('frame'))) || isTakenControl(child, context.checkboxIds),
-  );
+  const shapes: XmlElement[] = [];
+  const { paragraphs, preserved } = splitCellChildren(element, (child) => {
+    if (context.chartSheet) return child.is(Draw('frame')) || isTakenControl(child, context.checkboxIds);
+    if (isObjectShape(child)) {
+      shapes.push(child.clone());
+      return true;
+    }
+    return isTakenControl(child, context.checkboxIds);
+  });
 
   const value = readCellValue(element, paragraphs);
   const hyperlink = readHyperlink(paragraphs);
@@ -483,6 +498,7 @@ function parseCell(element: XmlElement, context: ReadContext): ParsedCell {
     hyperlink,
     preserved,
     richText: value.kind === 'text' ? readRichText(paragraphs, hyperlink) : null,
+    shapes,
   };
 }
 

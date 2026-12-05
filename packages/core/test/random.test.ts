@@ -3,6 +3,7 @@
  * reopens unchanged, and undoing every step gives back where the run started. `just fuzz` runs more
  * seeds; a failure prints FUZZ_SEED=<n> to replay it.
  */
+import { createChart, createSeries } from '@cellestra/charts';
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import type { MergedRegion } from '../src/index.ts';
@@ -16,6 +17,9 @@ import {
   EditRefusedError,
   FillCommand,
   MoveLinesCommand,
+  nextObjectName,
+  ObjectEditCommands,
+  objectsProblem,
   PasteBlockCommand,
   RecalculationEngine,
   moveSheet,
@@ -30,6 +34,8 @@ import {
   readOds,
   writeOds,
   type EditCommand,
+  type ObjectFrame,
+  type ObjectOrder,
   type PasteMode,
   type Worksheet,
 } from '../src/index.ts';
@@ -43,6 +49,7 @@ const FORMULAS = ['=A1+B2', '=SUM(A1:C4)', '=A1&"x"', '=IF(B1>2,A1,C3)', '=COUNT
 const NUMBERS = ['0', '-1', '3.5', '1e9', '12%', '2026-03-31', 'TRUE'];
 const PASTE_MODES: readonly PasteMode[] = ['all', 'values', 'formats', 'formulas'];
 const COLORS = [0xffff0000, 0xff00aa00, 0xff3355ff];
+const ORDERS: readonly ObjectOrder[] = ['front', 'forward', 'backward', 'back'];
 /** Group names, some differing only in case, one too long. */
 const GROUP_NAMES = ['Q1', 'q1', 'Inputs', 'Q2', 'x'.repeat(32)];
 
@@ -104,6 +111,27 @@ function input(r: Random): string {
     default:
       return r.text();
   }
+}
+
+/** A frame near the corner the edits work in, now and then one outside the rules. */
+function objectFrame(r: Random): ObjectFrame {
+  return {
+    row: r.int(ROWS),
+    column: r.int(COLUMNS),
+    x: r.chance(0.1) ? -r.int(50) : r.int(80),
+    y: r.int(30),
+    width: r.chance(0.1) ? 0 : 20 + r.int(300),
+    height: 20 + r.int(200),
+  };
+}
+
+/** Some of a sheet's object names, now and then in another case or one that isn't there. */
+function objectNames(ws: Worksheet, r: Random): string[] {
+  const names = ws.objects
+    .filter(() => r.chance(0.5))
+    .map((o) => (r.chance(0.2) ? o.name.toUpperCase() : o.name));
+  if (names.length === 0 || r.chance(0.05)) names.push(r.chance(0.5) ? 'Missing' : r.pick(ws.objects).name);
+  return names;
 }
 
 /** Run one command as the app does: through the history, then recalculated. A refused edit changes nothing. */
@@ -416,6 +444,76 @@ const ops: Op<State>[] = [
     run: (s) => unrecorded(s, () => s.workbook.addSheet().name),
   },
   {
+    name: 'addChart',
+    weight: 0.5,
+    run: (s, r) => {
+      const ws = sheet(s, r);
+      const top = r.int(ROWS);
+      const chart = createChart({
+        title: r.chance(0.5) ? r.text(8) : '',
+        type: r.pick(['column', 'line', 'pie'] as const),
+        series: [createSeries({ valuesReference: `${ws.name}.B${top + 1}:B${top + 3}` })],
+      });
+      const name =
+        r.chance(0.1) && ws.objects.length > 0
+          ? r.pick(ws.objects).name
+          : nextObjectName(ws.objects, 'Chart');
+      const object = { kind: 'chart' as const, name, frame: objectFrame(r), chart, source: null };
+      return `${run(s, ObjectEditCommands.add(ws.name, object))} ${name}`;
+    },
+  },
+  {
+    name: 'moveObject',
+    when: (s) => sheets(s).some((w) => w.objects.length > 0),
+    run: (s, r) => {
+      const ws = r.pick(sheets(s).filter((w) => w.objects.length > 0));
+      const frames = new Map(objectNames(ws, r).map((n) => [n, objectFrame(r)] as const));
+      return run(s, ObjectEditCommands.setFrames(ws.name, frames));
+    },
+  },
+  {
+    name: 'objectOrder',
+    weight: 0.5,
+    when: (s) => sheets(s).some((w) => w.objects.length > 0),
+    run: (s, r) => {
+      const ws = r.pick(sheets(s).filter((w) => w.objects.length > 0));
+      return run(s, ObjectEditCommands.reorder(ws.name, objectNames(ws, r), r.pick(ORDERS)));
+    },
+  },
+  {
+    name: 'duplicateObjects',
+    weight: 0.3,
+    when: (s) => sheets(s).some((w) => w.objects.length > 0 && w.objects.length < 8),
+    run: (s, r) => {
+      const ws = r.pick(sheets(s).filter((w) => w.objects.length > 0 && w.objects.length < 8));
+      try {
+        return run(s, ObjectEditCommands.duplicate(s.workbook, ws.name, objectNames(ws, r)).command);
+      } catch (e) {
+        if (e instanceof EditRefusedError) return `refused: ${e.message}`;
+        throw e;
+      }
+    },
+  },
+  {
+    name: 'renameObject',
+    weight: 0.3,
+    when: (s) => sheets(s).some((w) => w.objects.length > 0),
+    run: (s, r) => {
+      const ws = r.pick(sheets(s).filter((w) => w.objects.length > 0));
+      const next = r.chance(0.3) ? r.pick(ws.objects).name.toLowerCase() : r.text(10);
+      return `${run(s, ObjectEditCommands.rename(ws.name, r.pick(ws.objects).name, next))} ${JSON.stringify(next)}`;
+    },
+  },
+  {
+    name: 'removeObjects',
+    weight: 0.3,
+    when: (s) => sheets(s).some((w) => w.objects.length > 0),
+    run: (s, r) => {
+      const ws = r.pick(sheets(s).filter((w) => w.objects.length > 0));
+      return run(s, ObjectEditCommands.remove(ws.name, objectNames(ws, r)));
+    },
+  },
+  {
     name: 'undo',
     weight: 2,
     run: (s) => {
@@ -473,6 +571,8 @@ describe('the engine', () => {
         ops,
         check: (s) => {
           expect(sheetGroupProblem(s.workbook), 'the sheet groups keep their rules').toBeNull();
+          for (const ws of s.workbook.worksheets)
+            expect(objectsProblem(ws.objects), `the objects on ${ws.name} keep their rules`).toBeNull();
           const saved = snapshot(s.workbook);
           expect(snapshot(readOds(writeOds(s.workbook))), 'the saved file opens back the same').toBe(saved);
         },

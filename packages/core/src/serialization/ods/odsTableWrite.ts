@@ -16,6 +16,7 @@ import { LineContainers } from './odsLineContainers.ts';
 import { attributeSignature, RowAppender, rowModelLayout, writeColumns, writeRowLayout } from './odsLines.ts';
 import { isSpanned, MergeSweep, writeMergeSpans } from './odsMerges.ts';
 import { addLocalNamedExpressions } from './odsNamedExpressions.ts';
+import { objectFrames } from './odsObjects.ts';
 import type { PagePlan } from './odsPageSetup.ts';
 import { OdsPreserved, writeCellChildren, writeTableAttributes } from './odsPreserved.ts';
 import { OdsSheetGroups } from './odsSheetGroups.ts';
@@ -40,6 +41,8 @@ interface SheetWriter {
   readonly checkboxes: ReadonlyMap<number, string>;
   /** The merges covering each row, asked for in increasing row order. */
   readonly merges: MergeSweep;
+  /** The frames of the objects anchored to each cell (by `cellKey`), back to front. */
+  readonly objects: ReadonlyMap<number, readonly XmlElement[]>;
 }
 
 export function writeTable(
@@ -76,6 +79,13 @@ export function writeTable(
   // written, or the formatting is lost on save.
   for (const [index, model] of sheet.columns) if (!model.isDefault) lastColumn = Math.max(lastColumn, index);
 
+  // An object's anchor cell is written, wherever it is, to hold its frame.
+  const objects = objectFrames(sheet);
+  for (const o of sheet.objects) {
+    lastColumn = Math.max(lastColumn, o.frame.column);
+    lastRow = Math.max(lastRow, o.frame.row);
+  }
+
   // Groups and print titles are written in full, even over lines that hold nothing.
   const { outline } = sheet;
   const columnContainers = new LineContainers(table, 'column', outline.columnGroups, outline.headerColumns);
@@ -86,7 +96,11 @@ export function writeTable(
 
   writeColumns(columnContainers, sheet, lastColumn, registry);
   const merges = new MergeSweep(sheet.merges);
-  writeRows(rowContainers, { sheet, registry, validations, lastColumn, checkboxes, merges }, lastRow);
+  writeRows(
+    rowContainers,
+    { sheet, registry, validations, lastColumn, checkboxes, merges, objects },
+    lastRow,
+  );
 
   // A chart sheet embeds its chart as an ODF draw frame (the object was written by writeObjects).
   if (sheet.isChartSheet) OdsCharts.injectFrame(table, sheet);
@@ -121,6 +135,11 @@ function writeRows(containers: LineContainers, w: SheetWriter, lastRow: number):
     let list = cellColumns.get(row);
     if (!list) cellColumns.set(row, (list = []));
     list.push(column);
+  }
+  for (const o of sheet.objects) {
+    const list = cellColumns.get(o.frame.row);
+    if (!list) cellColumns.set(o.frame.row, [o.frame.column]);
+    else if (!list.includes(o.frame.column)) list.push(o.frame.column);
   }
   for (const list of cellColumns.values()) list.sort((a, b) => a - b);
 
@@ -214,8 +233,8 @@ function writeRow(w: SheetWriter, row: number, cellColumns: readonly number[]): 
     const covered = merge !== null && merge.isCovered(row, start);
     const validationName = validationAt(start);
     const cell = sheet.find(row, start);
-    if (cell) {
-      cells.push(writeCell(w, cell, covered ? null : merge, row, start, validationName, covered));
+    if (cell || w.objects.has(cellKey(row, start))) {
+      cells.push(writeCell(w, cell ?? null, covered ? null : merge, row, start, validationName, covered));
       continue;
     }
     if (merge && !covered) {
@@ -271,6 +290,7 @@ function writeCell(
 
   writeMergeSpans(element, merge, row, column);
 
+  for (const frame of w.objects.get(cellKey(row, column)) ?? []) element.add(frame);
   if (cell) {
     writeCellChildren(element, cell.unmodeled, () => {
       const checkbox = covered ? undefined : w.checkboxes.get(cellKey(row, column));

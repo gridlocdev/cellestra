@@ -3,6 +3,7 @@ export { type CellEntryPlan, planCellEntry } from './cellEntry.ts';
 export { CellSnapshotCommand } from './cellSnapshotCommand.ts';
 export { CellSnapshots } from './cellSnapshots.ts';
 export { ChartEditCommands, type ChartTablePlan, seedChartFromRange } from './chartEditCommands.ts';
+export { DUPLICATE_OFFSET, ObjectEditCommands, type ObjectOrder } from './objectEditCommands.ts';
 export { ClipboardBlock, type ClipboardCell } from './clipboardBlock.ts';
 export { DataEditCommands } from './dataEditCommands.ts';
 export { DataToolCommands } from './dataToolCommands.ts';

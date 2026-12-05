@@ -13,6 +13,7 @@ import type { PageSetup } from './pageSetup.ts';
 import type { ArgbColor } from '../styling/color.ts';
 import type { SheetGroup } from './sheetGroup.ts';
 import { SheetOutline } from './sheetOutline.ts';
+import { copyObject, type SheetObject } from './sheetObject.ts';
 
 const DEFAULT_STYLE_ID = 0;
 
@@ -29,7 +30,8 @@ export interface WorksheetLayout {
 
 /**
  * One sheet: sparse cells keyed by packed (row, column), sparse row/column layout, merges,
- * frozen panes, tables, filter/sort state, and validation rules. A chart sheet carries a `chart`.
+ * frozen panes, tables, filter/sort state, validation rules, and the objects floating over the grid
+ * (PRD §8.21). A chart sheet carries a `chart`.
  */
 export class Worksheet {
   private readonly cells = new Map<number, Cell>();
@@ -56,6 +58,8 @@ export class Worksheet {
   tabColor: ArgbColor | null = null;
   /** The sheet group this sheet is in (PRD §8.20), or null. Every sheet of a group shares the object. */
   group: SheetGroup | null = null;
+  /** Charts and other objects over the grid, back to front (immutable, replaced whole). */
+  objects: readonly SheetObject[] = [];
 
   constructor(name: string) {
     this.name = name;
@@ -422,6 +426,7 @@ export class Worksheet {
     copy.group = this.group;
     // The copy is a new embedded object; the writer gives it a directory of its own.
     copy.chart = this.chart ? { ...cloneChart(this.chart), objectName: '' } : null;
+    copy.objects = this.objects.map((o) => copyObject(o, o.name));
     return copy;
   }
 
@@ -429,7 +434,7 @@ export class Worksheet {
 
   /**
    * Empty the sheet as if it were new: cells, row and column layout, merges, tables, validation,
-   * filter and sort, frozen panes and outline go. Its name, chart and page setup stay.
+   * filter and sort, frozen panes and outline go. Its name, chart, objects and page setup stay.
    */
   clear(): void {
     this.cells.clear();

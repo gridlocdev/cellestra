@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Pictures, shapes and charts from LibreOffice stay where they were.** A picture, text frame, shape or chart that LibreOffice placed on a sheet is kept with the cell it sits on when you save, and moves down or across with that cell when you insert or delete rows and columns above or left of it. One anchored to the page is kept at the same place on the sheet, now anchored to the cell under its corner. Cellestra doesn't show them yet: that comes with floating charts and text boxes.
 - **New app icon.** The spreadsheet on the green tile now has a larger four-point sparkle on its top-right corner, in place of the small star.
 - **Rename the workbook.** Click its name at the top left, or choose File ▸ Rename…, and type a new one; on a phone, Rename… is at the top of the File sheet. A saved file is renamed in its folder and keeps its extension. Cellestra won't take a name another file has, or rename a file LibreOffice has open. In a browser that can't rename the file, the new name is used when you next save. The notice afterwards says whether the workbook is saved, so naming a new workbook isn't mistaken for saving it. Every layout now shows the save state beside the name in muted text: Not saved, Edited or Saved.
 - **Ribbon tabs in the Mac title bar.** In the desktop app on a Mac, File, Home, Insert and the other ribbon tabs now sit in the title bar between the workbook's name and the command search, which gives the sheet a row back. When the window is too narrow for all three, the tabs drop to a row of their own below it.

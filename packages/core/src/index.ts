@@ -49,6 +49,28 @@ export {
 } from './model/pageSetup.ts';
 export { type LineGroup, type LineSpan, SheetOutline } from './model/sheetOutline.ts';
 export { Worksheet, type WorksheetLayout } from './model/worksheet.ts';
+export {
+  type ChartObject,
+  copyObject,
+  findObject,
+  type KeptObject,
+  type KeptObjectKind,
+  MIN_OBJECT_SIZE,
+  nextObjectName,
+  normalizeFrame,
+  type ObjectFrame,
+  objectNameBase,
+  objectsProblem,
+  type SheetObject,
+} from './model/sheetObject.ts';
+export {
+  frameAt,
+  type LineAxis,
+  lineAtPosition,
+  linePosition,
+  objectRect,
+  type ObjectRect,
+} from './model/objectGeometry.ts';
 export { Workbook } from './model/workbook.ts';
 export {
   CleanUp,
@@ -339,6 +361,9 @@ export {
   type ChangedCell,
   type ChangedLines,
   ChartEditCommands,
+  DUPLICATE_OFFSET,
+  ObjectEditCommands,
+  type ObjectOrder,
   type ChartTablePlan,
   seedChartFromRange,
   clampToContent,

@@ -396,7 +396,9 @@ describe('ODS unmodeled content', () => {
     const content = readEntry(saved, OdsXmlNames.contentPart);
     expect(content).toContain('<dc:creator>Ann</dc:creator>');
     expect(content).toContain('Check this');
-    expect(content).toContain('<table:shapes>');
+    // A shape anchored to the page becomes an object anchored to the cell under it (PRD §8.21).
+    expect(content).not.toContain('<table:shapes>');
+    expect(content).toMatch(/<table:table-cell [^>]*><draw:rect [^>]*draw:name="Shape 1"/);
     expect(content).toContain('calcext:conditional-format ');
     expect(content).toContain('table:protected="true"');
     expect(content).toContain('table:print="false"');

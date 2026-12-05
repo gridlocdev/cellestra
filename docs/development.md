@@ -44,6 +44,7 @@ Two fixtures in `packages/core/test/serialization/fixtures` are files LibreOffic
 ```bash
 python3 scripts/make-libreoffice-sample.py    # values, formulas, formats, merges, validations
 python3 scripts/make-libreoffice-outline.py   # groups, print titles, page breaks, macros and events
+python3 scripts/make-libreoffice-objects.py   # a chart, a text frame, a picture and a page-anchored shape
 ```
 
 ## The cellestra CLI

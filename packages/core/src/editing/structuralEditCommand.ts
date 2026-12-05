@@ -7,6 +7,7 @@ import { MergedRegion } from '../model/mergedRegion.ts';
 import { cellKey, keyColumn, keyRow, SheetDimensions } from '../model/sheetDimensions.ts';
 import type { Workbook } from '../model/workbook.ts';
 import type { LineGroup, LineSpan, SheetOutline } from '../model/sheetOutline.ts';
+import type { SheetObject } from '../model/sheetObject.ts';
 import type { Worksheet, WorksheetLayout } from '../model/worksheet.ts';
 import {
   EditRefusedError,
@@ -32,7 +33,8 @@ export type StructuralOperation = 'insert' | 'delete';
  * Insert or delete whole rows/columns: cells, layout, merges, and tables shift; inserted lines
  * inherit the formatting of the line before them (PRD §8.14); every formula in the workbook is
  * adjusted (deleted references become `#REF!`), and so are named ranges, data validations, the
- * AutoFilter and sort keys, and chart ranges. Undo shifts the cells back and restores only what the
+ * AutoFilter and sort keys, and chart ranges. Objects anchored past the edit move with their cells
+ * (PRD §8.21). Undo shifts the cells back and restores only what the
  * edit lost or rewrote (removed cells, changed formulas, the layout), never a copy of the sheet.
  */
 export class StructuralEditCommand implements EditCommand {
@@ -77,6 +79,8 @@ export class StructuralEditCommand implements EditCommand {
       return rows ? cellKey(mapped, column) : cellKey(row, mapped);
     });
     sheet.restoreLayout(this.shiftedLayout(layout));
+    // The objects as they were are in referencesBefore, which undo puts back.
+    sheet.objects = this.shiftObjects(sheet.objects, rows);
     // Inserting at the very top/left has no source line, so nothing to inherit.
     if (this.operation === 'insert' && this.at > 0) this.inheritCellFormatting(sheet, rows);
     this.formulasBefore = this.adjustFormulas(workbook);
@@ -149,6 +153,33 @@ export class StructuralEditCommand implements EditCommand {
       frozenColumns: before.frozenColumns,
       outline: this.shiftOutline(before.outline, rows),
     };
+  }
+
+  /**
+   * An object anchored after an insert moves with its cell; one pushed off the sheet stops at its
+   * last line. One whose anchor is deleted moves to the first line after the deleted ones, at
+   * offset 0 on that axis: objects are never deleted with cells.
+   */
+  private shiftObjects(objects: readonly SheetObject[], rows: boolean): readonly SheetObject[] {
+    if (objects.length === 0) return objects;
+    return objects.map((o) => {
+      const line = rows ? o.frame.row : o.frame.column;
+      const mapped = this.mapCoord(line);
+      if (mapped === line) return o;
+      const frame =
+        mapped !== null
+          ? rows
+            ? { ...o.frame, row: mapped }
+            : { ...o.frame, column: mapped }
+          : this.operation === 'insert'
+            ? rows
+              ? { ...o.frame, row: this.limit - 1 }
+              : { ...o.frame, column: this.limit - 1 }
+            : rows
+              ? { ...o.frame, row: this.at, y: 0 }
+              : { ...o.frame, column: this.at, x: 0 };
+      return { ...o, frame };
+    });
   }
 
   /**

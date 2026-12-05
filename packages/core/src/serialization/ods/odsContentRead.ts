@@ -285,6 +285,7 @@ class ContentReader implements XmlEventHandler {
       checkboxIds: this.checkboxes.ids,
       merges: [],
       repeats: this.repeats,
+      shapes: [],
     };
     return new TableReader(workbook, sheet, outline, context, this.pkg, this.checkboxes);
   }

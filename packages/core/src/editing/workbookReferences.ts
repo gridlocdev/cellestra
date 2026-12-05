@@ -5,6 +5,7 @@ import { Expr } from '../formulas/ast/expr.ts';
 import { CellAddress } from '../model/cellAddress.ts';
 import { CellRange } from '../model/cellRange.ts';
 import type { NamedRange } from '../model/namedRange.ts';
+import type { SheetObject } from '../model/sheetObject.ts';
 import { SheetDimensions } from '../model/sheetDimensions.ts';
 import type { Workbook } from '../model/workbook.ts';
 import { rewriteFormula } from './formulaRewrite.ts';
@@ -29,6 +30,8 @@ interface SheetReferences {
   readonly activeFilterSpec: FilterSpec | null;
   readonly activeSort: SortSpec | null;
   readonly chart: ChartDefinition | null;
+  /** Immutable, so the list itself is the snapshot. */
+  readonly objects: readonly SheetObject[];
 }
 
 /** Everything outside cell formulas that names cells, for undo of a structural edit or a rename. */
@@ -49,6 +52,7 @@ export function captureReferences(workbook: Workbook): ReferenceSnapshot {
       activeFilterSpec: s.activeFilterSpec,
       activeSort: s.activeSort,
       chart: s.chart ? cloneChart(s.chart) : null,
+      objects: s.objects,
     });
   }
   return { names: [...workbook.namedRanges], sheets, styleMaps: captureStyleMaps(workbook) };
@@ -66,6 +70,7 @@ export function restoreReferences(workbook: Workbook, snapshot: ReferenceSnapsho
     s.activeFilterSpec = saved.activeFilterSpec;
     s.activeSort = saved.activeSort;
     s.chart = saved.chart ? cloneChart(saved.chart) : null;
+    s.objects = saved.objects;
   }
 }
 
@@ -142,12 +147,18 @@ function transformChartReference(
   return mapped ? mapped.toString() : null;
 }
 
+/** The chart with its ranges through the transform; the same object when none of them moved. */
 function transformChart(
   chart: ChartDefinition,
   homeSheet: string,
   transform: ReferenceTransform,
 ): ChartDefinition {
-  const ref = (r: string | null): string | null => transformChartReference(r, homeSheet, transform);
+  let changed = false;
+  const ref = (r: string | null): string | null => {
+    const out = transformChartReference(r, homeSheet, transform);
+    if (out !== r) changed = true;
+    return out;
+  };
   const series = [];
   for (const s of chart.series) {
     const values = ref(s.valuesReference);
@@ -160,13 +171,14 @@ function transformChart(
       bubbleSizeReference: ref(s.bubbleSizeReference),
     });
   }
-  return { ...chart, categoriesReference: ref(chart.categoriesReference), series };
+  const categoriesReference = ref(chart.categoriesReference);
+  return changed ? { ...chart, categoriesReference, series } : chart;
 }
 
 /**
  * Apply a reference fix-up to everything outside cell formulas that names cells: named-range targets,
  * data validations (target and list source), each sheet's AutoFilter range and criteria columns, its
- * sort keys, chart ranges, and conditional maps' base cells and conditions. A validation whose target was deleted goes, and so does a name whose
+ * sort keys, chart ranges (of chart sheets and floating charts), and conditional maps' base cells and conditions. A validation whose target was deleted goes, and so does a name whose
  * target was deleted (as a chart series whose values were).
  */
 export function transformReferences(
@@ -224,4 +236,15 @@ function transformSheetReferences(s: Worksheet, transform: ReferenceTransform, c
   }
   if (s.activeSort) s.activeSort = transformSortSpec(s.activeSort, home, transform);
   if (s.chart) s.chart = transformChart(s.chart, chartHome, transform);
+  if (s.objects.some((o) => o.kind === 'chart')) {
+    let changed = false;
+    const objects = s.objects.map((o) => {
+      if (o.kind !== 'chart') return o;
+      const chart = transformChart(o.chart, chartHome, transform);
+      if (chart === o.chart) return o;
+      changed = true;
+      return { ...o, chart };
+    });
+    if (changed) s.objects = objects;
+  }
 }
