@@ -20,6 +20,7 @@ const TOOLBAR: readonly (string | '|')[] = [
   'format.alignLeft',
   'format.alignCenter',
   'format.alignRight',
+  'format.bullets',
   'format.wrap',
   'format.merge',
   '|',
@@ -39,6 +40,7 @@ const TOOLBAR: readonly (string | '|')[] = [
   'data.toggleFilter',
   'data.createTable',
   'insert.chart',
+  'insert.textBox',
   'insert.function',
   '|',
   'insert.rowsAbove',
@@ -74,6 +76,7 @@ export function Toolbar({
   void app.selection.state.value;
   void app.formatPainter.value;
   void app.recents.value;
+  void app.textBoxes.editing.value;
   const stops = [
     ...TOOLBAR.filter((id) => {
       const c = id === '|' ? undefined : catalog.get(id);
@@ -115,7 +118,7 @@ export function Toolbar({
               disabled={!catalog.isEnabled(c)}
               {...rovingItem(id === at)}
               onMouseDown={(e) => e.preventDefault() /* keep focus (and the selection) in the grid */}
-              onClick={() => void catalog.run(id)}
+              onClick={(e) => app.textBoxes.clicked(e.detail > 0, () => void catalog.run(id))}
             >
               <Icon name={c.icon ?? 'square'} />
             </button>

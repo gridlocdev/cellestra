@@ -45,6 +45,22 @@ const PHONE_TOOLS: readonly string[] = [
   'format.cells',
 ];
 
+/** The row while a text box is selected or edited (PRD §6.9): its text commands, then Format Text Box…. */
+const TEXT_BOX_TOOLS: readonly string[] = [
+  'format.bold',
+  'format.italic',
+  'format.underline',
+  'format.strikethrough',
+  'format.textColor',
+  '|',
+  'format.alignLeft',
+  'format.alignCenter',
+  'format.alignRight',
+  'format.bullets',
+  '|',
+  'object.formatTextBox',
+];
+
 /** The File sheet, opened from the workbook's name in the phone header (PRD §6.9). */
 const FILE_SHEET: readonly string[] = [
   'file.rename',
@@ -109,7 +125,9 @@ export function PhoneToolbar({
   // Read the signals the enabled and lit checks depend on, so the bar re-renders with them.
   void s.version.value;
   void app.selection.state.value;
-  const ids = ['edit.undo', 'edit.redo', ...PHONE_TOOLS];
+  void app.textBoxes.editing.value;
+  const tools = app.textBoxes.target.value ? TEXT_BOX_TOOLS : PHONE_TOOLS;
+  const ids = ['edit.undo', 'edit.redo', ...tools];
   const stops = [
     ...ids.filter((id) => {
       const c = id === '|' ? undefined : catalog.get(id);
@@ -154,7 +172,7 @@ export function PhoneToolbar({
       {button('edit.undo')}
       {button('edit.redo')}
       <div class="cs-phone-tools">
-        {PHONE_TOOLS.map((id, i) => (id === '|' ? <span key={i} class="cs-phone-gap" /> : button(id)))}
+        {tools.map((id, i) => (id === '|' ? <span key={i} class="cs-phone-gap" /> : button(id)))}
       </div>
       <button
         type="button"

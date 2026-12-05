@@ -64,7 +64,9 @@ Cellestra is a spreadsheet editor for OpenDocument spreadsheets (`.ods`) that ru
 
 ### Objects
 
-**Object**: Something that floats over a **Sheet**'s grid instead of sitting in a **Cell**: a **Chart**, a text box or a **Kept object**. It is anchored to the cell under its top-left corner and has a name unique on its sheet. _Avoid_: shape, drawing, floating item
+**Object**: Something that floats over a **Sheet**'s grid instead of sitting in a **Cell**: a **Chart**, a **Text box** or a **Kept object**. It is anchored to the cell under its top-left corner and has a name unique on its sheet. _Avoid_: shape, drawing, floating item
+
+**Text box**: An **Object** that holds formatted text: paragraphs of bold, italic, coloured runs, maybe bulleted, with a fill, a border and the text at the top, middle or bottom. **Insert ▸ Text Box** makes one; it grows to fit its text and never shrinks by itself. _Avoid_: text frame, label, note (a cell note is something else)
 
 **Kept object**: An **Object** Cellestra can't draw or edit yet, such as a picture or a shape from LibreOffice. It shows as a labelled dashed box, can be moved, resized, layered and deleted, and is saved as it was read.
 
@@ -134,6 +136,7 @@ Cellestra is a spreadsheet editor for OpenDocument spreadsheets (`.ods`) that ru
 
 - A **Workbook** holds one or more **Sheets**, any number of **Names** and **Tables**, and is in one save state at a time: **Saved**, **Edited** or **Not saved**.
 - A **Chart** always floats on a **Sheet** as an **Object**; there are no chart sheets.
+- A **Text box** is an **Object**; what it can't show (a picture or shape with text) stays a **Kept object**.
 - A **Table** belongs to one **Sheet**; a **Name** belongs to the **Workbook** or to one **Sheet**.
 - A **Chart** is in **Table mode** or **Range mode** and plots one or more **Series** against its **Categories**.
 - A **List** is one kind of **Validation rule**; its item colours are stored as **Conditional formats**.

@@ -102,6 +102,7 @@ import { DocumentLifecycle } from './documentLifecycle.ts';
 import { message } from './lifecycleHost.ts';
 import { findMatches, nextMatch, replaceIn, replaceableText, type FindMatch } from './find.ts';
 import { SheetCharts } from './charts.ts';
+import { SheetTextBoxes } from './textBoxes.ts';
 import { SheetObjects } from './objects.ts';
 
 /**
@@ -185,7 +186,9 @@ export type DialogState =
   | { readonly kind: 'groupSheets'; readonly index: number }
   | { readonly kind: 'editGroup'; readonly name: string }
   | { readonly kind: 'functions' }
-  | { readonly kind: 'newSheet'; readonly group: string | null };
+  | { readonly kind: 'newSheet'; readonly group: string | null }
+  | { readonly kind: 'textBoxFormat' }
+  | { readonly kind: 'textColor' };
 
 /** What the data commands act on: a table, else the current region (or selection). */
 export interface DataTarget {
@@ -289,6 +292,8 @@ export class AppController {
   /** The active sheet's objects and which are selected (PRD §8.21). */
   readonly objects: SheetObjects = new SheetObjects(this);
   readonly charts: SheetCharts = new SheetCharts(this);
+  /** Text boxes: inserting, the edit session, formatting from the ribbon (PRD §8.22). */
+  readonly textBoxes: SheetTextBoxes = new SheetTextBoxes(this);
   /** The formula bar's Name Box: Go To (⌃G) puts the keyboard there. */
   readonly nameBox: { current: HTMLInputElement | null } = { current: null };
 
@@ -1051,7 +1056,13 @@ export class AppController {
     return toCellRange(this.selection.range.peek());
   }
 
+  /** The active cell's style, or with a text box selected or edited, its text's format at the caret. */
   get activeStyle(): CellStyle {
+    const cell = this.#cellStyle();
+    return this.textBoxes.styleOf(cell) ?? cell;
+  }
+
+  #cellStyle(): CellStyle {
     const { row, column } = this.selection.active.peek();
     return this.session.workbook.peek().styles.get(this.sheet.effectiveStyleId(row, column));
   }
@@ -1103,7 +1114,7 @@ export class AppController {
 
   /** Hover preview of a style change over the selection; null puts the real styles back. */
   previewStyle(change: ((s: CellStyle) => CellStyle) | null): void {
-    this.stylePreview.value = change;
+    this.stylePreview.value = this.textBoxes.target.peek() ? null : change;
   }
 
   // ── Cell edits ───────────────────────────────────────────────────────────
@@ -1225,6 +1236,7 @@ export class AppController {
 
   style(label: string, change: (s: CellStyle) => CellStyle): void {
     this.stylePreview.value = null;
+    if (this.textBoxes.applyStyle(label, change, this.#cellStyle())) return;
     const wb = this.session.workbook.peek();
     this.run(
       each(

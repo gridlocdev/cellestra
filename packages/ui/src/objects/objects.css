@@ -108,3 +108,96 @@
     min-height: 44px;
   }
 }
+
+/* A text box (PRD §8.22), drawn at 100% inside the scaled content: fill, a 1 px border, 8 px padding. */
+.cs-tb {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  border-width: 1px;
+  overflow: hidden;
+  color: var(--cs-grid-text, var(--cs-text));
+  line-height: 1.25;
+  text-align: left;
+}
+.cs-object:has(.cs-tb) {
+  background: transparent;
+}
+/* Auto margins, not centring: text taller than the box spills over the bottom edge, where it is clipped. */
+.cs-tb-text {
+  flex: none;
+  margin-bottom: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.cs-tb-middle .cs-tb-text {
+  margin-top: auto;
+}
+.cs-tb-bottom .cs-tb-text {
+  margin-top: auto;
+  margin-bottom: 0;
+}
+.cs-tb-p {
+  margin: 0;
+}
+.cs-tb-bullet {
+  display: list-item;
+  list-style: disc outside;
+  margin-left: 1.2em;
+}
+.cs-tb-editing {
+  pointer-events: auto;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+  touch-action: manipulation;
+  -webkit-touch-callout: default;
+  caret-color: currentColor;
+}
+.cs-tb-editing:focus-visible {
+  outline: none;
+}
+/* The caret shows where typing goes; the box's own ring shows the keyboard is in it. */
+.cs-object-editing {
+  cursor: default;
+}
+.cs-object-editing:focus-within {
+  box-shadow:
+    0 0 0 2px var(--cs-accent),
+    0 0 0 4px var(--cs-focus);
+}
+
+/* Insert ▸ Text Box with a mouse: a crosshair over the whole grid while the box is drawn. */
+.cs-objects-draw {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  cursor: crosshair;
+  outline: none;
+  touch-action: none;
+}
+.cs-objects-draw-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--cs-accent);
+  background: color-mix(in srgb, var(--cs-accent) 10%, transparent);
+}
+
+/* Focused by a finger's tap so the on-screen keyboard comes up; never seen. */
+.cs-objects-keyboard {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  font-size: max(16px, 1rem);
+  resize: none;
+}

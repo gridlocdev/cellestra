@@ -1,0 +1,52 @@
+/* Format Text Box… and Text Color… (PRD §8.22). */
+.cs-tbf-row {
+  display: grid;
+  grid-template-columns: 7rem 1fr auto;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.cs-tbf-row > label {
+  margin: 0;
+}
+.cs-tbf-row input[type='color'] {
+  width: 44px;
+  height: 32px;
+  padding: 0 2px;
+}
+.cs-text-colors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.cs-text-swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--cs-border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.cs-text-swatch.on {
+  box-shadow:
+    0 0 0 2px var(--cs-bg),
+    0 0 0 4px var(--cs-accent);
+}
+@media (pointer: coarse) {
+  .cs-tbf-row {
+    grid-template-columns: 1fr auto;
+  }
+  .cs-tbf-row > label {
+    grid-column: 1 / -1;
+  }
+  .cs-tbf-row select,
+  .cs-tbf-row input[type='color'] {
+    min-height: 44px;
+  }
+  .cs-text-swatch {
+    width: 44px;
+    height: 44px;
+  }
+}

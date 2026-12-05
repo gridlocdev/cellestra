@@ -1263,7 +1263,12 @@ export function Grid({
 
   if (controller)
     controller.current = {
-      focus: () => rootRef.current?.focus(),
+      // While a text box is edited, the keyboard goes back to its text, not the cells.
+      focus: () => {
+        const editor = objects?.textBoxes?.editing.peek()?.editor;
+        if (editor?.element?.isConnected) editor.focus();
+        else rootRef.current?.focus();
+      },
       beginEdit,
       isEditing: () => edit.at !== null,
       revealActive: () => {
@@ -1305,6 +1310,7 @@ export function Grid({
       style={{
         '--cs-grid-canvas': palette.value.canvas,
         '--cs-grid-text': palette.value.defaultText,
+        '--cs-grid-object-border': palette.value.tableOutline,
         '--cs-grid-scheme': palette.value.dark ? 'dark' : 'light',
       }}
       tabIndex={0}

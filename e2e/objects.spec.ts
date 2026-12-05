@@ -27,11 +27,11 @@ test.describe('Objects on a sheet', () => {
     await openFile(page, 'objects.ods');
   });
 
-  test('a file’s chart, text frame, picture and shape show over the grid, labelled for a screen reader', async ({
+  test('a file’s chart, text box, picture and shape show over the grid, labelled for a screen reader', async ({
     page,
   }) => {
     await expect(page.getByRole('img', { name: 'Chart: Sales, column chart' })).toBeVisible();
-    await expect(page.getByRole('group', { name: 'Text box: Note' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Text box: Hello world' })).toBeVisible();
     await expect(page.getByRole('img', { name: 'Picture: Logo' })).toBeVisible();
     expect(await order(page)).toEqual(['Box', 'Sales chart', 'Note', 'Logo']);
   });

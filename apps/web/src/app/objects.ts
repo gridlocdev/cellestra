@@ -17,7 +17,7 @@ import {
   type ResolvedChart,
   type SheetObject,
 } from '@cellestra/core';
-import { CHART_TYPE_LABELS, nextFrame, type SelectionState } from '@cellestra/ui';
+import { CHART_TYPE_LABELS, nextFrame, textBoxLabel, type SelectionState } from '@cellestra/ui';
 import type { AppController } from './controller.ts';
 
 /** How long arrow-key nudges keep merging into one undo step, in ms (PRD §8.21). */
@@ -146,6 +146,8 @@ export class SheetObjects {
     nextFrame(() => {
       const now = document.activeElement;
       if (now !== was && now !== document.body && !now?.closest('.cs-grid')) return;
+      // A text box's text being typed in keeps the keyboard.
+      if (this.#app.textBoxes.editing.peek()) return;
       const el = [...document.querySelectorAll<HTMLElement>('.cs-object')].find(
         (e) => e.dataset['object'] === name,
       );
@@ -196,7 +198,7 @@ export class SheetObjects {
       const title = object.chart.title.trim() || object.name;
       return `Chart: ${title}, ${type.toLowerCase()} chart`;
     }
-    if (object.kind === 'textBox') return `Text box: ${object.name}`;
+    if (object.kind === 'textBox') return textBoxLabel(object.box, object.name);
     return `${KEPT_KIND[object.kept] ?? 'Object'}: ${object.name}`;
   }
 

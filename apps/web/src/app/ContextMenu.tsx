@@ -87,6 +87,9 @@ const MENUS: Record<ContextZone, readonly string[]> = {
 /** Added to the cell menu when the click lands in a table: its own formatting, ticked when on. */
 const TABLE_ITEMS: readonly string[] = ['|', 'data.bandedRows', 'data.headerColumn', 'data.removeTable'];
 
+/** Added to an object's menu when it is a text box (PRD §8.21): its own commands. */
+const TEXT_BOX_ITEMS: readonly string[] = ['|', 'object.editText', 'object.formatTextBox'];
+
 /** The grid's right-click menu: the catalog's own commands, so titles and shortcuts match the rest. */
 export function GridContextMenu({
   app,
@@ -165,7 +168,9 @@ export function GridContextMenu({
   const items =
     menu.zone === 'cell' && app.activeTable
       ? [...list, ...MENUS.cell, ...TABLE_ITEMS]
-      : [...list, ...MENUS[menu.zone]];
+      : menu.zone === 'object' && app.textBoxes.target.peek()
+        ? [...MENUS.object, ...TEXT_BOX_ITEMS]
+        : [...list, ...MENUS[menu.zone]];
   pickable.current = items.filter((id) => {
     const c = id === '|' ? undefined : catalog.get(id);
     return c !== undefined && !c.hidden && catalog.isEnabled(c);

@@ -1,13 +1,17 @@
 import type { ReadonlySignal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
-import { ChartTypes, type ChartAggregate } from '@cellestra/charts';
+import type { ChartAggregate } from '@cellestra/charts';
 import type { ChartObject, ObjectFrame, ResolvedChart, SheetObject } from '@cellestra/core';
 import { ChartSvg } from '../charts/ChartSvg.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { coarse, LongPress, movedTooFar } from '../components/touch.ts';
 import { every } from '../schedule.ts';
 import type { Rect, Viewport } from '../grid/viewport.ts';
+import type { TextBoxEditor, TextBoxEditStart } from './textBoxEditor.ts';
+import { TextBoxDraw } from './TextBoxDraw.tsx';
+import { TextBoxView } from './TextBoxView.tsx';
+import { QuickAggregate } from './QuickAggregate.tsx';
 import {
   edgeScroll,
   frameOf,
@@ -62,6 +66,22 @@ export interface ObjectLayerHost {
   content?(object: SheetObject, width: number, height: number): ComponentChildren | undefined;
   /** The chart theme: forced dark or light to match the cells, or undefined to follow the app. */
   readonly dark?: ReadonlySignal<boolean | undefined>;
+  /** Drawing and editing text boxes; omitted, text boxes show but don't edit. */
+  readonly textBoxes?: TextBoxLayerHost;
+}
+
+/** What the layer needs to draw, start and show the editing of text boxes (PRD §8.22). */
+export interface TextBoxLayerHost {
+  /** The text box being edited and its editor, or null. */
+  readonly editing: ReadonlySignal<{ readonly name: string; readonly editor: TextBoxEditor } | null>;
+  /** Start editing the text box `name` (selected first). */
+  edit(name: string, start: TextBoxEditStart): void;
+  /** Insert ▸ Text Box with a mouse: the crosshair is up. */
+  readonly drawing: ReadonlySignal<boolean>;
+  /** The crosshair's box, or null when it was cancelled. */
+  drawn(frame: ObjectFrame | null): void;
+  /** The workbook's default font, which a run with no font of its own uses. */
+  readonly font: ReadonlySignal<string>;
 }
 
 export interface ObjectLayerProps {
@@ -87,6 +107,8 @@ interface Drag {
   shift: boolean;
   snap: boolean;
   stopEdge: (() => void) | null;
+  /** A finger on the one selected text box: lifted unmoved, it starts editing there. */
+  tapEdit: string | null;
 }
 
 /** A finger on an object that isn't selected: a tap selects it, a slide scrolls the grid. */
@@ -127,12 +149,25 @@ export function ObjectLayer({ host, viewport, scrollBy }: ObjectLayerProps) {
   const drag = useRef<Drag | null>(null);
   const pan = useRef<Pan | null>(null);
   const hold = useRef(new LongPress());
+  const keyRef = useRef<HTMLTextAreaElement>(null);
   const [preview, setPreview] = useState<ReadonlyMap<string, ObjectFrame> | null>(null);
   const v = viewport.value;
   const objects = host.objects.value;
   const selected = host.selected.value;
   const dark = host.dark?.value;
-  if (!v || objects.length === 0) return <div ref={rootRef} class="cs-objects" />;
+  const tb = host.textBoxes;
+  const editing = tb?.editing.value ?? null;
+  const draw = tb?.drawing.value ? <TextBoxDraw viewport={viewport} done={(f) => tb.drawn(f)} /> : null;
+  // A hidden field a finger's tap focuses at once, so the on-screen keyboard comes up for the text
+  // box's editor, which takes over the keyboard when it is drawn (iOS raises it only inside a tap).
+  const keyboard = <textarea ref={keyRef} class="cs-objects-keyboard" aria-hidden="true" tabIndex={-1} />;
+  if (!v || objects.length === 0)
+    return (
+      <div ref={rootRef} class="cs-objects">
+        {keyboard}
+        {draw}
+      </div>
+    );
   const isSelected = (name: string) => selected.some((n) => sameName(n, name));
 
   /** The frames a drag at the pointer's current place gives, with the scroll since it began. */
@@ -182,6 +217,7 @@ export function ObjectLayer({ host, viewport, scrollBy }: ObjectLayerProps) {
       shift: e.shiftKey,
       snap: e.altKey,
       stopEdge: null,
+      tapEdit: null,
     };
   };
 
@@ -234,6 +270,9 @@ export function ObjectLayer({ host, viewport, scrollBy }: ObjectLayerProps) {
     const names = on ? host.selected.peek() : [object.name];
     if (!on) host.select(names);
     startDrag(e, 'move', null, names);
+    // A second tap on a lone selected text box edits it (PRD §6.9).
+    if (on && e.pointerType === 'touch' && object.kind === 'textBox' && names.length === 1 && drag.current)
+      drag.current.tapEdit = object.name;
   };
 
   const onHandleDown = (e: PointerEvent, object: SheetObject, handle: Handle) => {
@@ -283,6 +322,11 @@ export function ObjectLayer({ host, viewport, scrollBy }: ObjectLayerProps) {
     drag.current = null;
     d.stopEdge?.();
     setPreview(null);
+    if (!d.moved && !cancelled && d.tapEdit && tb) {
+      keyRef.current?.focus({ preventScroll: true });
+      tb.edit(d.tapEdit, { kind: 'point', x: e.clientX, y: e.clientY });
+      return;
+    }
     if (!d.moved || cancelled) return;
     host.setFrames(dragFrames(d), d.kind === 'move' ? 'Move Object' : 'Resize Object');
   };
@@ -327,6 +371,21 @@ export function ObjectLayer({ host, viewport, scrollBy }: ObjectLayerProps) {
       host.remove();
       return;
     }
+    // A lone selected text box: Enter or F2 edits it, a typed character replaces its text (PRD §8.22).
+    const box = selected.length === 1 ? objects.find((o) => sameName(o.name, selected[0]!)) : undefined;
+    if (tb && box?.kind === 'textBox' && !e.metaKey && !e.ctrlKey && !e.isComposing) {
+      const start: TextBoxEditStart | null =
+        (e.key === 'Enter' && !e.shiftKey && !e.altKey) || e.key === 'F2'
+          ? { kind: 'end' }
+          : [...e.key].length === 1
+            ? { kind: 'type', text: e.key }
+            : null;
+      if (start) {
+        e.preventDefault();
+        tb.edit(box.name, start);
+        return;
+      }
+    }
     if (host.shortcut(e)) e.preventDefault();
   };
 
@@ -360,6 +419,7 @@ export function ObjectLayer({ host, viewport, scrollBy }: ObjectLayerProps) {
       onPointerCancel={(e) => onUp(e, true)}
       onLostPointerCapture={(e) => onUp(e, true)}
     >
+      {keyboard}
       {[...panes].map(([key, { rect, items }]) => (
         <div
           key={key}
@@ -370,11 +430,12 @@ export function ObjectLayer({ host, viewport, scrollBy }: ObjectLayerProps) {
             const frame = preview?.get(o.name) ?? o.frame;
             const r = screenRect(v, frame);
             const on = isSelected(o.name);
+            const editor = editing && sameName(editing.name, o.name) ? editing.editor : null;
             return (
               <div
                 key={o.name}
                 data-object={o.name}
-                class={`cs-object${on ? ' cs-object-selected' : ''}${o.kind === 'kept' ? ' cs-object-kept' : ''}`}
+                class={`cs-object${on ? ' cs-object-selected' : ''}${o.kind === 'kept' ? ' cs-object-kept' : ''}${editor ? ' cs-object-editing' : ''}`}
                 style={{
                   left: `${r.x - rect.x}px`,
                   top: `${r.y - rect.y}px`,
@@ -386,7 +447,11 @@ export function ObjectLayer({ host, viewport, scrollBy }: ObjectLayerProps) {
                 aria-label={host.describe(o)}
                 aria-selected={on}
                 onPointerDown={(e) => onObjectDown(e, o)}
-                onDblClick={() => host.open?.(o.name)}
+                onDblClick={(e) => {
+                  if (o.kind === 'textBox' && tb)
+                    tb.edit(o.name, { kind: 'point', x: e.clientX, y: e.clientY });
+                  else host.open?.(o.name);
+                }}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   openMenu(o, e.clientX, e.clientY);
@@ -403,13 +468,17 @@ export function ObjectLayer({ host, viewport, scrollBy }: ObjectLayerProps) {
                     transform: `scale(${v.zoom})`,
                   }}
                 >
-                  <ObjectContent
-                    host={host}
-                    object={o}
-                    width={frame.width}
-                    height={frame.height}
-                    dark={dark}
-                  />
+                  {o.kind === 'textBox' ? (
+                    <TextBoxView box={o.box} font={tb?.font.value ?? ''} editor={editor} />
+                  ) : (
+                    <ObjectContent
+                      host={host}
+                      object={o}
+                      width={frame.width}
+                      height={frame.height}
+                      dark={dark}
+                    />
+                  )}
                 </div>
                 {on &&
                   selected.length === 1 &&
@@ -432,45 +501,8 @@ export function ObjectLayer({ host, viewport, scrollBy }: ObjectLayerProps) {
           })}
         </div>
       ))}
+      {draw}
     </div>
-  );
-}
-
-const AGGREGATES: readonly (readonly [ChartAggregate, string])[] = [
-  ['sum', 'Sum'],
-  ['average', 'Average'],
-  ['count', 'Count'],
-  ['min', 'Min'],
-  ['max', 'Max'],
-];
-
-/**
- * A selected category chart whose rows merge names its aggregate at its top-right corner; picking
- * another changes it in one undo step (PRD §8.18), so a summary can be tried several ways.
- */
-function QuickAggregate({ host, object }: { host: ObjectLayerHost; object: ChartObject }) {
-  const resolved = host.chart(object);
-  if (!resolved?.rowCounts || !ChartTypes.groupsCategories(object.chart.type)) return null;
-  const stop = (e: Event) => e.stopPropagation();
-  return (
-    <select
-      class="cs-object-aggregate"
-      aria-label="Combine repeated rows"
-      title="How rows that repeat a category combine"
-      value={object.chart.aggregate}
-      onPointerDown={stop}
-      onKeyDown={stop}
-      onDblClick={stop}
-      onChange={(e) =>
-        host.setAggregate?.(object.name, (e.currentTarget as HTMLSelectElement).value as ChartAggregate)
-      }
-    >
-      {AGGREGATES.map(([value, label]) => (
-        <option key={value} value={value}>
-          {label}
-        </option>
-      ))}
-    </select>
   );
 }
 
@@ -517,7 +549,7 @@ function ObjectContent(props: {
     );
   }
   // A small box shows the icon alone, a tiny one only its dashed border.
-  const kind = object.kind === 'textBox' ? 'text box' : object.kept;
+  const kind = object.kind === 'kept' ? object.kept : 'object';
   const label = KEPT_LABELS[kind] ?? 'Object';
   return (
     <div class="cs-object-kept-label" title={label}>

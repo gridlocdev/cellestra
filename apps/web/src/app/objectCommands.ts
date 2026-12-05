@@ -96,6 +96,7 @@ export const OBJECT_SAFE = new Set([
   'edit.findNext',
   'insert.sheet',
   'insert.namedRange',
+  'insert.textBox',
   'formula.recalc',
   'formula.manualCalc',
   'format.cleanUpWorkbook',

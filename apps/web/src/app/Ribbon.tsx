@@ -16,6 +16,7 @@ import {
 } from '@cellestra/ui';
 import type { AppController } from './controller.ts';
 import { DocumentName } from './DocumentName.tsx';
+import { FILL_COLORS, TEXT_COLORS } from './swatches.ts';
 import './ribbon.css';
 
 /**
@@ -52,31 +53,6 @@ const FONT_FAMILIES = [
 ];
 const FONT_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36, 48, 72];
 
-const TEXT_COLORS = [
-  '#000000',
-  '#5E6673',
-  '#D14343',
-  '#E8833A',
-  '#D9A400',
-  '#2E9E5B',
-  '#1F8A9E',
-  '#2557D6',
-  '#7A4FD6',
-  '#C2448F',
-];
-const FILL_COLORS = [
-  '#F2F3F5',
-  '#D5D9E0',
-  '#FBDADA',
-  '#FCE3CF',
-  '#FFF2B3',
-  '#D6F0DF',
-  '#D2EEF2',
-  '#DCE6FB',
-  '#E7DDFB',
-  '#F8DDEB',
-];
-
 /** A menu's entries: command ids, with '|' for a divider. */
 type MenuItems = readonly string[];
 
@@ -105,6 +81,7 @@ export function Ribbon({
   void app.zoom.value;
   void app.showFormulas.value;
   void app.isDark.value;
+  void app.textBoxes.editing.value;
   const collapsed = app.ribbonCollapsed.value;
   const ctx: Ctx = { app, catalog };
 
@@ -201,8 +178,11 @@ export function Ribbon({
 function HomeTab(ctx: Ctx) {
   const { app } = ctx;
   const st = app.activeStyle;
-  // While objects are selected the cells wait (the command buttons disable themselves).
+  // While objects are selected the cells wait (the command buttons disable themselves); a text box
+  // takes the font, size and text colour for its text.
   const off = app.objects.any.value;
+  const textBox = app.textBoxes.target.value !== null;
+  const fontOff = off && !textBox;
   return (
     <>
       <Group label="Clipboard">
@@ -219,8 +199,8 @@ function HomeTab(ctx: Ctx) {
       <Group label="Font">
         <Stack>
           <div class="rb-row">
-            <FontFamilyBox app={app} style={st} disabled={off} />
-            <FontSizeBox app={app} style={st} disabled={off} />
+            <FontFamilyBox app={app} style={st} disabled={fontOff} />
+            <FontSizeBox app={app} style={st} disabled={fontOff} />
           </div>
           <div class="rb-row tight">
             <Tool {...ctx} id="format.bold" glyph={<b class="rb-g">B</b>} />
@@ -230,7 +210,7 @@ function HomeTab(ctx: Ctx) {
             <Sep />
             <ColorButton
               app={app}
-              disabled={off}
+              disabled={fontOff}
               kind="text"
               current={st.font.color}
               swatches={TEXT_COLORS}
@@ -282,6 +262,18 @@ function HomeTab(ctx: Ctx) {
           </div>
         </Stack>
       </Group>
+
+      {textBox && (
+        <Group label="Text box">
+          <div class="rb-row">
+            <Big {...ctx} id="object.formatTextBox" label="Format" />
+            <Col>
+              <Small {...ctx} id="object.editText" label="Edit text" />
+              <Small {...ctx} id="format.bullets" label="Bullets" />
+            </Col>
+          </div>
+        </Group>
+      )}
 
       <Group label="Number">
         <Stack>
@@ -421,6 +413,7 @@ function InsertTab(ctx: Ctx) {
         <div class="rb-row">
           <Big {...ctx} id="insert.sheet" label="New sheet" />
           <Big {...ctx} id="insert.chart" label="Chart" />
+          <Big {...ctx} id="insert.textBox" label="Text box" />
         </div>
       </Group>
       <Group label="Cells">
@@ -622,8 +615,9 @@ function commandProps({ app, catalog }: Ctx, c: Command) {
     'aria-pressed': c.active ? c.active() : undefined,
     disabled: !catalog.isEnabled(c),
     onMouseDown: (e: MouseEvent) => e.preventDefault(),
-    onClick: () => {
-      void catalog.run(c.id);
+    onClick: (e: MouseEvent) => {
+      // A mouse click (not a key or a finger) on Text Box puts up the crosshair to draw it.
+      app.textBoxes.clicked(e.detail > 0, () => void catalog.run(c.id));
       app.grid.current?.focus();
     },
   };

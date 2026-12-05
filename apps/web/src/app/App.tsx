@@ -52,6 +52,7 @@ import { cellAnnouncement } from './announce.ts';
 import { Ribbon } from './Ribbon.tsx';
 import { GridContextMenu } from './ContextMenu.tsx';
 import { TabColorDialog } from './TabColorDialog.tsx';
+import { TextBoxFormatDialog, TextColorDialog } from './TextBoxDialogs.tsx';
 import { GroupDialog } from './GroupDialog.tsx';
 import { NewSheetDialog } from './NewSheetDialog.tsx';
 import { ShortcutsDialog } from './ShortcutsDialog.tsx';
@@ -134,8 +135,9 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
 
   const objectHost = useMemo<ObjectLayerHost>(() => {
     const o = app.objects;
+    const t = app.textBoxes;
     return {
-      objects: o.objects,
+      objects: t.layerObjects,
       selected: o.selected,
       select: (names) => o.select(names),
       toggle: (name) => o.toggle(name),
@@ -158,6 +160,13 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
       open: () => nextFrame(() => document.querySelector<HTMLElement>('.cs-chart-panel input')?.focus()),
       describe: (object) => o.describe(object),
       dark: app.isGridDark,
+      textBoxes: {
+        editing: t.editing,
+        edit: (name, start) => t.edit(name, start),
+        drawing: t.drawing,
+        drawn: (frame) => t.drawn(frame),
+        font: t.font,
+      },
     };
   }, [app, catalog]);
 
@@ -206,7 +215,8 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
       void catalog.run(command.id);
     };
     const inField = (e: Event) =>
-      e.target instanceof Element && !!e.target.closest('input, textarea:not(.cs-grid-editor)');
+      e.target instanceof Element &&
+      !!e.target.closest('input, textarea:not(.cs-grid-editor), [contenteditable]');
     const gridHasFocus = () =>
       !!document.activeElement?.closest('.cs-grid') && !(app.grid.current?.isEditing() ?? false);
     const onCopy = (e: ClipboardEvent) => {
@@ -1104,6 +1114,8 @@ function Overlays({ app, catalog }: { readonly app: AppController; readonly cata
       {d?.kind === 'hyperlink' && <HyperlinkDialog app={app} row={d.row} column={d.column} />}
       {d?.kind === 'namedRanges' && <NamedRangesDialog app={app} />}
       {d?.kind === 'tabColor' && <TabColorDialog app={app} index={d.index} />}
+      {d?.kind === 'textBoxFormat' && <TextBoxFormatDialog app={app} />}
+      {d?.kind === 'textColor' && <TextColorDialog app={app} />}
       {(d?.kind === 'groupSheets' || d?.kind === 'editGroup') && <GroupDialog app={app} mode={d} />}
       {d?.kind === 'functions' && <FunctionPicker app={app} />}
       {d?.kind === 'newSheet' && <NewSheetDialog app={app} group={d.group} />}

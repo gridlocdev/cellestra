@@ -202,3 +202,15 @@ export function edgeScroll(area: Rect, x: number, y: number): { dx: number; dy: 
   };
   return { dx: step(x - area.x, area.x + area.w - x), dy: step(y - area.y, area.y + area.h - y) };
 }
+
+/** The sheet px under a screen point of the grid (the layer's own px), clamped inside the cells. */
+export function sheetPoint(v: Viewport, x: number, y: number): { left: number; top: number } {
+  const sx = Math.max(HEADER_WIDTH, x);
+  const sy = Math.max(HEADER_HEIGHT, y);
+  const column = v.columnAt(sx);
+  const row = v.rowAt(sy);
+  return {
+    left: Math.max(0, v.columns.offset(column) + (sx - v.columnX(column)) / v.zoom),
+    top: Math.max(0, v.rows.offset(row) + (sy - v.rowY(row)) / v.zoom),
+  };
+}

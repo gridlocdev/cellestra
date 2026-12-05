@@ -34,6 +34,7 @@
 | Today's date / current time | `⌘;` / `⇧⌘;` | `Ctrl+;` / `Ctrl+Shift+;` |
 | Bold / italic / underline | `⌘B` / `⌘I` / `⌘U` | `Ctrl+B` / `Ctrl+I` / `Ctrl+U` |
 | Strikethrough | `⇧⌘X` | `Ctrl+Shift+X` |
+| Bullets (in a text box) | `⇧⌘8` | `Ctrl+Shift+8` |
 | Align left / center / right | `⇧⌘L` / `⇧⌘E` / `⇧⌘R` | `Ctrl+Shift+L` / `Ctrl+Shift+E` / `Ctrl+Shift+R` |
 | General / number format | `⇧⌘6` / `⇧⌘1` | `Ctrl+Shift+6` / `Ctrl+Shift+1` |
 | Currency / percent format | `⇧⌘4` / `⇧⌘5` | `Ctrl+Shift+4` / `Ctrl+Shift+5` |
@@ -80,7 +81,21 @@ In a browser tab, `⌘W` (`Ctrl+W`) belongs to the browser and closes the tab, s
 | Remove                                  | `Delete` or `Backspace`      |
 | Back to the cells                       | `Esc`                        |
 
-With the mouse, click an object to select it, Shift-click or ⌘-click (`Ctrl`-click) to add or take one away, drag it to move it and drag a handle to resize it. Hold `Shift` to keep a move straight or a corner's proportions, and `⌥` (`Alt`) to snap to cell borders. Right-click an object for **Cut**, **Copy**, **Paste**, **Duplicate**, **Delete** and the four layering commands; on a touch screen, hold a finger on it. A finger sliding over an object scrolls the grid; a tap selects it.
+With the mouse, click an object to select it, Shift-click or ⌘-click (`Ctrl`-click) to add or take one away, drag it to move it and drag a handle to resize it. Hold `Shift` to keep a move straight or a corner's proportions, and `⌥` (`Alt`) to snap to cell borders. Right-click an object for **Cut**, **Copy**, **Paste**, **Duplicate**, **Delete** and the four layering commands, and a text box also for **Edit Text** and **Format Text Box…**; on a touch screen, hold a finger on it. A finger sliding over an object scrolls the grid; a tap selects it.
+
+## Text boxes
+
+|                                                    | Key                                |
+| -------------------------------------------------- | ---------------------------------- |
+| Edit the selected text box, caret at the end       | `Enter` or `F2`                    |
+| Replace the selected text box's text               | Start typing                       |
+| New paragraph / line break in the paragraph        | `Enter` / `Shift+Enter`            |
+| Stop editing, the box stays selected               | `Esc`                              |
+| Stop editing and select the next / previous object | `Tab` / `Shift+Tab`                |
+| Undo / redo inside the box while editing           | `⌘Z` / `⇧⌘Z` (`Ctrl+Z` / `Ctrl+Y`) |
+| Select all of the box's text                       | `⌘A` (`Ctrl+A`)                    |
+
+**Insert ▸ Text Box** with a mouse shows a crosshair: drag to draw the box, or click for a box of the standard size, and `Esc` cancels. From the keyboard, the command menu or a touch screen it puts the standard box at the active cell. A new box starts in editing. Double-click a text box to edit it with the caret where you clicked; on a touch screen, tap it to select it and tap again to type. A click on the cells, the sheet tabs or the formula bar stops editing, and everything typed is one undo step. The Bold, Italic, Underline, Strikethrough, colour, font, size, alignment and Bullets commands act on the selected text while you edit, on what you type next when nothing is selected, and on all the text when the box is only selected.
 
 ## Tabs, menus and lists
 

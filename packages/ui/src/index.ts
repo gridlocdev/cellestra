@@ -211,4 +211,29 @@ export { draftOf, type PageSetupDraft, setupOf } from './components/pageSetupFor
 export { PageSetupDialog } from './components/PageSetupDialog.tsx';
 export { after, debounce, every, nextFrame, wait } from './schedule.ts';
 export { BackStack, followBack, type BackHistory } from './components/backStack.ts';
-export { ObjectLayer, type ObjectLayerHost, type ObjectLayerProps } from './objects/ObjectLayer.tsx';
+export {
+  ObjectLayer,
+  type ObjectLayerHost,
+  type ObjectLayerProps,
+  type TextBoxLayerHost,
+} from './objects/ObjectLayer.tsx';
+export {
+  measureTextBox,
+  TextBoxEditor,
+  type TextBoxEditEnd,
+  type TextBoxEditorHost,
+  type TextBoxEditStart,
+} from './objects/textBoxEditor.ts';
+export {
+  alignOf,
+  applyInput,
+  bulletsOf,
+  editorState,
+  formatOf as textFormatOf,
+  selectedRange,
+  type EditorInput,
+  type EditorState,
+  type TextSelection,
+} from './objects/textBoxInput.ts';
+export { textBoxClass, TextBoxView } from './objects/TextBoxView.tsx';
+export { textBoxLabel } from './objects/textBoxDom.ts';

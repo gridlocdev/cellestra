@@ -18,6 +18,7 @@ import {
 import type { AppController } from './controller.ts';
 import { MAX_ZOOM, MIN_ZOOM, NAS_BUILD } from './controller.ts';
 import { OBJECT_SAFE, objectCommands } from './objectCommands.ts';
+import { textBoxCommands, withTextBoxMeaning } from './textBoxCommands.ts';
 
 /**
  * The one command catalog (PRD §9): the native menu, toolbar, ⌘K palette, and key bindings all read
@@ -1418,23 +1419,38 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       run: () => void (app.dialog.value = { kind: 'about' }),
     },
   ];
-  specs.push(...objectCommands(app));
+  specs.push(...objectCommands(app), ...textBoxCommands(app));
   // While objects are selected, commands that act on cells wait (PRD §8.21).
   const onObjects = () => app.objects.any.value;
   const cellsOnly = (c: CommandSpec) =>
     GRID_GROUPS.has(c.group) && !OBJECT_SAFE.has(c.id) && !c.id.startsWith('object.');
   const catalog = new CommandCatalog(
-    specs.map((c) => {
-      if (!cellsOnly(c)) return c;
-      const enabled = c.enabled;
-      return { ...c, enabled: () => !onObjects() && (enabled?.() ?? true) };
-    }),
+    withTextBoxMeaning(
+      app,
+      specs.map((c) => {
+        if (!cellsOnly(c)) return c;
+        const enabled = c.enabled;
+        return { ...c, enabled: () => !onObjects() && (enabled?.() ?? true) };
+      }),
+    ),
   );
   // A command run while a cell is being edited (⌘S, ⌥⌘→, a ribbon button) first commits the
   // edit, so the value lands in the cell it was typed into, on the sheet it was typed on.
   // While a question waits for an answer (save changes?, overwrite?), menu commands stay out of
   // it: running Save or New underneath would leave it unanswered.
-  catalog.beforeRun = () => !app.asking && app.commitOpenEdit();
+  // A command that isn't about the text being typed in a text box ends that edit first, too.
+  catalog.beforeRun = (c) => {
+    if (app.asking) return false;
+    app.textBoxes.beforeCommand(c.id);
+    return app.commitOpenEdit();
+  };
+  // Keys pressed in a text box's text reach the catalog here (the grid's own handler never sees them).
+  app.textBoxes.shortcut = (e) => {
+    if (app.modalOpen()) return false;
+    const command = catalog.forEvent(e, false);
+    if (!command || ['edit.copy', 'edit.cut', 'edit.paste'].includes(command.id)) return false;
+    return catalog.run(command.id);
+  };
   return catalog;
 }
 
