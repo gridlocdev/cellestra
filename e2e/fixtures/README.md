@@ -18,3 +18,5 @@ just cli set "Café ☕ notes.ods" --in-place "A1=Crème brûlée" "A2=日本語
 ```bash
 soffice --headless --convert-to xlsx budget.ods   # then rename budget.xlsx to expenses.xlsx
 ```
+
+`objects.ods` is the LibreOffice-made file from `scripts/make-libreoffice-objects.py`: a chart beside a small table, a text frame, a picture and a shape anchored to the page.

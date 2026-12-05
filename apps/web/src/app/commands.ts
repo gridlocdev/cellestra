@@ -18,6 +18,7 @@ import {
 } from '@cellestra/ui';
 import type { AppController } from './controller.ts';
 import { MAX_ZOOM, MIN_ZOOM, NAS_BUILD } from './controller.ts';
+import { OBJECT_SAFE, objectCommands } from './objectCommands.ts';
 
 /**
  * The one command catalog (PRD §9): the native menu, toolbar, ⌘K palette, and key bindings all read
@@ -319,7 +320,7 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       description: 'Select the table you are in, then the cells with data, then the whole sheet',
       group: 'Edit',
       shortcut: 'mod+a',
-      run: () => app.selectAll(),
+      run: () => (app.objects.any.peek() ? app.objects.selectAll() : app.selectAll()),
     },
     {
       id: 'edit.selectRow',
@@ -1418,15 +1419,25 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       run: () => void (app.dialog.value = { kind: 'about' }),
     },
   ];
+  specs.push(...objectCommands(app));
   // A chart sheet shows no grid: cell, format, and data commands would write to an invisible A1.
   const onChart = () => s.activeSheet.value.isChartSheet;
   const gridOnly = (c: CommandSpec) =>
     (GRID_GROUPS.has(c.group) && !GRID_EXEMPT.has(c.id)) || GRID_EXTRA.has(c.id);
+  // While objects are selected, commands that act on cells wait (PRD §8.21).
+  const onObjects = () => app.objects.any.value;
+  const cellsOnly = (c: CommandSpec) =>
+    GRID_GROUPS.has(c.group) && !OBJECT_SAFE.has(c.id) && !c.id.startsWith('object.');
   const catalog = new CommandCatalog(
     specs.map((c) => {
-      if (!gridOnly(c)) return c;
+      const grid = gridOnly(c);
+      const cells = cellsOnly(c);
+      if (!grid && !cells) return c;
       const enabled = c.enabled;
-      return { ...c, enabled: () => !onChart() && (enabled?.() ?? true) };
+      return {
+        ...c,
+        enabled: () => !(grid && onChart()) && !(cells && onObjects()) && (enabled?.() ?? true),
+      };
     }),
   );
   // A command run while a cell is being edited (⌘S, ⌥⌘→, a ribbon button) first commits the

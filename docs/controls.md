@@ -42,6 +42,9 @@
 | Hide / unhide rows | `⌘9` / `⇧⌘9` | `Ctrl+9` / `Ctrl+Shift+9` |
 | Sort & filter | `⇧⌘F` | `Ctrl+Shift+F` |
 | Create table | `⌘T` | `Ctrl+T` |
+| Select objects | `⌥⇧⌘O` | `Ctrl+Alt+Shift+O` |
+| Bring to front / forward | `⇧⌘]` / `⌘]` | `Ctrl+Shift+]` / `Ctrl+]` |
+| Send to back / backward | `⇧⌘[` / `⌘[` | `Ctrl+Shift+[` / `Ctrl+[` |
 | Recalculate | `F9` | `F9` |
 | Zoom in / out / actual size | `⌘=` / `⌘-` / `⌘0` | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` |
 | Show formulas | `` ⌘` `` | `` Ctrl+` `` |
@@ -66,6 +69,18 @@ In a browser tab, `⌘W` (`Ctrl+W`) belongs to the browser and closes the tab, s
 | Edit the active cell           | `F2`, or start typing to replace it           |
 | Clear the selection's contents | `Delete` or `Backspace`                       |
 | Tick a checkbox cell           | `Space`                                       |
+
+## Objects
+
+|                                         | Key                          |
+| --------------------------------------- | ---------------------------- |
+| Nudge the selected objects 1 px / 10 px | Arrow keys / `Shift` + arrow |
+| Next / previous object                  | `Tab` / `Shift+Tab`          |
+| Duplicate                               | `⌘D` (`Ctrl+D`)              |
+| Remove                                  | `Delete` or `Backspace`      |
+| Back to the cells                       | `Esc`                        |
+
+With the mouse, click an object to select it, Shift-click or ⌘-click (`Ctrl`-click) to add or take one away, drag it to move it and drag a handle to resize it. Hold `Shift` to keep a move straight or a corner's proportions, and `⌥` (`Alt`) to snap to cell borders. Right-click an object for **Cut**, **Copy**, **Paste**, **Duplicate**, **Delete** and the four layering commands; on a touch screen, hold a finger on it. A finger sliding over an object scrolls the grid; a tap selects it.
 
 ## Tabs, menus and lists
 

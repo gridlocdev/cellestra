@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { effect, type ReadonlySignal } from '@preact/signals';
+import { effect, signal, type ReadonlySignal } from '@preact/signals';
 import { Defaults, type CellStyle, type CellValue, type StylePool, type Worksheet } from '@cellestra/core';
 import { chromeButtons, hitChrome, TOUCH_REACH, type ChromeButton } from './chrome.ts';
 import { fillDownTarget, fillTarget } from './formulaEdit.ts';
@@ -26,6 +26,7 @@ import type { GridPalette } from './palette.ts';
 import { MAX_COLUMN, MAX_ROW, rangeOf, type GridRange, type Selection } from '../session/selection.ts';
 import { after, every } from '../schedule.ts';
 import { coarse, LongPress, movedTooFar, PLAIN_FIELD } from '../components/touch.ts';
+import { ObjectLayer, type ObjectLayerHost } from '../objects/ObjectLayer.tsx';
 
 /** What the grid needs from the document. The grid never edits the model itself. */
 export interface GridHost {
@@ -103,6 +104,8 @@ export interface GridProps {
   readonly showFormulas?: ReadonlySignal<boolean>;
   /** Imperative handle: the formula bar asks the grid to start / end editing. */
   readonly controller?: { current: GridController | null };
+  /** The sheet's objects (PRD §8.21), drawn over the cells. */
+  readonly objects?: ObjectLayerHost;
 }
 
 export interface GridController {
@@ -120,6 +123,10 @@ export interface GridController {
   cancelEdit(): void;
   /** Open the active cell's list, as clicking its chip's chevron does. False when it has none. */
   openList(): boolean;
+  /** The top-left cell showing in the scrolling pane (where pasted objects go). */
+  topLeft(): { row: number; column: number };
+  /** Scroll so a cell shows (an object's anchor, when Tab moves to it). */
+  revealCell(row: number, column: number): void;
 }
 
 const MIN_COLUMN_WIDTH = 16;
@@ -144,7 +151,16 @@ const reducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
-export function Grid({ host, selection, zoom, palette, headerPalette, showFormulas, controller }: GridProps) {
+export function Grid({
+  host,
+  selection,
+  zoom,
+  palette,
+  headerPalette,
+  showFormulas,
+  controller,
+  objects,
+}: GridProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   /** The line shown while dragging a column/row edge; the size is committed once, on release. */
   const guideRef = useRef<HTMLDivElement>(null);
@@ -188,6 +204,8 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
     lastPage: null as { size: number; at: unknown; scrollY: number } | null,
   });
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
+  /** The frame's geometry, for the object layer. */
+  const [view] = useState(() => signal<Viewport | null>(null));
   /** The formula aids under the editor: function names matching what is typed, or the argument hint. */
   const [assist, setAssist] = useState<Assist | null>(null);
   const clickCounter = useRef<ClickCounter | null>(null);
@@ -299,7 +317,10 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const v = viewport();
     state.current.viewport = v;
+    view.value = v;
     const sel = selection.state.value;
+    // While objects are selected the cell selection dims (PRD §8.21).
+    const objectsSelected = (objects?.selected.value.length ?? 0) > 0;
     const chrome = chromeButtons(host.sheet.value, v);
     state.current.chrome = chrome;
     const s = state.current;
@@ -330,6 +351,7 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
       editing,
       showFormulas: showFormulas?.value ?? false,
       touch: coarse.value,
+      dimSelection: objectsSelected,
     });
     updateSpacer(v);
     placeEditor(v);
@@ -390,6 +412,14 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
   // --- scrolling ---------------------------------------------------------------------------------
   // The scroller's position in sheet px is the truth; a scroll event that only echoes a position we
   // set ourselves changes nothing (no flag to get stuck when the browser fires no event).
+  /** Scroll by screen px: the wheel or a finger over an object, or an object dragged to the edge. */
+  const scrollGridBy = (dx: number, dy: number) => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    el.scrollLeft += dx;
+    el.scrollTop += dy;
+  };
+
   const onScroll = () => {
     const el = scrollerRef.current!;
     const x = el.scrollLeft / zoom.value;
@@ -925,6 +955,8 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
   /** A press: a mouse button going down, or a finger's tap as it lifts. */
   const press = (e: PointerEvent) => {
     if (e.button !== 0) return;
+    // A click on the cells takes the selection back from the objects (PRD §8.21).
+    if (objects && objects.selected.peek().length > 0) objects.clear();
     // Ctrl-click on macOS is the context menu, not an added selection.
     if (IS_MAC && e.ctrlKey) return;
     const { x, y } = point(e);
@@ -1175,6 +1207,7 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
   };
 
   const onContextMenu = (e: MouseEvent) => {
+    if (objects && objects.selected.peek().length > 0) objects.clear();
     e.preventDefault();
     // A finger's long press opens the menu itself, once it has rested long enough.
     if ((e as PointerEvent).pointerType === 'touch') return;
@@ -1241,6 +1274,11 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
         openChrome(button);
         return true;
       },
+      topLeft: () => {
+        const v = state.current.viewport ?? viewport();
+        return { row: v.rowAt(v.paneY), column: v.columnAt(v.paneX) };
+      },
+      revealCell: (row, column) => reveal(row, column),
     };
 
   return (
@@ -1277,6 +1315,7 @@ export function Grid({ host, selection, zoom, palette, headerPalette, showFormul
       >
         <div ref={spacerRef} class="cs-grid-spacer" />
       </div>
+      {objects && <ObjectLayer host={objects} viewport={view} scrollBy={scrollGridBy} />}
       <div ref={guideRef} class="cs-grid-resize-guide" />
       <textarea
         ref={editorRef}

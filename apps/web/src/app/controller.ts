@@ -108,6 +108,7 @@ import { DocumentStores } from './documentStores.ts';
 import { DocumentLifecycle } from './documentLifecycle.ts';
 import { message } from './lifecycleHost.ts';
 import { findMatches, nextMatch, replaceIn, replaceableText, type FindMatch } from './find.ts';
+import { SheetObjects } from './objects.ts';
 
 /**
  * Built to be served by the NAS server (`VITE_CELLESTRA_NAS=1`). Other builds (desktop, a plain
@@ -293,10 +294,15 @@ function store(key: string, value: string): void {
  * Everything the app does, independent of how it is drawn: documents and stores, edits on the
  * selection, clipboard, dialogs. Commands (`commands.ts`) and components call into this.
  */
+/** What was right-clicked: a cell, a header, or an object. */
+export type ContextZone = 'cell' | 'columnHeader' | 'rowHeader' | 'object';
+
 export class AppController {
   readonly session = new WorkbookSession();
   readonly selection = new Selection();
   readonly grid: { current: GridController | null } = { current: null };
+  /** The active sheet's objects and which are selected (PRD §8.21). */
+  readonly objects: SheetObjects = new SheetObjects(this);
   /** The formula bar's Name Box: Go To (⌃G) puts the keyboard there. */
   readonly nameBox: { current: HTMLInputElement | null } = { current: null };
 
@@ -385,9 +391,7 @@ export class AppController {
   /** A style drawn over the selection while a font size or colour is hovered; nothing is applied. */
   readonly stylePreview = signal<((s: CellStyle) => CellStyle) | null>(null);
   /** The grid's right-click menu: what was clicked and where. */
-  readonly contextMenu = signal<{ zone: 'cell' | 'columnHeader' | 'rowHeader'; x: number; y: number } | null>(
-    null,
-  );
+  readonly contextMenu = signal<{ zone: ContextZone; x: number; y: number } | null>(null);
 
   /** Our last copy or cut, stamped with the document generation it came from. */
   #clipboard: { block: ClipboardBlock; text: string; generation: number } | null = null;
@@ -2086,6 +2090,12 @@ export class AppController {
 
   /** Copy to our block plus the system clipboard as TSV of displayed values. */
   copy(cut = false, data?: DataTransfer | null): void {
+    if (this.objects.any.peek()) {
+      this.#clipboard = null;
+      this.marquee.value = null;
+      this.objects.copy(cut, data);
+      return;
+    }
     const block = ClipboardBlock.capture(this.sheet, this.range, cut);
     const text = this.blockText(block);
     this.#clipboard = { block, text, generation: this.session.generation };
@@ -2097,6 +2107,10 @@ export class AppController {
 
   /** Paste: our own block when the system clipboard still holds what we copied, else TSV text. */
   paste(text: string | null, mode: 'all' | 'values' = 'all'): void {
+    if (mode === 'all' && !this.#clipboard && this.objects.canPaste(text)) {
+      this.objects.paste();
+      return;
+    }
     let own = this.#clipboard;
     // A cut belongs to the document it came from: moving it into another one would clear cells there.
     if (own?.block.isCut && own.generation !== this.session.generation) {

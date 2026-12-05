@@ -1,0 +1,451 @@
+import type { ReadonlySignal } from '@preact/signals';
+import type { ComponentChildren } from 'preact';
+import { useRef, useState } from 'preact/hooks';
+import type { ChartObject, ObjectFrame, ResolvedChart, SheetObject } from '@cellestra/core';
+import { ChartSvg } from '../charts/ChartSvg.tsx';
+import { Icon } from '../components/Icon.tsx';
+import { coarse, LongPress, movedTooFar } from '../components/touch.ts';
+import { every } from '../schedule.ts';
+import type { Rect, Viewport } from '../grid/viewport.ts';
+import {
+  edgeScroll,
+  frameOf,
+  HANDLES,
+  handleCursor,
+  handlePoint,
+  movedBox,
+  paneOf,
+  paneRect,
+  resizedBox,
+  screenRect,
+  sheetBox,
+  type Handle,
+  type SheetBox,
+} from './objectView.ts';
+
+/** What the object layer needs from the app. The layer never edits the model itself. */
+export interface ObjectLayerHost {
+  /** The active sheet's objects, back to front. */
+  readonly objects: ReadonlySignal<readonly SheetObject[]>;
+  /** The selected objects' names, on the active sheet; empty while the cells are selected. */
+  readonly selected: ReadonlySignal<readonly string[]>;
+  /** Select these objects instead of what was selected (cells or objects). */
+  select(names: readonly string[]): void;
+  /** Shift- or ⌘-click: add the object to the selection, or take it out. */
+  toggle(name: string): void;
+  /** Esc: back to the cell selection. */
+  clear(): void;
+  /** A move or resize ends: the new frames, as one undo step. */
+  setFrames(frames: ReadonlyMap<string, ObjectFrame>, label: 'Move Object' | 'Resize Object'): void;
+  /** An arrow key: move the selection by (`dx`, `dy`) px. */
+  nudge(dx: number, dy: number): void;
+  /** Tab and Shift+Tab: the next or previous object, back to front. */
+  cycle(step: 1 | -1): void;
+  /** Delete or Backspace. */
+  remove(): void;
+  /** A double-click: open the object (a chart's panel, a text box's editor). */
+  open?(name: string): void;
+  /** Right-click or a long press, with the object already selected. */
+  contextMenu(at: { x: number; y: number }): void;
+  /** A key the layer doesn't use → the command catalog. True when it ran a command. */
+  shortcut(e: KeyboardEvent): boolean;
+  /** A chart's data, resolved against the workbook. */
+  chart(object: ChartObject): ResolvedChart | null;
+  /** What a screen reader says for the object: "Chart: Sales, column chart". */
+  describe(object: SheetObject): string;
+  /** Content the app draws itself (a text box), or undefined for the layer's own. */
+  content?(object: SheetObject, width: number, height: number): ComponentChildren | undefined;
+  /** The chart theme: forced dark or light to match the cells, or undefined to follow the app. */
+  readonly dark?: ReadonlySignal<boolean | undefined>;
+}
+
+export interface ObjectLayerProps {
+  readonly host: ObjectLayerHost;
+  readonly viewport: ReadonlySignal<Viewport | null>;
+  /** Scroll the grid by screen px (the wheel over an object, a finger panning, a drag at the edge). */
+  scrollBy(dx: number, dy: number): void;
+}
+
+/** A drag in progress: what it started from, in sheet px, and where the pointer was. */
+interface Drag {
+  readonly kind: 'move' | 'resize';
+  readonly handle: Handle | null;
+  readonly pointerId: number;
+  readonly startX: number;
+  readonly startY: number;
+  readonly scrollX: number;
+  readonly scrollY: number;
+  readonly boxes: ReadonlyMap<string, { box: SheetBox; frozenColumns: boolean; frozenRows: boolean }>;
+  moved: boolean;
+  lastX: number;
+  lastY: number;
+  shift: boolean;
+  snap: boolean;
+  stopEdge: (() => void) | null;
+}
+
+/** A finger on an object that isn't selected: a tap selects it, a slide scrolls the grid. */
+interface Pan {
+  readonly pointerId: number;
+  readonly name: string;
+  readonly startX: number;
+  readonly startY: number;
+  lastX: number;
+  lastY: number;
+  moved: boolean;
+}
+
+const KEPT_LABELS: Record<string, string> = {
+  picture: 'Picture',
+  shape: 'Shape',
+  'text box': 'Text box',
+  chart: 'Chart Cellestra can’t show',
+  object: 'Object',
+};
+const KEPT_ICONS: Record<string, string> = {
+  picture: 'image',
+  shape: 'square',
+  'text box': 'type',
+  chart: 'chart-column',
+  object: 'square-dashed',
+};
+
+const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+
+/**
+ * Objects over the grid (PRD §8.21): above the cells and the selection, below the cell editor.
+ * Each object is clipped to the pane its anchor is in, scrolls and zooms with the grid, and is
+ * selected, moved and resized here; every change goes to the host as one edit.
+ */
+export function ObjectLayer({ host, viewport, scrollBy }: ObjectLayerProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<Drag | null>(null);
+  const pan = useRef<Pan | null>(null);
+  const hold = useRef(new LongPress());
+  const [preview, setPreview] = useState<ReadonlyMap<string, ObjectFrame> | null>(null);
+  const v = viewport.value;
+  const objects = host.objects.value;
+  const selected = host.selected.value;
+  const dark = host.dark?.value;
+  if (!v || objects.length === 0) return <div ref={rootRef} class="cs-objects" />;
+  const isSelected = (name: string) => selected.some((n) => sameName(n, name));
+
+  /** The frames a drag at the pointer's current place gives, with the scroll since it began. */
+  const dragFrames = (d: Drag): Map<string, ObjectFrame> => {
+    const view = viewport.peek()!;
+    const z = view.zoom;
+    const frames = new Map<string, ObjectFrame>();
+    const keys = { shift: d.shift, snap: d.snap };
+    for (const [name, start] of d.boxes) {
+      const dx = (d.lastX - d.startX) / z + (start.frozenColumns ? 0 : view.scrollX - d.scrollX);
+      const dy = (d.lastY - d.startY) / z + (start.frozenRows ? 0 : view.scrollY - d.scrollY);
+      const box =
+        d.kind === 'move'
+          ? movedBox(view, start.box, dx, dy, keys)
+          : resizedBox(view, start.box, d.handle!, dx, dy, keys);
+      frames.set(name, frameOf(view, box));
+    }
+    return frames;
+  };
+
+  const startDrag = (
+    e: PointerEvent,
+    kind: Drag['kind'],
+    handle: Handle | null,
+    names: readonly string[],
+  ) => {
+    const view = viewport.peek()!;
+    const boxes = new Map<string, { box: SheetBox; frozenColumns: boolean; frozenRows: boolean }>();
+    for (const o of host.objects.peek()) {
+      if (!names.some((n) => sameName(n, o.name))) continue;
+      const pane = paneOf(view, o.frame);
+      boxes.set(o.name, { box: sheetBox(view, o.frame), ...pane });
+    }
+    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+    drag.current = {
+      kind,
+      handle,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      scrollX: view.scrollX,
+      scrollY: view.scrollY,
+      boxes,
+      moved: false,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      shift: e.shiftKey,
+      snap: e.altKey,
+      stopEdge: null,
+    };
+  };
+
+  const area = (): Rect => {
+    const r = rootRef.current!.getBoundingClientRect();
+    const view = viewport.peek()!;
+    const left = r.left + view.paneX;
+    const top = r.top + view.paneY;
+    return { x: left, y: top, w: r.right - left, h: r.bottom - top };
+  };
+
+  /** While the pointer rests near the grid's edge, scroll towards it and keep the drag under it. */
+  const followEdge = (d: Drag) => {
+    const { dx, dy } = edgeScroll(area(), d.lastX, d.lastY);
+    if (dx === 0 && dy === 0) {
+      d.stopEdge?.();
+      d.stopEdge = null;
+      return;
+    }
+    d.stopEdge ??= every(30, () => {
+      const step = edgeScroll(area(), d.lastX, d.lastY);
+      if (step.dx === 0 && step.dy === 0) return;
+      scrollBy(step.dx, step.dy);
+      setPreview(dragFrames(d));
+    });
+  };
+
+  const onObjectDown = (e: PointerEvent, object: SheetObject) => {
+    hold.current.on((x, y) => openMenu(object, x, y)).onPointerDown(e);
+    if (e.button !== 0) return;
+    const on = isSelected(object.name);
+    if (e.pointerType === 'touch' && !on) {
+      // A finger slides the grid, unless it lands on a selected object.
+      (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+      pan.current = {
+        pointerId: e.pointerId,
+        name: object.name,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        moved: false,
+      };
+      return;
+    }
+    if (e.shiftKey || e.metaKey || e.ctrlKey) {
+      host.toggle(object.name);
+      return;
+    }
+    const names = on ? host.selected.peek() : [object.name];
+    if (!on) host.select(names);
+    startDrag(e, 'move', null, names);
+  };
+
+  const onHandleDown = (e: PointerEvent, object: SheetObject, handle: Handle) => {
+    e.stopPropagation();
+    if (e.button !== 0) return;
+    startDrag(e, 'resize', handle, [object.name]);
+  };
+
+  const onMove = (e: PointerEvent) => {
+    hold.current.on(() => {}).onPointerMove(e);
+    const p = pan.current;
+    if (p && p.pointerId === e.pointerId) {
+      if (!p.moved && movedTooFar(p.startX, p.startY, e.clientX, e.clientY)) p.moved = true;
+      if (p.moved) scrollBy(p.lastX - e.clientX, p.lastY - e.clientY);
+      p.lastX = e.clientX;
+      p.lastY = e.clientY;
+      return;
+    }
+    const d = drag.current;
+    if (!d || d.pointerId !== e.pointerId) return;
+    d.lastX = e.clientX;
+    d.lastY = e.clientY;
+    d.shift = e.shiftKey;
+    d.snap = e.altKey;
+    if (!d.moved) {
+      const slop =
+        e.pointerType === 'touch'
+          ? movedTooFar(d.startX, d.startY, e.clientX, e.clientY)
+          : Math.hypot(e.clientX - d.startX, e.clientY - d.startY) >= 3;
+      if (!slop) return;
+      d.moved = true;
+    }
+    setPreview(dragFrames(d));
+    followEdge(d);
+  };
+
+  const onUp = (e: PointerEvent, cancelled = false) => {
+    hold.current.on(() => {}).onPointerUp(e);
+    const p = pan.current;
+    if (p && p.pointerId === e.pointerId) {
+      pan.current = null;
+      if (!p.moved && !cancelled) host.select([p.name]);
+      return;
+    }
+    const d = drag.current;
+    if (!d || d.pointerId !== e.pointerId) return;
+    drag.current = null;
+    d.stopEdge?.();
+    setPreview(null);
+    if (!d.moved || cancelled) return;
+    host.setFrames(dragFrames(d), d.kind === 'move' ? 'Move Object' : 'Resize Object');
+  };
+
+  const openMenu = (object: SheetObject, x: number, y: number) => {
+    drag.current?.stopEdge?.();
+    drag.current = null;
+    pan.current = null;
+    setPreview(null);
+    if (!isSelected(object.name)) host.select([object.name]);
+    host.contextMenu({ x, y });
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    // The grid's own keys (arrows move the cell cursor, typing edits a cell) stay out of it.
+    e.stopPropagation();
+    const step = e.shiftKey ? 10 : 1;
+    const arrows: Record<string, [number, number]> = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    };
+    const arrow = arrows[e.key];
+    if (arrow && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      host.nudge(arrow[0], arrow[1]);
+      return;
+    }
+    if (e.key === 'Tab' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      host.cycle(e.shiftKey ? -1 : 1);
+      return;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      host.clear();
+      return;
+    }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && !e.metaKey && !e.ctrlKey) {
+      e.preventDefault();
+      host.remove();
+      return;
+    }
+    if (host.shortcut(e)) e.preventDefault();
+  };
+
+  const onWheel = (e: WheelEvent) => {
+    // ⌘ or Ctrl with the wheel zooms the sheet (the app's own listener).
+    if (e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? v.height : 1;
+    scrollBy(e.deltaX * scale, e.deltaY * scale);
+  };
+
+  // One clipping box per pane, objects back to front inside it.
+  const panes = new Map<string, { rect: Rect; items: SheetObject[] }>();
+  for (const o of objects) {
+    const frame = preview?.get(o.name) ?? o.frame;
+    const pane = paneOf(v, frame);
+    const key = `${pane.frozenColumns ? 'f' : 's'}${pane.frozenRows ? 'f' : 's'}`;
+    let entry = panes.get(key);
+    if (!entry) panes.set(key, (entry = { rect: paneRect(v, pane), items: [] }));
+    entry.items.push(o);
+  }
+  const touch = coarse.value;
+  const dragging = preview !== null;
+
+  return (
+    <div
+      ref={rootRef}
+      class={`cs-objects${dragging ? ' cs-objects-dragging' : ''}`}
+      onPointerMove={onMove}
+      onPointerUp={(e) => onUp(e)}
+      onPointerCancel={(e) => onUp(e, true)}
+      onLostPointerCapture={(e) => onUp(e, true)}
+    >
+      {[...panes].map(([key, { rect, items }]) => (
+        <div
+          key={key}
+          class="cs-objects-pane"
+          style={{ left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px` }}
+        >
+          {items.map((o) => {
+            const frame = preview?.get(o.name) ?? o.frame;
+            const r = screenRect(v, frame);
+            const on = isSelected(o.name);
+            return (
+              <div
+                key={o.name}
+                data-object={o.name}
+                class={`cs-object${on ? ' cs-object-selected' : ''}${o.kind === 'kept' ? ' cs-object-kept' : ''}`}
+                style={{
+                  left: `${r.x - rect.x}px`,
+                  top: `${r.y - rect.y}px`,
+                  width: `${r.w}px`,
+                  height: `${r.h}px`,
+                }}
+                tabIndex={on ? 0 : -1}
+                role={o.kind === 'chart' || o.kind === 'kept' ? 'img' : 'group'}
+                aria-label={host.describe(o)}
+                aria-selected={on}
+                onPointerDown={(e) => onObjectDown(e, o)}
+                onDblClick={() => host.open?.(o.name)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  openMenu(o, e.clientX, e.clientY);
+                }}
+                onClickCapture={(e) => hold.current.on(() => {}).onClickCapture(e)}
+                onKeyDown={onKeyDown}
+                onWheel={onWheel}
+              >
+                <div
+                  class="cs-object-content"
+                  style={{
+                    width: `${frame.width}px`,
+                    height: `${frame.height}px`,
+                    transform: `scale(${v.zoom})`,
+                  }}
+                >
+                  <ObjectContent
+                    host={host}
+                    object={o}
+                    width={frame.width}
+                    height={frame.height}
+                    dark={dark}
+                  />
+                </div>
+                {on &&
+                  selected.length === 1 &&
+                  HANDLES.map((h) => {
+                    const p = handlePoint({ x: 0, y: 0, w: r.w, h: r.h }, h);
+                    return (
+                      <div
+                        key={h}
+                        class={`cs-object-handle${touch ? ' cs-object-handle-touch' : ''}`}
+                        style={{ left: `${p.x}px`, top: `${p.y}px`, cursor: handleCursor(h) }}
+                        onPointerDown={(e) => onHandleDown(e, o, h)}
+                      />
+                    );
+                  })}
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ObjectContent(props: {
+  host: ObjectLayerHost;
+  object: SheetObject;
+  width: number;
+  height: number;
+  dark: boolean | undefined;
+}) {
+  const { host, object, width, height } = props;
+  const own = host.content?.(object, width, height);
+  if (own !== undefined) return <>{own}</>;
+  if (object.kind === 'chart')
+    return <ChartSvg chart={host.chart(object)} width={width} height={height} dark={props.dark} />;
+  // A small box shows the icon alone, a tiny one only its dashed border.
+  const label = KEPT_LABELS[object.kept] ?? 'Object';
+  return (
+    <div class="cs-object-kept-label" title={label}>
+      {width >= 20 && height >= 16 && <Icon name={KEPT_ICONS[object.kept] ?? 'square-dashed'} />}
+      {width >= 110 && height >= 24 && <span>{label}</span>}
+    </div>
+  );
+}

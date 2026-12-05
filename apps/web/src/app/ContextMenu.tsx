@@ -10,10 +10,22 @@ import {
   takeFocus,
   type CommandCatalog,
 } from '@cellestra/ui';
-import type { AppController } from './controller.ts';
+import type { AppController, ContextZone } from './controller.ts';
 
 /** What each part of the grid offers on right-click, as command ids (`|` is a separator). */
-const MENUS: Record<'cell' | 'columnHeader' | 'rowHeader', readonly string[]> = {
+const MENUS: Record<ContextZone, readonly string[]> = {
+  object: [
+    'edit.cut',
+    'edit.copy',
+    'edit.paste',
+    'object.duplicate',
+    'object.delete',
+    '|',
+    'object.bringToFront',
+    'object.bringForward',
+    'object.sendBackward',
+    'object.sendToBack',
+  ],
   cell: [
     'edit.cut',
     'edit.copy',
@@ -168,7 +180,7 @@ export function GridContextMenu({
         ref={ref}
         class={`cs-context-menu${sheet ? ' cs-sheet' : ''}`}
         role="menu"
-        aria-label="Cell actions"
+        aria-label={menu.zone === 'object' ? 'Object actions' : 'Cell actions'}
         {...ROVING_GROUP}
         style={
           sheet

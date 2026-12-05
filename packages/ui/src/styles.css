@@ -4,6 +4,7 @@
 @import './components/pageSetup.css';
 @import './components/data.css';
 @import './charts/charts.css';
+@import './objects/objects.css';
 :root {
   --cs-bg: #ffffff;
   --cs-chrome: #f6f6f6;

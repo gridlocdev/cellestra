@@ -55,6 +55,8 @@ export interface RenderInput {
   /** A touch screen: the selection gets round corner handles and a fill square a finger can grab, and the
    * headers' labels are big enough to read at arm's length. */
   readonly touch?: boolean;
+  /** Objects are selected (PRD §8.21): the cell selection dims and loses its handles. */
+  readonly dimSelection?: boolean;
 }
 
 type Range = RenderSelection['ranges'][number];
@@ -122,7 +124,7 @@ export function renderGrid(input: RenderInput): void {
 
   if (input.chrome?.length) drawChrome(ctx, input.chrome, palette);
   drawHeaders(input);
-  if (input.touch) drawTouchHandles(input);
+  if (input.touch && !input.dimSelection) drawTouchHandles(input);
 
   if (v.frozenRows > 0 || v.frozenColumns > 0) {
     ctx.strokeStyle = palette.freezeDivider;
@@ -802,6 +804,37 @@ function spillRect(
 }
 
 function drawSelection(input: RenderInput, pane: Range): void {
+  const { ctx, viewport: v, palette, selection } = input;
+  if (input.dimSelection) {
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    drawSelectionMarks(input, pane);
+    ctx.restore();
+    return;
+  }
+  drawSelectionMarks(input, pane);
+  // A finger's handles draw over every pane and the headers, once (renderGrid).
+  if (input.touch) return;
+  const last = selection.ranges[selection.ranges.length - 1];
+  // The handle sits on the last range's bottom-right cell: drawn in that cell's pane only.
+  const inPane =
+    !!last &&
+    last.bottom >= pane.top &&
+    last.bottom <= pane.bottom &&
+    last.right >= pane.left &&
+    last.right <= pane.right;
+  const handle = input.overlay?.fill || !inPane ? null : fillHandleRect(v, selection);
+  if (handle) {
+    ctx.fillStyle = palette.activeOutline;
+    ctx.fillRect(handle.x, handle.y, handle.w, handle.h);
+    ctx.strokeStyle = palette.canvas;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(handle.x - 0.5, handle.y - 0.5, handle.w + 1, handle.h + 1);
+  }
+}
+
+/** The selection's shading and outlines, without the fill handle. */
+function drawSelectionMarks(input: RenderInput, pane: Range): void {
   const { ctx, viewport: v, palette, selection, sheet } = input;
   ctx.fillStyle = palette.selectionFill;
   for (const r of selection.ranges) {
@@ -833,23 +866,6 @@ function drawSelection(input: RenderInput, pane: Range): void {
     ctx.strokeStyle = palette.activeOutline;
     ctx.lineWidth = 2;
     ctx.strokeRect(a.x + 1, a.y + 1, a.w - 2, a.h - 2);
-  }
-  // The handle sits on the last range's bottom-right cell: drawn in that cell's pane only.
-  const inPane =
-    !!last &&
-    last.bottom >= pane.top &&
-    last.bottom <= pane.bottom &&
-    last.right >= pane.left &&
-    last.right <= pane.right;
-  // A finger's handles draw over every pane and the headers, once (renderGrid).
-  if (input.touch) return;
-  const handle = input.overlay?.fill || !inPane ? null : fillHandleRect(v, selection);
-  if (handle) {
-    ctx.fillStyle = palette.activeOutline;
-    ctx.fillRect(handle.x, handle.y, handle.w, handle.h);
-    ctx.strokeStyle = palette.canvas;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(handle.x - 0.5, handle.y - 0.5, handle.w + 1, handle.h + 1);
   }
 }
 

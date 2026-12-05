@@ -25,6 +25,7 @@ import {
   saveStateText,
   type CommandCatalog,
   type GridHost,
+  type ObjectLayerHost,
   type RecentEntry,
 } from '@cellestra/ui';
 import {
@@ -129,6 +130,32 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
     }),
     [app, catalog, s, draft],
   );
+
+  const objectHost = useMemo<ObjectLayerHost>(() => {
+    const o = app.objects;
+    return {
+      objects: o.objects,
+      selected: o.selected,
+      select: (names) => o.select(names),
+      toggle: (name) => o.toggle(name),
+      clear: () => o.clear(),
+      setFrames: (frames, label) => o.setFrames(frames, label),
+      nudge: (dx, dy) => o.nudge(dx, dy),
+      cycle: (step) => o.cycle(step),
+      remove: () => o.remove(),
+      contextMenu: (at) => (app.contextMenu.value = { zone: 'object', ...at }),
+      shortcut: (e) => {
+        if (app.modalOpen()) return false;
+        const command = catalog.forEvent(e, false);
+        // Copy, cut and paste come as the browser's clipboard events (App's listeners).
+        if (!command || ['edit.copy', 'edit.cut', 'edit.paste'].includes(command.id)) return false;
+        return catalog.run(command.id);
+      },
+      chart: (object) => o.chart(object),
+      describe: (object) => o.describe(object),
+      dark: app.isGridDark,
+    };
+  }, [app, catalog]);
 
   // Pinching a trackpad or ⌘/Ctrl-scrolling zooms the sheet, not the whole page (ribbon included).
   useEffect(() => {
@@ -292,6 +319,7 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
             headerPalette={app.headerPalette}
             showFormulas={app.showFormulas}
             controller={app.grid}
+            objects={objectHost}
           />
         )}
       </main>
@@ -357,6 +385,7 @@ function Announcer({ app }: { readonly app: AppController }) {
   const cell = useComputed(() => {
     void s.version.value;
     if (s.activeSheet.value.isChartSheet) return '';
+    if (app.objects.any.value) return app.objects.announcement.value;
     const { row, column } = app.selection.active.value;
     const range = rangeLabel(app.selection.range.value);
     return cellAnnouncement(cellLabel(row, column), app.shownText(row, column), range);
@@ -386,6 +415,9 @@ function FormulaBarConnected({
 }) {
   const s = app.session;
   const address = useComputed(() => {
+    // A selected object shows its name (PRD §8.21).
+    const picked = app.objects.selected.value;
+    if (picked.length > 0) return picked.length === 1 ? picked[0]! : `${picked.length} objects`;
     const st = app.selection.state.value;
     return rangeLabel(app.selection.range.value) ?? cellLabel(st.row, st.column);
   });
@@ -406,6 +438,7 @@ function FormulaBarConnected({
   return (
     <FormulaBar
       disabled={s.activeSheet.value.isChartSheet}
+      contentDisabled={app.objects.any.value}
       address={address.value}
       content={content.value}
       target={target.value}
@@ -420,8 +453,8 @@ function FormulaBarConnected({
         else app.grid.current?.cancelEdit();
       }}
       nameBoxRef={app.nameBox}
-      onGoTo={(ref) => app.goTo(ref)}
-      onDone={() => app.grid.current?.focus()}
+      onGoTo={(ref) => app.goTo(ref) || app.objects.selectByName(ref)}
+      onDone={() => (app.objects.any.peek() ? app.objects.focus() : app.grid.current?.focus())}
     />
   );
 }

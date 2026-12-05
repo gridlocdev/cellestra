@@ -64,6 +64,12 @@ Cellestra is a spreadsheet editor for OpenDocument spreadsheets (`.ods`) that ru
 
 **Circular reference**: A **Formula** that depends on its own result, directly or through other **Cells**. The status bar says so.
 
+### Objects
+
+**Object**: Something that floats over a **Sheet**'s grid instead of sitting in a **Cell**: a **Chart**, a text box or a **Kept object**. It is anchored to the cell under its top-left corner and has a name unique on its sheet. _Avoid_: shape, drawing, floating item
+
+**Kept object**: An **Object** Cellestra can't draw or edit yet, such as a picture or a shape from LibreOffice. It shows as a labelled dashed box, can be moved, resized, layered and deleted, and is saved as it was read.
+
 ### Charts
 
 **Chart**: A picture of data from a **Table** or from **Ranges**, saved in the `.ods` file.

@@ -21,6 +21,12 @@ function chord(s: Shortcut, mac: boolean): string {
   return `${ctrl}${s.alt ? 'alt+' : ''}${s.shift ? 'shift+' : ''}${s.key}`;
 }
 
+/**
+ * Chords two commands share because only one is ever enabled: the catalog runs the enabled one.
+ * ⌘D fills down on cells and duplicates objects (PRD §8.21).
+ */
+const SHARED_CHORDS = new Set(['fill.down object.duplicate']);
+
 describe('command catalog shortcuts', () => {
   for (const mac of [true, false]) {
     it(`gives every chord one command (${mac ? 'macOS' : 'Windows and Linux'})`, async () => {
@@ -30,7 +36,9 @@ describe('command catalog shortcuts', () => {
         for (const k of [c.shortcutKey, ...c.alternateKeys]) {
           if (!k) continue;
           const key = chord(k, mac);
-          expect(owners.get(key) ?? c.id, `${key} is bound twice`).toBe(c.id);
+          const owner = owners.get(key);
+          if (owner !== undefined && SHARED_CHORDS.has(`${owner} ${c.id}`)) continue;
+          expect(owner ?? c.id, `${key} is bound twice`).toBe(c.id);
           owners.set(key, c.id);
         }
     });

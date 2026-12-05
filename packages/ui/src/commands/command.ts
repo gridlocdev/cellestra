@@ -86,8 +86,12 @@ export class CommandCatalog {
   /** The command a key event triggers, if any. `inText` = focus is in a text field. */
   forEvent(e: KeyPress, inText: boolean): Command | undefined {
     const keys = (c: Command) => (!inText || c.global ? [c.shortcutKey, ...c.alternateKeys] : []);
-    const find = (kind: 'exact' | 'loose') =>
-      this.all.find((c) => keys(c).some((k) => k !== null && matchKind(k, e) === kind));
+    // Two commands may share a key when only one is enabled at a time (⌘D fills down on cells and
+    // duplicates objects): the enabled one wins.
+    const find = (kind: 'exact' | 'loose') => {
+      const matches = this.all.filter((c) => keys(c).some((k) => k !== null && matchKind(k, e) === kind));
+      return matches.find((c) => this.isEnabled(c)) ?? matches[0];
+    };
     return find('exact') ?? find('loose');
   }
 

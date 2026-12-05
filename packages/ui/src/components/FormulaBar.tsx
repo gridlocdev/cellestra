@@ -23,6 +23,8 @@ export function FormulaBar(props: {
   readonly onDone: () => void;
   /** Nothing to show or edit (a chart sheet is active): both fields are blank and disabled. */
   readonly disabled?: boolean;
+  /** Objects are selected (PRD §8.21): the contents field is blank and disabled; the Name Box still works. */
+  readonly contentDisabled?: boolean;
   /** Filled with the Name Box, so Go To can focus it. */
   readonly nameBoxRef?: { current: HTMLInputElement | null };
   /** The grid's own cell editor is open; ✓ and ✕ then end that edit through `onGridEdit`. */
@@ -119,8 +121,8 @@ export function FormulaBar(props: {
           aria-label="Cell contents"
           {...PLAIN_FIELD}
           rows={1}
-          disabled={props.disabled}
-          value={props.disabled ? '' : text}
+          disabled={props.disabled || props.contentDisabled}
+          value={props.disabled || props.contentDisabled ? '' : text}
           style={{
             height: coarse.value
               ? `${TOUCH_PAD + lines * TOUCH_LINE}px`

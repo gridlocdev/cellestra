@@ -504,6 +504,8 @@ describe('grid focus at launch', () => {
       cancelEdit: () => undefined,
       revealActive: () => {},
       openList: () => false,
+      topLeft: () => ({ row: 0, column: 0 }),
+      revealCell: () => {},
     };
 
     doc.activeElement = body;

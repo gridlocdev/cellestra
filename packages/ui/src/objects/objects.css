@@ -1,0 +1,88 @@
+/* Objects over the grid (PRD §8.21): above the cells, below the cell editor (z-index 2). */
+.cs-objects {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.cs-objects-pane {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cs-object {
+  position: absolute;
+  pointer-events: auto;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  /* The layer handles every finger itself: a slide on an object scrolls the grid, a drag moves it. */
+  touch-action: none;
+  background: var(--cs-grid-canvas, var(--cs-bg));
+}
+.cs-object-selected {
+  cursor: move;
+  box-shadow: 0 0 0 2px var(--cs-accent);
+}
+.cs-object-selected:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--cs-accent),
+    0 0 0 4px var(--cs-focus);
+}
+.cs-object-content {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cs-object-kept {
+  background: transparent;
+}
+.cs-object-kept .cs-object-content {
+  border: 1px dashed var(--cs-text-2);
+  box-sizing: border-box;
+}
+.cs-object-kept-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  box-sizing: border-box;
+  color: var(--cs-text-2);
+  font-size: 0.75rem;
+  text-align: center;
+  overflow: hidden;
+}
+.cs-object-handle {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  box-sizing: border-box;
+  background: var(--cs-bg, #fff);
+  border: 1px solid var(--cs-accent);
+}
+/* A finger's handle answers 44 px across, round so it reads as a grip. */
+.cs-object-handle-touch {
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  border-width: 2px;
+}
+.cs-object-handle-touch::before {
+  content: '';
+  position: absolute;
+  left: -16px;
+  top: -16px;
+  width: 44px;
+  height: 44px;
+}
+.cs-objects-dragging .cs-object-selected {
+  opacity: 0.85;
+}

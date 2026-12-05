@@ -851,3 +851,30 @@ test.describe('Phones and iPads', () => {
     await expect(tabs).toBeVisible();
   });
 });
+
+// Objects with a finger (PRD §6.9): a tap selects, a long press opens the object's menu, the handles answer a finger.
+test.describe('Phones and iPads', () => {
+  test.use({ viewport: IPAD_MINI, hasTouch: true, isMobile: true });
+  test.beforeEach(async ({ seed, page }) => {
+    seed('basic');
+    await openApp(page);
+    await openFile(page, 'objects.ods');
+  });
+
+  test('on an iPad, a tap selects a chart and a long press opens its menu', async ({ page }) => {
+    const chart = page.locator('.cs-object[data-object="Sales chart"]');
+    await chart.tap();
+    await expect(chart).toHaveClass(/cs-object-selected/);
+    await expect(page.getByRole('textbox', { name: 'Cell reference' })).toHaveValue('Sales chart');
+    const handle = chart.locator('.cs-object-handle').first();
+    const reach = await handle.evaluate((el) => {
+      const before = getComputedStyle(el, '::before');
+      return Math.min(parseFloat(before.width), parseFloat(before.height));
+    });
+    expect(reach).toBeGreaterThanOrEqual(44);
+    await hold(page, chart);
+    const menu = page.getByRole('menu', { name: 'Object actions' });
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: 'Duplicate' })).toBeEnabled();
+  });
+});
