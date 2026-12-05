@@ -4,6 +4,8 @@ import { useSignal } from '@preact/signals';
 import { Argb, type ArgbColor, type CellStyle } from '@cellestra/core';
 import {
   Icon,
+  keyboardShort,
+  keyboardShows,
   NUMBER_FORMAT_PRESETS,
   presetIndex,
   region,
@@ -82,11 +84,16 @@ export function Ribbon({
   void app.showFormulas.value;
   void app.isDark.value;
   void app.textBoxes.editing.value;
-  const collapsed = app.ribbonCollapsed.value;
+  // With the keyboard up on an iPad on its side, the buttons wait for a tab to be tapped (PRD §6.9), until
+  // the keyboard goes down: `peek` holds the keyboard showing they were opened in.
+  const peek = useSignal(-1);
+  const short = keyboardShort.value;
+  const open = !app.ribbonCollapsed.value && (!short || peek.value === keyboardShows.value);
+  const collapsed = !open;
   const ctx: Ctx = { app, catalog };
 
   return (
-    <div class="rb">
+    <div class={`rb${short ? ' short' : ''}`}>
       <div class={`rb-head ${macTitleBar ? 'mac' : ''}`}>
         <div class="rb-top">
           <svg class="rb-logo" viewBox="0 0 24 24" aria-hidden="true">
@@ -120,7 +127,11 @@ export function Ribbon({
               {...rovingItem(tab.value === t.id)}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
-                if (collapsed) app.ribbonCollapsed.value = false;
+                if (short) {
+                  // Tapping the open tab again folds the buttons away.
+                  const again = open && tab.value === t.id;
+                  peek.value = again ? -1 : keyboardShows.peek();
+                } else if (collapsed) app.ribbonCollapsed.value = false;
                 tab.value = t.id;
               }}
             >
@@ -163,7 +174,10 @@ export function Ribbon({
             title="Collapse Ribbon"
             aria-label="Collapse Ribbon"
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => (app.ribbonCollapsed.value = true)}
+            onClick={() => {
+              if (short) peek.value = -1;
+              else app.ribbonCollapsed.value = true;
+            }}
           >
             <Icon name="chevron-up" />
           </button>

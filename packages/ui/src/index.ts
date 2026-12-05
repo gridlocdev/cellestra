@@ -147,6 +147,8 @@ export {
   coarse,
   followKeyboard,
   frameOf,
+  keyboardShort,
+  keyboardShows,
   keyboardUp,
   LongPress,
   phone,

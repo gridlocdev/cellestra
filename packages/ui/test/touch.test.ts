@@ -62,11 +62,28 @@ describe('movedTooFar', () => {
 
 describe('frameOf', () => {
   it('fills the window when there is no visual viewport', () => {
-    expect(frameOf(844, null)).toEqual({ height: 844, top: 0, keyboard: false });
+    expect(frameOf(844, null)).toEqual({ height: 844, top: 0, keyboard: false, short: false });
   });
 
   it('fills what the keyboard leaves, and tells a keyboard from a browser bar', () => {
-    expect(frameOf(844, { height: 500, pageTop: 20 })).toEqual({ height: 500, top: 20, keyboard: true });
-    expect(frameOf(844, { height: 790, pageTop: 0 })).toEqual({ height: 790, top: 0, keyboard: false });
+    expect(frameOf(844, { height: 600, pageTop: 20 })).toEqual({
+      height: 600,
+      top: 20,
+      keyboard: true,
+      short: false,
+    });
+    expect(frameOf(844, { height: 790, pageTop: 0 })).toEqual({
+      height: 790,
+      top: 0,
+      keyboard: false,
+      short: false,
+    });
+  });
+
+  it('is short when the keyboard leaves an iPad on its side little room', () => {
+    // An iPad mini on its side: 744 px tall, about 400 of them keyboard.
+    expect(frameOf(744, { height: 340, pageTop: 0 }).short).toBe(true);
+    // A short window with no keyboard is not.
+    expect(frameOf(500, { height: 500, pageTop: 0 }).short).toBe(false);
   });
 });

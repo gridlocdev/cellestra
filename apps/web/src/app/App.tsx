@@ -15,6 +15,7 @@ import {
   Grid,
   NasBrowser,
   onIos,
+  keyboardShort,
   keyboardUp,
   phone,
   Scrim,
@@ -308,7 +309,9 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
   // keys sit under the formula bar instead, showing once a docked keyboard would have slid up (PRD §6.9).
   const formulaKeysTop = typing && !keyboardUp.value;
   return (
-    <div class={`cs-app${isMacNative ? ' cs-native-mac' : ''}${keyboardUp.value ? ' cs-keyboard' : ''}`}>
+    <div
+      class={`cs-app${isMacNative ? ' cs-native-mac' : ''}${keyboardUp.value ? ' cs-keyboard' : ''}${keyboardShort.value ? ' cs-short' : ''}`}
+    >
       {phone.value ? (
         <PhoneHeader app={app} />
       ) : ribbon ? (

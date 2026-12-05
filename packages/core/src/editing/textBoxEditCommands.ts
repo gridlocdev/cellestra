@@ -1,3 +1,5 @@
+import { DataRegion } from '../data/dataRegion.ts';
+import { frameAtOrBeside } from '../model/objectPlacement.ts';
 import { nextObjectName, type ObjectFrame, type SheetObject } from '../model/sheetObject.ts';
 import {
   DEFAULT_TEXT_BOX_HEIGHT,
@@ -14,7 +16,10 @@ import { ObjectEditCommands } from './objectEditCommands.ts';
 export interface TextBoxInsertOptions {
   /** Its frame; by default the default size with its top-left corner at `cell`. */
   readonly frame?: ObjectFrame;
-  /** The cell its top-left corner sits on when no frame is given; A1 by default. */
+  /**
+   * The cell its top-left corner sits on when no frame is given; A1 by default. When the box would cover
+   * data or another object there, it goes beside the data around that cell instead.
+   */
   readonly cell?: { readonly row: number; readonly column: number };
   /** What it holds; an empty box by default. */
   readonly box?: TextBox;
@@ -32,14 +37,13 @@ export const TextBoxEditCommands = {
   ): { readonly command: EditCommand; readonly name: string } {
     const sheet = requireSheet(workbook, sheetName);
     const name = options.name?.trim() || nextObjectName(sheet.objects, 'Text Box');
-    const frame = options.frame ?? {
-      row: options.cell?.row ?? 0,
-      column: options.cell?.column ?? 0,
-      x: 0,
-      y: 0,
-      width: DEFAULT_TEXT_BOX_WIDTH,
-      height: DEFAULT_TEXT_BOX_HEIGHT,
-    };
+    const cell = options.cell ?? { row: 0, column: 0 };
+    const frame =
+      options.frame ??
+      frameAtOrBeside(sheet, cell, DataRegion.currentRegion(sheet, cell.row, cell.column), {
+        width: DEFAULT_TEXT_BOX_WIDTH,
+        height: DEFAULT_TEXT_BOX_HEIGHT,
+      });
     const box = options.box ? normalizeTextBox(options.box) : textBoxOf('');
     const object: SheetObject = { kind: 'textBox', name, frame, box, source: null, read: null };
     return { command: ObjectEditCommands.add(sheetName, object, 'Insert Text Box'), name };

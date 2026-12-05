@@ -46,6 +46,11 @@ export const PLAIN_FIELD = {
 
 /** A visual viewport this much shorter than the window means the on-screen keyboard is up, not a browser bar. */
 export const KEYBOARD_MIN_PX = 100;
+/**
+ * Under this height with the keyboard up (an iPad on its side), the ribbon folds to one row and its buttons
+ * wait for a tab to be tapped, or the grid would have no room left to show what is typed into.
+ */
+export const SHORT_FRAME_PX = 560;
 
 /** The part of the page the app fills: what the on-screen keyboard leaves showing. */
 export interface Frame {
@@ -55,6 +60,8 @@ export interface Frame {
   readonly top: number;
   /** Whether the keyboard is up. */
   readonly keyboard: boolean;
+  /** Whether the keyboard is up and leaves less than `SHORT_FRAME_PX`. */
+  readonly short: boolean;
 }
 
 /** The frame, from the window's height and the visual viewport (null where there is none). */
@@ -62,17 +69,25 @@ export function frameOf(
   windowHeight: number,
   viewport: { readonly height: number; readonly pageTop: number } | null,
 ): Frame {
-  if (!viewport) return { height: windowHeight, top: 0, keyboard: false };
+  if (!viewport) return { height: windowHeight, top: 0, keyboard: false, short: false };
+  const keyboard = windowHeight - viewport.height >= KEYBOARD_MIN_PX;
   return {
     height: viewport.height,
     top: viewport.pageTop,
-    keyboard: windowHeight - viewport.height >= KEYBOARD_MIN_PX,
+    keyboard,
+    short: keyboard && viewport.height < SHORT_FRAME_PX,
   };
 }
 
 const up = signal(false);
 /** True while the on-screen keyboard is up. */
 export const keyboardUp: ReadonlySignal<boolean> = up;
+const short = signal(false);
+/** True while the keyboard is up and leaves the app less than `SHORT_FRAME_PX` (PRD §6.9). */
+export const keyboardShort: ReadonlySignal<boolean> = short;
+const shows = signal(0);
+/** Counts the times the keyboard has come up, so a choice made while it was up can end when it goes down. */
+export const keyboardShows: ReadonlySignal<number> = shows;
 
 /**
  * Keeps `--cs-frame-height` and `--cs-frame-top` on the root element in step with the visual viewport (PRD
@@ -87,7 +102,9 @@ export function followKeyboard(): () => void {
     const frame = frameOf(innerHeight, viewport);
     root.style.setProperty('--cs-frame-height', `${frame.height}px`);
     root.style.setProperty('--cs-frame-top', `${frame.top}px`);
+    if (frame.keyboard && !up.peek()) shows.value++;
     up.value = frame.keyboard;
+    short.value = frame.short;
   };
   update();
   viewport.addEventListener('resize', update);
@@ -98,6 +115,7 @@ export function followKeyboard(): () => void {
     root.style.removeProperty('--cs-frame-height');
     root.style.removeProperty('--cs-frame-top');
     up.value = false;
+    short.value = false;
   };
 }
 

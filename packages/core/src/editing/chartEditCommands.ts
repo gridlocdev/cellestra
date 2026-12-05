@@ -10,7 +10,7 @@ import type { Worksheet } from '../model/worksheet.ts';
 import { ActionCommand, type EditCommand, EditResult, requireSheet } from './editCommand.ts';
 import { ObjectEditCommands } from './objectEditCommands.ts';
 import { DataRegion } from '../data/dataRegion.ts';
-import { frameAt, linePosition, type ObjectRect } from '../model/objectGeometry.ts';
+import { frameBeside } from '../model/objectPlacement.ts';
 import { findObject, nextObjectName, type ObjectFrame, type SheetObject } from '../model/sheetObject.ts';
 import { clampToUsed, EditCommands, OVERSIZED_CELL_CAP } from './editCommands.ts';
 import { tableNameError, TableCommands } from './tableCommands.ts';
@@ -103,40 +103,17 @@ export function findChart(workbook: Workbook, sheet: string, name: string): Char
   return found?.kind === 'chart' ? found.chart : null;
 }
 
-/** Whether any cell under `rect` (sheet px) has a value or a formula. */
-function coversData(sheet: Worksheet, rect: ObjectRect): boolean {
-  const used = sheet.getUsedRange();
-  if (!used) return false;
-  const start = frameAt(sheet, rect);
-  const end = frameAt(sheet, { ...rect, left: rect.left + rect.width, top: rect.top + rect.height });
-  for (let row = Math.max(start.row, used.top); row <= Math.min(end.row, used.bottom); row++)
-    for (let column = Math.max(start.column, used.left); column <= Math.min(end.column, used.right); column++)
-      if (sheet.getValue(row, column).kind !== 'empty') return true;
-  return false;
-}
-
 /**
  * Where Insert ▸ Chart puts a chart of `block` (PRD §8.18): one column right of the block, level
  * with its top row; when that box covers data, one row below the block, level with its left column;
- * when that covers data too, right of the block anyway.
+ * when that covers data too, right of the block anyway. It steps past charts and other objects in its way.
  */
 export function chartFrameBeside(
   sheet: Worksheet,
   block: CellRange,
   size: ChartSize = { width: NEW_CHART_WIDTH, height: NEW_CHART_HEIGHT },
 ): ObjectFrame {
-  const right = {
-    ...size,
-    left: linePosition(sheet, 'column', block.right + 2),
-    top: linePosition(sheet, 'row', block.top),
-  };
-  if (!coversData(sheet, right)) return frameAt(sheet, right);
-  const below = {
-    ...size,
-    left: linePosition(sheet, 'column', block.left),
-    top: linePosition(sheet, 'row', block.bottom + 2),
-  };
-  return frameAt(sheet, coversData(sheet, below) ? right : below);
+  return frameBeside(sheet, block, size);
 }
 
 export const ChartEditCommands = {

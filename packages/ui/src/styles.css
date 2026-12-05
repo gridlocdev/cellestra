@@ -1293,6 +1293,10 @@ input[type='number']::-webkit-inner-spin-button {
   .cs-app.cs-keyboard {
     transform: translateY(var(--cs-frame-top, 0px));
   }
+  /* An iPad on its side leaves little above the keyboard: the sheet tabs give the grid their room. */
+  .cs-short .cs-footer {
+    display: none;
+  }
   /* The cell editor keeps the cell's own font; the grid sizes it. */
   :is(input, select, textarea):not(.cs-grid-editor) {
     font-size: max(16px, 1rem) !important;

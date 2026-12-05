@@ -792,3 +792,27 @@
     align-self: center;
   }
 }
+
+/* The keyboard up on an iPad on its side (PRD §6.9): the name, the tabs and the search share one row, and
+   the buttons show only when a tab is tapped, so the grid keeps room to show what is typed into. */
+.rb.short .rb-head {
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+  grid-template-areas: 'top tabs end';
+  border-bottom: 1px solid var(--rb-line);
+}
+.rb.short .rb-top,
+.rb.short .rb-tabs,
+.rb.short .rb-search {
+  height: 44px;
+}
+.rb.short .rb-tabs {
+  border-bottom: 0;
+}
+.rb.short .rb-logo,
+.rb.short .rb-top .cs-doc-state,
+.rb.short .rb-search kbd {
+  display: none;
+}
+.rb.short .rb-search input {
+  width: 10rem;
+}
