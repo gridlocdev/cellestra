@@ -259,7 +259,11 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
     if (isMacNative) app.native?.setTitleBarHeight?.(ribbon ? 44 : 28);
   }, [app, isMacNative, ribbon]);
 
-  const formulaKeys = coarse.value && keyboardUp.value && (draft.value !== null || formulaFieldFocused.value);
+  const typing = coarse.value && (draft.value !== null || formulaFieldFocused.value);
+  const formulaKeys = typing && keyboardUp.value;
+  // A split, floating or hardware keyboard leaves the page its full height, so no keyboard is seen: the formula
+  // keys sit under the formula bar instead, showing once a docked keyboard would have slid up (PRD §6.9).
+  const formulaKeysTop = typing && !keyboardUp.value;
   return (
     <div class={`cs-app${isMacNative ? ' cs-native-mac' : ''}${keyboardUp.value ? ' cs-keyboard' : ''}`}>
       {phone.value ? (
@@ -273,6 +277,7 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
         </>
       )}
       <FormulaBarConnected app={app} draft={draft} />
+      {formulaKeysTop && <FormulaKeys top />}
       {app.chartPick.value && <ChartPickBanner app={app} />}
       <main class="cs-main" {...region('grid')} onPointerUp={() => app.selectionDone()}>
         {s.activeSheet.value.isChartSheet ? (
@@ -292,8 +297,8 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
       {phone.value && !formulaKeys && <PhoneToolbar app={app} catalog={catalog} />}
       <GridContextMenu app={app} catalog={catalog} />
       <Footer app={app} />
-      {/* While a cell is typed into on a touch screen, the formula keys sit right on the keyboard (PRD §6.9);
-          on a phone they take the bottom toolbar's place. */}
+      {/* While a cell is typed into on a touch screen, the formula keys sit right on a docked keyboard (PRD
+          §6.9); on a phone they take the bottom toolbar's place. */}
       {formulaKeys && <FormulaKeys />}
       <FileSheet app={app} catalog={catalog} />
       <Overlays app={app} catalog={catalog} />

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Formula keys with a split or floating keyboard.** On an iPad with the keyboard split or floating, or with a hardware keyboard, the formula keys didn't show at all. They now sit under the formula bar, and move down onto the keyboard when it docks.
 - **Pinching the grid on an iPhone or iPad zooms by as much as your fingers move.** Safari counted each pinch twice, so the sheet raced between 25% and 400%. The zoom now also keeps the spot between your fingers under them, instead of the sheet's top-left corner. The command menu's search no longer autocorrects or capitalises what you type, so a command name like `autosum` stays as typed.
 - **Buttons and menus answer a tap on an iPhone or iPad.** In Safari (and every iPhone and iPad browser, which all run on WebKit), tapping ✕ and ✓, the formula keys, the phone toolbar, ribbon buttons, menu items or the dimmed area around a menu could do nothing. The touch scenarios now run in WebKit as well as Chromium.
 - **Formula keys above the keyboard.** While you type in a cell on a phone or an iPad, a strip of keys on top of the on-screen keyboard types `=`, brackets, `:`, `,`, `$`, quotes and the operators, with ← and → to move the caret, so a formula like `=SUM(A1:A10)` needs no switching between keyboard pages.

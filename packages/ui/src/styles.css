@@ -477,6 +477,21 @@ input[type='number']::-webkit-inner-spin-button {
   background: var(--cs-chrome);
   border-top: 1px solid var(--cs-border);
 }
+.cs-formula-keys.top {
+  border-top: 0;
+  border-bottom: 1px solid var(--cs-border);
+  /* Hidden while a docked keyboard could still be sliding up, which would take the keys down onto it. */
+  animation: cs-wait-for-dock 1ms 0.7s backwards;
+}
+@keyframes cs-wait-for-dock {
+  from,
+  to {
+    max-height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    border-bottom-width: 0;
+  }
+}
 .cs-formula-keys-scroll {
   display: flex;
   flex: 1;

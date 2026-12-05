@@ -212,6 +212,35 @@ test.describe('Phones and iPads', () => {
     expect(menu.width).toBeLessThan(IPAD_MINI.width / 2);
     expect(Math.abs(menu.x - at.x)).toBeLessThan(8);
   });
+
+  test('on an iPad with a split or floating keyboard, the formula keys sit under the formula bar', async ({
+    page,
+  }) => {
+    const editor = page.locator('.cs-grid-editor');
+    const strip = page.getByRole('toolbar', { name: 'Formula Keys' });
+    const c5 = await cellAt(page, 2, 4);
+    await page.touchscreen.tap(c5.x, c5.y);
+    await page.keyboard.type('=SUM');
+    // No keyboard shrinks the page, as with a split, floating or hardware one.
+    await expect(strip).toBeVisible();
+    const bar = await box(page.locator('.cs-formula-bar'));
+    expect(Math.round((await box(strip)).y)).toBe(Math.round(bar.y + bar.height));
+    await strip.getByRole('button', { name: 'Open Bracket', exact: true }).tap();
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue('=SUM(');
+
+    // A docked keyboard sliding up after all takes them back down onto it.
+    const keyboard = await fakeKeyboard(page);
+    await keyboard(300);
+    await expect(strip).not.toHaveClass(/\btop\b/);
+    const b = await box(strip);
+    expect(Math.round(b.y + b.height)).toBe(IPAD_MINI.height - 300);
+
+    await keyboard(0);
+    await page.getByRole('button', { name: 'Enter', exact: true }).tap();
+    await expect(editor).toBeHidden();
+    await expect(strip).toBeHidden();
+  });
 });
 
 /** Stand in for the on-screen keyboard, which Chromium lacks: shrink the visual viewport as a phone does. */
