@@ -1,4 +1,5 @@
-// Mirrors apps/desktop/src/bridge.ts — the preload exposes this as `window.cellestraNative`.
+// Mirrors apps/desktop/src/bridge.ts — the preload exposes this as `window.cellestraNative`. The iOS app's bridge
+// script (apps/ios/src/main.ts) puts one in place too, with the folder calls below.
 export interface NativeFile {
   readonly path: string;
   readonly name: string;
@@ -33,6 +34,26 @@ export interface DocumentState {
 export interface PrintPaper {
   readonly width: number;
   readonly height: number;
+  /** The page setup's margins in mm, for a shell that lays the pages out itself (iOS). */
+  readonly margins?: {
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+    readonly left: number;
+  };
+}
+/** A folder the user let the app use (iOS: picked in the Files picker). `id` is its path. */
+export interface NativeFolder {
+  readonly id: string;
+  readonly name: string;
+}
+/** A spreadsheet or a folder inside a `NativeFolder`. */
+export interface NativeEntry {
+  readonly name: string;
+  readonly kind: 'file' | 'dir';
+  readonly size: number;
+  /** Last modified, in ms since the epoch. */
+  readonly modified: number;
 }
 /** A key the desktop app held back during a lookup, with the fields shortcuts read. */
 export interface CapturedKey {
@@ -70,7 +91,18 @@ export interface CellestraNative {
   /** Print a document through the system print dialog; false when cancelled. Optional: older builds. */
   print?(html: string, paper: PrintPaper): Promise<boolean>;
   /** Save a document as PDF where the user picks; the path, or null when cancelled. */
-  exportPdf?(html: string, suggestedName: string): Promise<string | null>;
+  exportPdf?(html: string, suggestedName: string, paper?: PrintPaper): Promise<string | null>;
+  /**
+   * A shell with no system file dialog (iOS) works in folders the user granted, and the app shows its own
+   * folder dialog for Open and Save As (`NativeStore.capabilities.browse`). The granted folders:
+   */
+  folders?(): Promise<NativeFolder[]>;
+  /** Ask the system for another folder to grant; null when the user cancels. */
+  addFolder?(): Promise<NativeFolder | null>;
+  /** The folders and spreadsheets in a folder at `path`. */
+  listFolder?(path: string): Promise<NativeEntry[]>;
+  /** Save a new file at `path`; throws EXISTS when one is there, unless `overwrite`. */
+  createFile?(path: string, bytes: Uint8Array, overwrite: boolean): Promise<SavedFile>;
   /**
    * While on, the window holds keys back from the menu bar and the page and sends them to
    * `onCapturedKey` instead (the Keyboard Shortcuts lookup). Escape always gets through and turns
@@ -90,7 +122,12 @@ export const EXISTS = 'CELLESTRA_EXISTS';
 /** A rename found LibreOffice's lock file beside the file. */
 export const LOCKED = 'CELLESTRA_LOCKED';
 
-/** The Electron bridge, or null in a plain browser. */
+/** The bridge of the iOS app, which has no windows, menu bar or system file dialog. */
+export function onIos(native: { readonly platform?: string } | null): boolean {
+  return native?.platform === 'ios';
+}
+
+/** The Electron (or iOS) bridge, or null in a plain browser. */
 export function nativeBridge(): CellestraNative | null {
   return (globalThis as { cellestraNative?: CellestraNative }).cellestraNative ?? null;
 }

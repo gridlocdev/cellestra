@@ -42,7 +42,7 @@ cli *args:
 
 # ── Build and package ─────────────────────────────────────────────────────
 
-# Build everything: the web client and the desktop app.
+# Build everything: the web client, the desktop app and the iOS app's web content.
 [group('build')]
 build:
     pnpm build
@@ -57,7 +57,7 @@ build-web:
 build-web-nas:
     VITE_CELLESTRA_NAS=1 pnpm --filter @cellestra/web build
 
-# Regenerate the app icon files in apps/desktop/build from assets/icon.svg (needs Inkscape; .icns needs macOS).
+# Regenerate the app icons from assets/icon.svg: apps/desktop/build and the iOS app's (needs Inkscape; .icns needs macOS).
 [group('build')]
 icons:
     ./scripts/make-icons.sh
@@ -126,6 +126,32 @@ install-desktop: package-desktop-dir
       echo "Reopened {{ app_name }}."
     fi
 
+# Build the iOS app's web content and copy it into the Xcode project (apps/ios/ios).
+[group('build')]
+[macos]
+build-ios: build-web
+    pnpm --filter @cellestra/ios build
+    cd apps/ios && pnpm exec cap sync ios
+
+# Build, then open the Xcode project: pick your iPhone, iPad or a simulator and press Run.
+[group('build')]
+[macos]
+open-ios: build-ios
+    cd apps/ios && pnpm exec cap open ios
+
+# Build and install the iOS app on every iPhone and iPad paired with this Mac, over Wi-Fi or a cable.
+[group('build')]
+[macos]
+install-ios: build-ios
+    @node apps/ios/scripts/devices.ts install
+
+# Remove the iOS app from every paired iPhone and iPad, with its own folder on each (asks first; --yes skips).
+[group('build')]
+[macos]
+[positional-arguments]
+uninstall-ios *args:
+    @node apps/ios/scripts/devices.ts uninstall "$@"
+
 # Build the NAS Docker image.
 [group('build')]
 build-docker tag="cellestra:latest":
@@ -139,7 +165,7 @@ run-docker tag="cellestra:latest":
 
 # ── Quality ───────────────────────────────────────────────────────────────
 
-# Everything CI checks: format, lint, typecheck, tests, build.
+# Everything CI checks: format, lint, typecheck, tests, build, and on a Mac the iOS app's Swift.
 [group('quality')]
 check:
     pnpm check
@@ -223,6 +249,12 @@ fmt:
 fmt-check:
     pnpm format:check
 
+# Compile the iOS app's Swift with warnings as errors, as `check` does last on a Mac (needs the build first).
+[group('quality')]
+[macos]
+check-swift:
+    pnpm --filter @cellestra/ios check:swift
+
 # Architecture rules only: layers, entry points, platform APIs, timers, swallowed errors, file size. Part of `check`.
 [group('quality')]
 check-arch:
@@ -244,7 +276,7 @@ setup:
 # Remove build output.
 [group('housekeeping')]
 clean:
-    rm -rf apps/web/dist apps/desktop/out "{{ release }}" apps/desktop/node_modules/.cache/cellestra-dev .types-test .e2e-data .e2e-results .e2e-report .e2e-soak .types-e2e
+    rm -rf apps/web/dist apps/ios/dist apps/ios/www apps/desktop/out "{{ release }}" apps/desktop/node_modules/.cache/cellestra-dev .types-test .e2e-data .e2e-results .e2e-report .e2e-soak .types-e2e
     find . -name '*.tsbuildinfo' -not -path '*/node_modules/*' -delete
 
 # Remove build output and every node_modules (run `just setup` after).

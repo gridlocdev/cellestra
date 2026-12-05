@@ -5,6 +5,7 @@ import {
   ConflictError,
   csvLosses,
   lockWarning,
+  onIos,
   type DocumentRef,
   type OpenedDocument,
   type WorkbookSession,
@@ -589,10 +590,10 @@ export class DocumentLifecycle {
 
   /**
    * Close the document (⌘W): ask about unsaved changes, then close the window (desktop) or go
-   * back to a blank, untitled workbook (browser), which is where the app starts.
+   * back to a blank, untitled workbook (browser, iOS), which is where the app starts.
    */
   async closeDocument(): Promise<void> {
-    if (this.#host.native()) return this.requestClose();
+    if (this.#host.native() && !onIos(this.#host.native())) return this.requestClose();
     await this.newDocument();
   }
 }

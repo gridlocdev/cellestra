@@ -14,6 +14,7 @@ import {
   FormulaKeys,
   Grid,
   NasBrowser,
+  onIos,
   keyboardUp,
   phone,
   Scrim,
@@ -847,7 +848,7 @@ function Overlays({ app, catalog }: { readonly app: AppController; readonly cata
       {app.recentOpen.value && (
         <QuickPick<RecentEntry>
           items={app.recents.value}
-          label={(e) => `${e.ref.name} — ${storeLabel(e.ref.store)}`}
+          label={(e) => `${e.ref.name} — ${storeLabel(e.ref.store, onIos(app.native))}`}
           name="Open recent"
           placeholder="Open recent…"
           onPick={(e) => void app.openRecent(e)}
@@ -939,9 +940,9 @@ function Overlays({ app, catalog }: { readonly app: AppController; readonly cata
           <p>If you keep this version, saving it later asks before overwriting theirs.</p>
         </Dialog>
       )}
-      {d?.kind === 'nas' && (
+      {d?.kind === 'folders' && (
         <NasBrowser
-          store={app.nas}
+          store={d.source}
           mode={d.mode}
           {...(d.suggestedName === undefined ? {} : { suggestedName: d.suggestedName })}
           onDone={(r) => d.resolve(r)}
@@ -1046,11 +1047,13 @@ function Overlays({ app, catalog }: { readonly app: AppController; readonly cata
             <strong>Cellestra</strong> — a spreadsheet for OpenDocument (.ods) files.
           </p>
           <p>
-            {app.native
-              ? 'A desktop app that works on files on this computer.'
-              : app.nasAvailable.value
-                ? 'Runs in your browser, with files in folders on your NAS.'
-                : 'Runs entirely in your browser; files stay on this computer.'}{' '}
+            {onIos(app.native)
+              ? 'An app that works on spreadsheets in folders you add from the Files app.'
+              : app.native
+                ? 'A desktop app that works on files on this computer.'
+                : app.nasAvailable.value
+                  ? 'Runs in your browser, with files in folders on your NAS.'
+                  : 'Runs entirely in your browser; files stay on this computer.'}{' '}
             MIT licensed.
           </p>
         </Dialog>
@@ -1132,7 +1135,8 @@ function Overlays({ app, catalog }: { readonly app: AppController; readonly cata
   );
 }
 
-function storeLabel(kind: string): string {
+function storeLabel(kind: string, ios: boolean): string {
+  if (kind === 'native' && ios) return 'Files';
   return kind === 'nas' ? 'NAS' : kind === 'native' ? 'This Mac' : 'This computer';
 }
 

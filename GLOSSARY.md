@@ -1,6 +1,6 @@
 # Cellestra glossary
 
-Cellestra is a spreadsheet editor for OpenDocument spreadsheets (`.ods`) that runs in a browser, on a NAS and as a desktop app. These are the words it uses for its own things.
+Cellestra is a spreadsheet editor for OpenDocument spreadsheets (`.ods`) that runs in a browser, on a NAS, as a desktop app and on iPhone and iPad. These are the words it uses for its own things.
 
 ## Language
 
@@ -129,6 +129,10 @@ Cellestra is a spreadsheet editor for OpenDocument spreadsheets (`.ods`) that ru
 **NAS server**: Cellestra's own small server, run with Docker, that serves the app and the files in one folder to any browser on your network. _Avoid_: backend
 
 **Desktop app**: Cellestra as an app for macOS, Windows or Linux, opening files on your disk.
+
+**iOS app**: Cellestra on iPhone and iPad, opening files in **Granted folders**.
+
+**Granted folder**: A folder the user added in the iOS app with **Add Folder…** in the Open dialog (from the Files picker), which Cellestra may list, open and save in. The app keeps it across launches. _Avoid_: root, bookmark (in the UI)
 
 **CLI**: The `cellestra` command, which reads and edits **Workbooks** without the window.
 

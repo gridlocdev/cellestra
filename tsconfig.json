@@ -8,6 +8,7 @@
     { "path": "apps/server" },
     { "path": "apps/desktop" },
     { "path": "apps/cli" },
+    { "path": "apps/ios" },
     { "path": "test" },
     { "path": "e2e" }
   ]

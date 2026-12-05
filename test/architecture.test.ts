@@ -28,6 +28,7 @@ const LAYERS: Record<string, readonly string[]> = {
   'apps/cli': ['packages/core', 'packages/charts'],
   'apps/server': [],
   'apps/desktop': [],
+  'apps/ios': ['packages/ui', 'packages/core'],
 };
 
 /** The pure engine packages: no DOM, Node or Preact, in source or tests. */
@@ -44,7 +45,7 @@ const ENGINE_BANNED_GLOBALS = [
 ];
 
 /** The parts that run in the page. */
-const RENDERER = ['packages/ui', 'apps/web'];
+const RENDERER = ['packages/ui', 'apps/web', 'apps/ios'];
 
 // Things the page may do only in the folders or files listed. The test fails on an entry that doesn't exist.
 // The store adapters live in packages/ui/src/platform/. The command menu is the shared list dialog (⌘K, Go to
@@ -143,7 +144,8 @@ const FIX: Record<Rule, string> = {
 
 // ── Scanning ──────────────────────────────────────────────────────────────
 
-const SKIP_DIRS = new Set(['node_modules', 'dist', 'out', 'release', '.types', 'demo']);
+// Build output, and the iOS app's built web content (`www`) and Xcode project (`ios`), which holds a copy of it.
+const SKIP_DIRS = new Set(['node_modules', 'dist', 'out', 'release', '.types', 'demo', 'www', 'ios']);
 const SOURCE = /\.(ts|tsx|mts|cts)$/;
 /** A fetch passed in for tests (`this.fetchImpl(…)`) sends requests all the same, so it needs a timeout too. */
 const FETCH_NAMES = ['fetchImpl'];

@@ -1,4 +1,5 @@
 import type { LockOwner } from './lockFile.ts';
+import type { NasEntry, NasRoot } from './nasStore.ts';
 
 /**
  * Where a document lives. The UI only ever talks to a FileStore; it never knows whether bytes came
@@ -77,6 +78,28 @@ export interface FilePicker {
   pick(): Promise<OpenedDocument | null>;
   /** Ask where to save a new copy. Null when cancelled. */
   saveAs(suggestedName: string, bytes: Uint8Array): Promise<DocumentRef | null>;
+}
+
+/**
+ * Where the app's own folder dialog lists from: the NAS server's folders, or the folders the user granted in the
+ * iOS app. Entry paths are relative to their root.
+ */
+export interface FolderSource {
+  /** Where the files are, as the dialog's title says it: "Open from NAS", "Open from Files". */
+  readonly label: string;
+  roots(): Promise<NasRoot[]>;
+  list(root: string, path?: string): Promise<NasEntry[]>;
+  /** Ask the system for another folder (the iOS Files picker); absent where the list is fixed (the NAS). */
+  addRoot?(): Promise<NasRoot | null>;
+  /** The NAS server's token, asked for when the server wants one. */
+  token?: string | null;
+}
+
+/** A store whose Open and Save As go through the app's folder dialog: it reads or writes the place chosen there. */
+export interface FolderStore extends FolderSource {
+  open(root: string, path: string): Promise<OpenedDocument>;
+  /** Save a new file; refuses (ConflictError 'exists') to replace one unless `overwrite`. */
+  saveNew(root: string, path: string, bytes: Uint8Array, overwrite?: boolean): Promise<DocumentRef>;
 }
 
 /** The file changed (or is locked) since we opened it. `force` save overwrites anyway. */

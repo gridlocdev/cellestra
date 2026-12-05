@@ -13,6 +13,7 @@ import {
   CommandCatalog,
   focusRegion,
   isMac,
+  onIos,
   type CommandSpec,
 } from '@cellestra/ui';
 import type { AppController } from './controller.ts';
@@ -118,7 +119,8 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
     {
       id: 'file.close',
       title: 'Close',
-      description: app.native ? 'Close the window' : 'Close the workbook and start a blank one',
+      description:
+        app.native && !onIos(app.native) ? 'Close the window' : 'Close the workbook and start a blank one',
       group: 'File',
       shortcut: 'mod+w',
       icon: 'x',

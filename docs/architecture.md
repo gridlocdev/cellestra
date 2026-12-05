@@ -1,6 +1,6 @@
 # Architecture
 
-Cellestra is one TypeScript code base with three hosts and a command line. The browser, the NAS server's client and the Electron app all run the same engine and UI. The only thing that differs between them is where files come from. The `cellestra` CLI runs the same engine in Node, without the UI.
+Cellestra is one TypeScript code base with four hosts and a command line. The browser, the NAS server's client, the Electron app and the iOS app all run the same engine and UI. The only thing that differs between them is where files come from. The `cellestra` CLI runs the same engine in Node, without the UI.
 
 ```
             ┌──────────────── apps/web (the app shell) ──────────────────────┐
@@ -12,7 +12,8 @@ Cellestra is one TypeScript code base with three hosts and a command line. The b
             │  WorkbookSession (undo, selection, dirty) · CommandCatalog     │
             │  FileStore ─┬─ BrowserStore  (File System Access / upload)     │
             │             ├─ NasStore      (fetch /api, ETag)                │
-            │             └─ NativeStore   (window.cellestraNative IPC)      │
+            │             └─ NativeStore   (window.cellestraNative: Electron │
+            │                               IPC, or the iOS bridge script)   │
             └──────────────────────────────┬─────────────────────────────────┘
                                            │ imports
             ┌──────────────── packages/core (pure TS) ───────────────────────┐
@@ -27,6 +28,7 @@ Cellestra is one TypeScript code base with three hosts and a command line. The b
  apps/cli      the cellestra command line; imports packages/core only
  apps/server   node:http: static client + /api/{info,roots,list,file}
  apps/desktop  Electron main + sandboxed preload; loads apps/web build via app://
+ apps/ios      Capacitor app for iPhone and iPad: the apps/web build plus a bridge script
 ```
 
 ## Core (`packages/core`)
@@ -167,6 +169,21 @@ stateDiagram-v2
 - **LibreOffice locks.** Opening a file also reads a `.~lock.<name>#` beside it, if there is one, and hands its text to the renderer, which warns who has the file open. Lock files are only read, never written or removed.
 - **Watcher.** It watches the file's folder (filtered by name, debounced), so it survives atomic replaces, and ignores mtimes it wrote itself.
 - **App icon.** The source is `assets/icon.svg` (a 1024 canvas on Apple's icon grid). `just icons` renders it with Inkscape into `apps/desktop/build/icon.icns`, `icon.ico` and `icon.png`. Those files are committed, so packaging doesn't need Inkscape.
+
+## iOS (`apps/ios`)
+
+The iOS app wraps the unchanged web build with Capacitor. Nothing in `packages/ui` or `apps/web` is built for it: a small classic script, `cellestra-ios-bridge.js`, runs before the client's module script and puts a `window.cellestraNative` in place, so the client picks its `NativeStore` as it does in Electron. `onIos(native)` (from `packages/ui`) is checked in the few places where the iOS app behaves like a browser rather than a desktop window.
+
+- **Build.** `vite build` makes the bridge one IIFE file from `src/main.ts`, taking only constants and the scheduler from `packages/ui`. `scripts/assemble.mjs` copies `apps/web/dist` into `www/` and adds the bridge's `<script>` before the first module script. `cap sync ios` copies `www/` into the Xcode project in `ios/`. The web build's CSP (`script-src 'self'`) already allows the bridge.
+- **Folders, not paths.** iOS has no open or save dialog for arbitrary paths. The user adds folders through the Files picker (iCloud Drive, On My iPhone, another provider) with **Add Folder…** in the app's own Open dialog, the same `NasBrowser` dialog the NAS uses. `NativeStore.capabilities.browse` is true when the bridge has `listFolder`, and `DocumentStores.primary` then sends Open and Save As through `folderPicker`, as it does for the NAS. The app's Documents folder shows in the Files app as On My iPhone › Cellestra (`UIFileSharingEnabled`).
+- **Swift plugins.** `ios/App/App/CellestraFilesPlugin.swift` keeps each picked folder as a security-scoped bookmark in `UserDefaults`, resolves it again at launch, and refuses any path outside a granted folder after following symlinks. It lists, reads, hashes, writes, renames and watches, through `NSFileCoordinator`, so iCloud and other providers see coordinated access. `CellestraPrintPlugin.swift` lays the print document out in an off-screen web view, prints it through iOS's print sheet, or writes its pages to a PDF that the Files picker saves where the user chooses (`UIDocumentPickerViewController(forExporting:)`). `MainViewController.swift` registers both and turns on the web view's edge swipe for Back.
+- **The bridge's rules** (`src/documents.ts`) match the desktop app's. A file's version is the SHA-256 of its contents (`sha256:` plus base64url, computed in Swift), and a save checks it first and refuses on a mismatch (`CELLESTRA_CONFLICT`); a file deleted since it was read is written again. Writes go to `.<name>.<16 hex>.tmp` beside the file, are flushed, and renamed over it. A rename keeps the extension and never replaces another file (`CELLESTRA_EXISTS`) or one with a LibreOffice lock beside it (`CELLESTRA_LOCKED`). Excel workbooks are only read. All calls go through one serial queue.
+- **Keys, not container paths.** A folder's path in an app's container changes when the app is reinstalled or updated, so the page knows each folder by the path it had when it was picked (its key), and the bridge maps keys to where the bookmarks resolve now. Recent files keep working after an update.
+- **Changes made elsewhere.** The plugin watches the open file's folder with an `NSFilePresenter`, and the bridge looks again when the app comes back from the background (`@capacitor/app`'s `resume`). Either way it reports a change only when the file's hash differs from the last one Cellestra read, wrote or reported, so its own saves never count.
+- **Going to the background.** iOS suspends the app without asking and may end it there, so `onCloseRequested` fires on `pause`: the page writes its recovery snapshot and runs auto-save, with no question.
+- **No-ops.** iOS has no menu bar, window title, close handshake or command line, so `setMenu`, `setDocumentState`, `onCommand`, `onOpenFile`, `confirmClose` and `cancelClose` do nothing, and `openDialog` and `saveDialog` answer "cancelled" (the folder dialog replaces them). `captureKeys` and `setTitleBarHeight` are left out, so the Keyboard Shortcuts lookup works as in a browser. Close (`⌘W`) goes back to a blank workbook, as in a browser, and Back closes the top layer.
+- **Signing.** The repository holds no Apple team, certificate or profile. `ios/debug.xcconfig` and `ios/release.xcconfig` include the git-ignored `ios/signing.local.xcconfig`, which holds `DEVELOPMENT_TEAM`; `apps/ios/test/project.test.ts` fails if a team or profile appears in the Xcode project.
+- **Known gaps.** Printing and the PDF go through WebKit's print formatter with the page setup's paper and margins, not Chromium's, so they can differ slightly from the desktop app's. A file opened from another app ("Open in Cellestra") isn't supported: the app declares no document types. A granted folder can't be removed from the list yet.
 
 ## Working on it
 

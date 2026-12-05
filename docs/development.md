@@ -21,7 +21,7 @@ just cli --help    # the cellestra CLI from source (any arguments)
 ## Checking your work
 
 ```bash
-just check        # everything CI checks: Prettier, ESLint, tsc -b, Vitest, then the build
+just check        # everything CI checks: Prettier, ESLint, tsc -b, Vitest, the build, and on a Mac the iOS app's Swift
 just test         # the tests once; narrow with a file or -t "name"
 just test-watch   # the tests in watch mode
 just lint         # ESLint
@@ -94,10 +94,40 @@ just install-desktop      # macOS: package and install into /Applications
 The icon is drawn by hand in `assets/icon.svg`. After editing it, render the platform files and commit them, so builds don't need Inkscape:
 
 ```bash
-just icons  # icon.icns (macOS), icon.ico (Windows) and icon.png in apps/desktop/build
+just icons  # icon.icns (macOS), icon.ico (Windows) and icon.png in apps/desktop/build, and the iOS app's icon
 ```
 
 It needs Inkscape and, for the `.icns`, macOS.
+
+## The iOS app
+
+`apps/ios` wraps the web build with Capacitor for iPhone and iPad (one universal app; [architecture.md](architecture.md#ios-appsios) explains the bridge). You need Xcode. You install it on your own devices from Xcode with your own Apple developer account; it isn't on the App Store.
+
+```bash
+just build-ios      # the web client, the bridge, then cap sync into apps/ios/ios
+just open-ios       # build, then open the Xcode project: pick a device or simulator and press Run
+just install-ios    # build and install on every iPhone and iPad paired with this Mac
+just uninstall-ios  # remove it from them, with its own folder (asks first; --yes skips)
+just check-swift    # compile the app's Swift with warnings as errors
+```
+
+- **Signing.** Put your team in `apps/ios/ios/signing.local.xcconfig`, which git ignores: one line, `DEVELOPMENT_TEAM = <your team ID>`. Don't choose a team in Xcode's Signing & Capabilities tab: that writes it into `project.pbxproj`, and `apps/ios/test/project.test.ts` fails. No Apple account details (team ID, certificate, profile, Apple ID) ever go in the repository.
+- **Swift warnings fail `just check`.** After the build, `check` runs `xcodebuild` for a generic iOS Simulator with `CELLESTRA_SWIFT_STRICT=YES`, which `ios/debug.xcconfig` turns into `SWIFT_TREAT_WARNINGS_AS_ERRORS` for the app's own target only. Building in Xcode, warnings stay warnings. On anything but a Mac the step says it needs Xcode and passes. Fix a warning in the code; never turn the setting off.
+- **Checking it on a simulator, headless.** Never open Simulator.app or Xcode for this. Build for a simulator, install, launch and take a screenshot:
+
+  ```bash
+  just build-ios
+  xcodebuild -project apps/ios/ios/App/App.xcodeproj -scheme App -sdk iphonesimulator \
+    -destination 'id=<simulator UDID>' -derivedDataPath /tmp/cellestra-ios build
+  xcrun simctl boot <simulator UDID>
+  xcrun simctl install <simulator UDID> /tmp/cellestra-ios/Build/Products/Debug-iphonesimulator/App.app
+  xcrun simctl launch <simulator UDID> dev.gridloc.cellestra
+  xcrun simctl io <simulator UDID> screenshot shot.png
+  ```
+
+  Read every `warning:` line the build prints. `xcrun simctl list devices` lists the simulators, `xcrun simctl create "iPhone 17" "iPhone 17"` makes one, and `xcrun simctl shutdown <UDID>` stops it. To try files, copy fixtures into `Documents/` under `xcrun simctl get_app_container <UDID> dev.gridloc.cellestra data`, then add that folder (On My iPhone › Cellestra) with **Add Folder…** in the Open dialog. `xcrun simctl launch --console-pty …` shows the page's console.
+
+- **The app icon** is rendered by `just icons` into `ios/App/App/Assets.xcassets` (an opaque 1024 px square; iOS rounds the corners) with the launch screen's tile.
 
 ## Releasing
 
@@ -117,6 +147,6 @@ The apps aren't notarized or code-signed, so [Getting started](getting-started.m
 ## Cleaning up
 
 ```bash
-just clean        # remove build output
+just clean        # remove build output (apps/ios/www and apps/ios/dist too)
 just clean-all    # also remove every node_modules (run just setup after)
 ```

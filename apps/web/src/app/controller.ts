@@ -57,7 +57,7 @@ import {
   ImportCsvCommand,
   clampToContent,
 } from '@cellestra/core';
-import type { ConflictError } from '@cellestra/ui';
+import type { ConflictError, FolderSource } from '@cellestra/ui';
 import {
   BrowserStore,
   ChangePoller,
@@ -94,6 +94,7 @@ import {
   type GridController,
   type GridRange,
   type OpenedDocument,
+  type PrintPaper,
   type RecentEntry,
 } from '@cellestra/ui';
 
@@ -130,7 +131,9 @@ export type DialogState =
       readonly resolve: (choice: 'overwrite' | 'saveAs' | 'reload' | 'cancel') => void;
     }
   | {
-      readonly kind: 'nas';
+      /** The app's folder dialog: the NAS's folders, or the iOS app's. */
+      readonly kind: 'folders';
+      readonly source: FolderSource;
       readonly mode: 'open' | 'save';
       readonly suggestedName?: string;
       readonly resolve: (r: { root: string; path: string } | null) => void;
@@ -303,8 +306,8 @@ export class AppController {
     native: this.native ? new NativeStore(this.native) : null,
     nas: new NasStore(),
     nasAvailable: () => this.nasAvailable.peek(),
-    nasDialogs: {
-      choose: (mode, suggestedName) => this.askNas(mode, suggestedName),
+    folderDialogs: {
+      choose: (source, mode, suggestedName) => this.askFolder(source, mode, suggestedName),
       confirmOverwrite: async (e) => (await this.askConflict(e)) === 'overwrite',
     },
   });
@@ -890,14 +893,15 @@ export class AppController {
     }));
   }
 
-  async askNas(
+  async askFolder(
+    source: FolderSource,
     mode: 'open' | 'save',
     suggestedName?: string,
   ): Promise<{ root: string; path: string } | null> {
     return this.ask<{ root: string; path: string } | null>(null, (resolve) =>
       suggestedName === undefined
-        ? { kind: 'nas', mode, resolve }
-        : { kind: 'nas', mode, suggestedName, resolve },
+        ? { kind: 'folders', source, mode, resolve }
+        : { kind: 'folders', source, mode, suggestedName, resolve },
     );
   }
 
@@ -1019,7 +1023,7 @@ export class AppController {
     if (!doc) return;
     try {
       if (this.native?.print) {
-        await this.native.print(doc.html, { width: doc.setup.paperWidth, height: doc.setup.paperHeight });
+        await this.native.print(doc.html, paperOf(doc.setup));
       } else await printInFrame(doc.html);
     } catch (e) {
       this.error(e);
@@ -1033,7 +1037,7 @@ export class AppController {
     try {
       if (this.native?.exportPdf) {
         const base = this.session.title.peek().replace(/\.[^.]+$/, '');
-        const saved = await this.native.exportPdf(doc.html, `${base}.pdf`);
+        const saved = await this.native.exportPdf(doc.html, `${base}.pdf`, paperOf(doc.setup));
         if (saved) this.info(`Exported ${saved.split(/[\\/]/).pop()}`);
         return;
       }
@@ -2273,4 +2277,9 @@ export function formulaProblem(
   const v = cell.value;
   if (v.kind === 'error' && v.error.code === 'name') return `#NAME?: ${v.error.reason}`;
   return null;
+}
+
+/** The paper a print job or PDF uses, with the margins a shell that lays out the pages itself (iOS) needs. */
+function paperOf(setup: PageSetup): PrintPaper {
+  return { width: setup.paperWidth, height: setup.paperHeight, margins: setup.margins };
 }

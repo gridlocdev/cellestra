@@ -21,6 +21,7 @@ A TypeScript spreadsheet editor. The `.ods` engine runs entirely in the browser;
 | `apps/cli` | The `cellestra` command line (Node, run from source). It depends on `packages/core` only. |
 | `apps/server` | The NAS server (`node:http`): serves the client and `/api` for the configured roots. No framework. |
 | `apps/desktop` | The Electron shell: main process, sandboxed preload bridge, native menus, file associations. |
+| `apps/ios` | The iOS app (Capacitor) for iPhone and iPad: the web build plus a bridge script (`src/`) that provides `cellestraNative` over the app's Swift plugins (`ios/App/App/`) for folders picked in the Files picker, printing and PDF. |
 
 ## Golden rules
 
@@ -32,7 +33,8 @@ A TypeScript spreadsheet editor. The `.ods` engine runs entirely in the browser;
 6. **Formula semantics follow LibreOffice Calc** (PRD §8 and §10). For example, `-2^2 = 4` (the sign binds tighter than `^`), ROUND rounds half away from zero, and serial dates start at 1899-12-30. Dates never use the local time zone.
 7. **The UI only talks to files through `FileStore`.** It never knows whether bytes came from the browser, the NAS or Electron. `DocumentStores` (`apps/web/src/app/documentStores.ts`) picks the store for a document and the `FilePicker` for Open and Save As.
 8. **Security.** The Electron renderer runs sandboxed with context isolation, and the only native access it has is the `cellestraNative` bridge. The server confines every path to its root, including symlink escapes, writes atomically, honours If-Match, and respects LibreOffice lock files.
-9. **One word per concept.** Use the terms in [GLOSSARY.md](GLOSSARY.md) in code, docs and commit messages, and add a term there when a new concept appears.
+9. **No Apple account details in the repo.** No team ID, signing identity, certificate, provisioning profile, Apple ID or account name, anywhere: the Xcode project, xcconfigs, `Info.plist`, docs, the changelog, commit messages, tests. The team goes only in the git-ignored `apps/ios/ios/signing.local.xcconfig`; `apps/ios/test/project.test.ts` guards the project file. Before committing a change to `apps/ios`, grep the diff for `DEVELOPMENT_TEAM =`, `PROVISIONING` and `/Users/`.
+10. **One word per concept.** Use the terms in [GLOSSARY.md](GLOSSARY.md) in code, docs and commit messages, and add a term there when a new concept appears.
 
 ## TypeScript conventions
 

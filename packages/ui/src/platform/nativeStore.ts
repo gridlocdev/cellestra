@@ -5,18 +5,56 @@ import {
   type DocumentRef,
   type FilePicker,
   type FileStore,
+  type FolderStore,
   type OpenedDocument,
+  type StoreCapabilities,
 } from './fileStore.ts';
+import type { NasEntry, NasRoot } from './nasStore.ts';
 
-/** Files on disk through Electron's main process. Version = a hash of the contents, checked again before each save. */
-export class NativeStore implements FileStore, FilePicker {
+/**
+ * Files on disk through Electron's main process, or in the folders granted in the iOS app. Version = a hash of
+ * the contents, checked again before each save. Electron has system dialogs for Open and Save As; on iOS the
+ * app's own folder dialog lists the granted folders (`capabilities.browse`) and calls `open` or `saveNew`.
+ */
+export class NativeStore implements FileStore, FilePicker, FolderStore {
   readonly kind = 'native' as const;
   readonly label = 'Files';
-  readonly capabilities = { saveInPlace: true, browse: false, watch: true };
+  readonly capabilities: StoreCapabilities;
   readonly bridge: CellestraNative;
+  /** Grant another folder (the iOS Files picker); absent where the system dialogs reach every file. */
+  readonly addRoot?: () => Promise<NasRoot | null>;
 
   constructor(bridge: CellestraNative) {
     this.bridge = bridge;
+    this.capabilities = { saveInPlace: true, browse: typeof bridge.listFolder === 'function', watch: true };
+    const add = bridge.addFolder?.bind(bridge);
+    if (add) this.addRoot = add;
+  }
+
+  async roots(): Promise<NasRoot[]> {
+    return (await this.bridge.folders?.()) ?? [];
+  }
+
+  async list(root: string, path = ''): Promise<NasEntry[]> {
+    if (!this.bridge.listFolder) return [];
+    const entries = await this.bridge.listFolder(inFolder(root, path));
+    return entries.map((e) => ({ ...e, path: path ? `${path}/${e.name}` : e.name }));
+  }
+
+  open(root: string, path: string): Promise<OpenedDocument> {
+    return this.openPath(inFolder(root, path));
+  }
+
+  async saveNew(root: string, path: string, bytes: Uint8Array, overwrite = false): Promise<DocumentRef> {
+    if (!this.bridge.createFile) throw new Error('This version of the app can’t save into a folder.');
+    try {
+      return toRef(await this.bridge.createFile(inFolder(root, path), bytes, overwrite));
+    } catch (e) {
+      const name = path.split('/').pop() ?? path;
+      if (e instanceof Error && e.message.includes(EXISTS))
+        throw new ConflictError('exists', `There is already a file called “${name}” in that folder.`);
+      throw e;
+    }
   }
 
   canSaveInPlace(): boolean {
@@ -68,6 +106,11 @@ export class NativeStore implements FileStore, FilePicker {
     const saved = await this.bridge.saveDialog(suggestedName, bytes);
     return saved ? toRef(saved) : null;
   }
+}
+
+/** The path of `path` (relative, '' for the folder itself) inside the folder `root`. */
+function inFolder(root: string, path: string): string {
+  return path ? `${root}/${path}` : root;
 }
 
 function opened(f: NativeFile): OpenedDocument {

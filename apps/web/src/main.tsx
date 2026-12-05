@@ -1,6 +1,6 @@
 import { effect } from '@preact/signals';
 import { render } from 'preact';
-import { followBack, followKeyboard } from '@cellestra/ui';
+import { followBack, followKeyboard, onIos, type CellestraNative } from '@cellestra/ui';
 import '@cellestra/ui/styles.css';
 import { App } from './app/App.tsx';
 import { closeTopLayer, openLayers } from './app/back.ts';
@@ -17,8 +17,8 @@ const catalog = buildCommands(app);
 render(<App app={app} catalog={catalog} />, document.getElementById('app')!);
 // A phone's on-screen keyboard: the app fills what it leaves showing (PRD §6.9).
 followKeyboard();
-// Back closes the top layer in a browser (PRD §6.9); the desktop app has no Back.
-if (!app.native)
+// Back closes the top layer in a browser and the iOS app (PRD §6.9); the desktop app has no Back.
+if (!app.native || onIos(app.native))
   followBack(
     () => openLayers(app),
     () => closeTopLayer(app),
@@ -47,7 +47,14 @@ if (native) {
     void catalog.run(id);
   });
   native.onOpenFile((path) => void app.openNativePath(path));
-  native.onCloseRequested(() => void app.requestClose());
+  native.onCloseRequested(() => {
+    // iOS doesn't ask before it suspends the app, and may end it in the background: keep the recovery copy up to
+    // date and save what auto-save would have saved, with no question to answer (PRD §6.10).
+    if (onIos(native)) {
+      void app.snapshot();
+      void app.autoSave();
+    } else void app.requestClose();
+  });
   native.onExternalChange(() => void app.externalChange());
 
   effect(() => {
@@ -60,7 +67,11 @@ if (native) {
   });
 
   // Enabled/checked states may have moved: work the menu out again, and send it only when it
-  // differs from what the app shows.
+  // differs from what the app shows. iOS has no menu bar.
+  if (!onIos(native)) watchNativeMenu(native);
+}
+
+function watchNativeMenu(native: CellestraNative): void {
   const menu = menuSender((items) => native.setMenu(items));
   const menuChanged = menuSchedule(() => menu.send(nativeMenu(catalog)), MENU_SETTLE_MS);
   // The menu bar is shared: the window that sent last owns it, so a window coming to the front

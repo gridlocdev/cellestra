@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { AuthError, latestOnly, type NasEntry, type NasRoot, type NasStore } from '../platform/nasStore.ts';
+import type { FolderSource } from '../platform/fileStore.ts';
+import { AuthError, latestOnly, type NasEntry, type NasRoot } from '../platform/nasStore.ts';
 import { Dialog } from './Dialog.tsx';
 import { Icon } from './Icon.tsx';
 import { followFocus, ROVING_GROUP, rovingItem, rovingStep } from './roving.ts';
@@ -16,11 +17,12 @@ const UP = '..';
 export type NasBrowserResult = { readonly root: string; readonly path: string };
 
 /**
- * The NAS folder browser, for Open (pick a file) and Save As (pick a folder + name). Asks for the
- * server token when the server wants one.
+ * The app's folder browser, for Open (pick a file) and Save As (pick a folder + name): the NAS server's folders,
+ * or the folders granted in the iOS app, where it can add another. Asks for the server token when the server
+ * wants one.
  */
 export function NasBrowser(props: {
-  readonly store: NasStore;
+  readonly store: FolderSource;
   readonly mode: 'open' | 'save';
   readonly suggestedName?: string;
   readonly onDone: (result: NasBrowserResult | null) => void;
@@ -46,13 +48,16 @@ export function NasBrowser(props: {
     else setError(e instanceof Error ? e.message : String(e));
   };
 
-  const loadRoots = () =>
+  const loadRoots = (show?: string) =>
     store
       .roots()
       .then((r) => {
         setRoots(r);
         setNeedsToken(false);
-        if (r.length === 1) setRoot(r[0]!.id);
+        if (show !== undefined) {
+          setRoot(show);
+          setPath('');
+        } else if (r.length === 1) setRoot(r[0]!.id);
       })
       .catch((e: unknown) => {
         setLoading(false);
@@ -79,6 +84,12 @@ export function NasBrowser(props: {
       },
     );
   }, [root, path]);
+
+  const addRoot = store.addRoot?.bind(store);
+  const addFolder = () => {
+    if (!addRoot) return;
+    addRoot().then((added) => (added ? loadRoots(added.id) : undefined), fail);
+  };
 
   const crumbs = path ? path.split('/') : [];
   const takeListFocus = (el: HTMLElement | null) => {
@@ -140,7 +151,7 @@ export function NasBrowser(props: {
 
   return (
     <Dialog
-      title={mode === 'open' ? 'Open from NAS' : 'Save to NAS'}
+      title={mode === 'open' ? `Open from ${store.label}` : `Save to ${store.label}`}
       onClose={() => props.onDone(null)}
       onSubmit={submit}
       actions={
@@ -188,9 +199,20 @@ export function NasBrowser(props: {
             </button>
           </span>
         ))}
+        {addRoot && (
+          <button type="button" class="cs-btn" onClick={addFolder}>
+            <Icon name="folder-plus" /> Add Folder…
+          </button>
+        )}
       </div>
       {!roots && !error && <p class="cs-muted">Loading…</p>}
-      {roots && roots.length === 0 && <p>The server has no folders configured (CELLESTRA_ROOTS).</p>}
+      {roots &&
+        roots.length === 0 &&
+        (addRoot ? (
+          <p>Add a folder from the Files app to see its spreadsheets here.</p>
+        ) : (
+          <p>The server has no folders configured (CELLESTRA_ROOTS).</p>
+        ))}
       {root && (
         <ul
           class="cs-file-list"

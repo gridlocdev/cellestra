@@ -8,10 +8,16 @@
 #   icon.icns  macOS bundle icon (full canvas, keeps Apple's margin), 16-1024 px
 #   icon.ico   Windows icon (tile only), 16-256 px, PNG-compressed entries
 #   icon.png   window/Linux icon (tile only), 256 px
+# With the default paths it also renders the iOS app's icon into its asset catalog: the tile as a full square,
+# opaque, 1024 px (iOS rounds the corners itself and rejects a transparent icon), and the launch screen's tile,
+# 120 pt at 1x-3x.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-SRC="${1:-assets/icon.svg}"; OUT="${2:-apps/desktop/build}"; shift $(( $# < 2 ? $# : 2 ))
+SRC="${1:-assets/icon.svg}"; OUT="${2:-apps/desktop/build}"
+IOS_ICON="apps/ios/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png"
+if [[ $# -ge 2 ]]; then IOS_ICON=""; fi
+shift $(( $# < 2 ? $# : 2 ))
 WORK="build/icons"
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -62,5 +68,20 @@ for size, png in zip(sizes, images):
     offset += len(png)
 open(out, "wb").write(data + b"".join(images))
 PY
+
+if [[ -n "$IOS_ICON" && -d "$(dirname "$IOS_ICON")" ]]; then
+  echo "==> iOS AppIcon"
+  # Square corners: drop the tile's rounding, keep the crop to the tile.
+  sed 's/ rx="185"//' "$WORK/tile.svg" > "$WORK/ios.svg"
+  render "$WORK/ios.svg" "$WORK/ios.png" 1024
+  # A round trip through JPEG at full quality drops the alpha channel, which iOS won't take.
+  sips -s format jpeg -s formatOptions 100 "$WORK/ios.png" --out "$WORK/ios.jpg" >/dev/null
+  sips -s format png "$WORK/ios.jpg" --out "$IOS_ICON" >/dev/null
+  echo "==> iOS launch screen"
+  SPLASH="$(dirname "$IOS_ICON")/../Splash.imageset"
+  for scale in 1 2 3; do
+    render "$WORK/tile.svg" "$SPLASH/splash@${scale}x.png" $((120 * scale))
+  done
+fi
 
 ls -la "$OUT"

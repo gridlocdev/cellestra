@@ -1,15 +1,16 @@
 import {
   BrowserStore,
   ConflictError,
+  EXISTS,
   NasStore,
   NativeStore,
   type CellestraNative,
   type DocumentRef,
 } from '@cellestra/ui';
 import { describe, expect, it } from 'vitest';
-import { DocumentStores, type NasDialogs } from '../src/app/documentStores.ts';
+import { DocumentStores, type FolderDialogs } from '../src/app/documentStores.ts';
 
-const noDialogs: NasDialogs = {
+const noDialogs: FolderDialogs = {
   choose: () => Promise.resolve(null),
   confirmOverwrite: () => Promise.resolve(false),
 };
@@ -19,7 +20,7 @@ function stores(options: {
   nasAvailable?: boolean;
   fsAccess?: boolean;
   nas?: NasStore;
-  dialogs?: NasDialogs;
+  dialogs?: FolderDialogs;
 }): DocumentStores {
   const win = options.fsAccess ? { showSaveFilePicker: () => Promise.reject(new Error('unused')) } : {};
   return new DocumentStores({
@@ -27,7 +28,7 @@ function stores(options: {
     native: options.native ? new NativeStore({} as CellestraNative) : null,
     nas: options.nas ?? new NasStore('/api', () => Promise.reject(new Error('offline'))),
     nasAvailable: () => options.nasAvailable ?? false,
-    nasDialogs: options.dialogs ?? noDialogs,
+    folderDialogs: options.dialogs ?? noDialogs,
   });
 }
 
@@ -103,5 +104,42 @@ describe('DocumentStores', () => {
     answer = true;
     expect((await s.primary.saveAs('a.ods', new Uint8Array()))?.id).toBe('docs:a.ods');
     expect(writes).toEqual([false, false, true]);
+  });
+
+  it('opens and saves in the iOS app through the folder dialog, on the folders granted there', async () => {
+    const calls: string[] = [];
+    const file = (path: string) => ({ path, name: 'b.ods', modified: 0, version: 'v1' });
+    const bridge = {
+      platform: 'ios',
+      listFolder: () => Promise.resolve([]),
+      readFile: (path: string) => {
+        calls.push(`read ${path}`);
+        return Promise.resolve({ ...file(path), bytes: new Uint8Array() });
+      },
+      createFile: (path: string, _bytes: Uint8Array, overwrite: boolean) => {
+        calls.push(`create ${path}${overwrite ? ' over' : ''}`);
+        return overwrite ? Promise.resolve(file(path)) : Promise.reject(new Error(`${EXISTS}: taken`));
+      },
+    } as unknown as CellestraNative;
+    const native = new NativeStore(bridge);
+    const sources: unknown[] = [];
+    const s = new DocumentStores({
+      browser: new BrowserStore({}),
+      native,
+      nas: new NasStore('/api', () => Promise.reject(new Error('offline'))),
+      nasAvailable: () => false,
+      folderDialogs: {
+        choose: (source) => {
+          sources.push(source);
+          return Promise.resolve({ root: '/Docs', path: 'sub/b.ods' });
+        },
+        confirmOverwrite: () => Promise.resolve(true),
+      },
+    });
+    expect(s.primary).not.toBe(native);
+    expect((await s.primary.pick())?.ref.id).toBe('/Docs/sub/b.ods');
+    expect((await s.primary.saveAs('b.ods', new Uint8Array()))?.id).toBe('/Docs/sub/b.ods');
+    expect(sources).toEqual([native, native]);
+    expect(calls).toEqual(['read /Docs/sub/b.ods', 'create /Docs/sub/b.ods', 'create /Docs/sub/b.ods over']);
   });
 });

@@ -14,3 +14,4 @@ coverage/
 .e2e-report/
 .e2e-soak/
 .types-e2e/
+apps/ios/www/

@@ -1,0 +1,7 @@
+CAPACITOR_DEBUG = true
+
+// `just check` sets CELLESTRA_SWIFT_STRICT=YES so a Swift warning fails it; building in Xcode, warnings stay warnings.
+SWIFT_TREAT_WARNINGS_AS_ERRORS = $(CELLESTRA_SWIFT_STRICT)
+
+// Your Apple team goes in signing.local.xcconfig (not in git): DEVELOPMENT_TEAM = <your team ID>
+#include? "signing.local.xcconfig"

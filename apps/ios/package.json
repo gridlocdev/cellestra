@@ -1,0 +1,23 @@
+{
+  "name": "@cellestra/ios",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Cellestra for iPhone and iPad (Capacitor).",
+  "scripts": {
+    "build": "vite build && node scripts/assemble.mjs",
+    "check:swift": "node scripts/check-swift.mjs"
+  },
+  "dependencies": {
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.0",
+    "@capacitor/ios": "8.6.0",
+    "@cellestra/ui": "workspace:*"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.0",
+    "@cellestra/web": "workspace:*",
+    "vite": "8.3.5"
+  }
+}

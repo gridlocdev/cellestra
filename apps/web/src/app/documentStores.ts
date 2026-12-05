@@ -4,33 +4,35 @@ import {
   type DocumentRef,
   type FilePicker,
   type FileStore,
+  type FolderSource,
+  type FolderStore,
   type NasStore,
   type NativeStore,
   type OpenedDocument,
 } from '@cellestra/ui';
 
-/** A place in a NAS folder the user chose in the app's folder dialog. */
-export interface NasLocation {
+/** A place in a folder the user chose in the app's folder dialog (a NAS folder, or one granted on iOS). */
+export interface FolderLocation {
   readonly root: string;
   readonly path: string;
 }
 
-/** The questions the NAS picker asks through the app's own dialogs. */
-export interface NasDialogs {
-  /** Show the folder browser. Null when cancelled. */
-  choose(mode: 'open' | 'save', suggestedName?: string): Promise<NasLocation | null>;
+/** The questions a folder picker (the NAS, the iOS app) asks through the app's own dialogs. */
+export interface FolderDialogs {
+  /** Show the folder browser on `source`. Null when cancelled. */
+  choose(source: FolderSource, mode: 'open' | 'save', suggestedName?: string): Promise<FolderLocation | null>;
   /** A file of that name is already there: whether to overwrite it. */
   confirmOverwrite(e: ConflictError): Promise<boolean>;
 }
 
 export interface DocumentStoresOptions {
   readonly browser: BrowserStore;
-  /** Electron's file system; null in a browser. */
+  /** Electron's file system, or the iOS app's granted folders; null in a browser. */
   readonly native: NativeStore | null;
   readonly nas: NasStore;
   /** Whether the NAS server answered, so Open and Save As go there. Read at each call. */
   readonly nasAvailable: () => boolean;
-  readonly nasDialogs: NasDialogs;
+  readonly folderDialogs: FolderDialogs;
 }
 
 /**
@@ -43,13 +45,19 @@ export class DocumentStores {
   nas: NasStore;
   readonly #nasAvailable: () => boolean;
   readonly #nasPicker: FilePicker;
+  /** The iOS app's: its folders are listed in the app's folder dialog, as the NAS's are. */
+  readonly #nativePicker: FilePicker | null;
 
   constructor(options: DocumentStoresOptions) {
     this.browser = options.browser;
     this.native = options.native;
     this.nas = options.nas;
     this.#nasAvailable = options.nasAvailable;
-    this.#nasPicker = nasPicker(() => this.nas, options.nasDialogs);
+    this.#nasPicker = folderPicker(() => this.nas, options.folderDialogs);
+    const native = options.native;
+    this.#nativePicker = native?.capabilities.browse
+      ? folderPicker(() => native, options.folderDialogs)
+      : null;
   }
 
   /** The store that holds `ref`. A native file seen in a browser falls back to the browser store. */
@@ -59,9 +67,9 @@ export class DocumentStores {
     return this.browser;
   }
 
-  /** Where Open and Save As go: Electron's file system, else the NAS, else this computer. */
+  /** Where Open and Save As go: Electron's file system (iOS: its folders), else the NAS, else this computer. */
   get primary(): FilePicker {
-    if (this.native) return this.native;
+    if (this.native) return this.#nativePicker ?? this.native;
     return this.#nasAvailable() ? this.#nasPicker : this.browser;
   }
 
@@ -82,22 +90,25 @@ export class DocumentStores {
   }
 }
 
-/** Open and Save As on the NAS: the app's folder dialog picks the place, the store reads or writes it. */
-export function nasPicker(nas: () => NasStore, dialogs: NasDialogs): FilePicker {
+/**
+ * Open and Save As in a store with folders (the NAS, the iOS app): the app's folder dialog picks the place, the
+ * store reads or writes it.
+ */
+export function folderPicker(store: () => FolderStore, dialogs: FolderDialogs): FilePicker {
   return {
     async pick() {
-      const where = await dialogs.choose('open');
-      return where ? nas().open(where.root, where.path) : null;
+      const where = await dialogs.choose(store(), 'open');
+      return where ? store().open(where.root, where.path) : null;
     },
     async saveAs(name, bytes) {
-      const where = await dialogs.choose('save', name);
+      const where = await dialogs.choose(store(), 'save', name);
       if (!where) return null;
       try {
-        return await nas().saveNew(where.root, where.path, bytes);
+        return await store().saveNew(where.root, where.path, bytes);
       } catch (e) {
         if (!(e instanceof ConflictError) || e.reason !== 'exists') throw e;
         return (await dialogs.confirmOverwrite(e))
-          ? nas().saveNew(where.root, where.path, bytes, true)
+          ? store().saveNew(where.root, where.path, bytes, true)
           : null;
       }
     },

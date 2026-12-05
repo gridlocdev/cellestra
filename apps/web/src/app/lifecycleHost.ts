@@ -7,6 +7,8 @@ export type SaveOutcome = 'saved' | 'downloaded' | false;
 
 /** The Electron calls the lifecycle makes: which file to watch, and the answer to a close request. */
 export interface LifecycleNative {
+  /** `ios` for the iOS app, which has no windows to close. */
+  readonly platform?: string;
   watch(path: string | null): void;
   confirmClose(): void;
   cancelClose(): void;
