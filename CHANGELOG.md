@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Ribbon tabs in the Mac title bar.** In the desktop app on a Mac, File, Home, Insert and the other ribbon tabs now sit in the title bar between the workbook's name and the command search, which gives the sheet a row back. When the window is too narrow for all three, the tabs drop to a row of their own below it.
 - **Text you can read on a phone or an iPad.** On a touch screen, menus, sheets, lists, dialogs and popovers now use 16 px text instead of 12 or 13 px, hints and the status bar 13 px, and the grid's column letters and row numbers 13 px. A filter or list popover grows with its text and no longer runs off the right edge of a phone.
 - **Formula keys with a split or floating keyboard.** On an iPad with the keyboard split or floating, or with a hardware keyboard, the formula keys didn't show at all. They now sit under the formula bar, and move down onto the keyboard when it docks.
 - **Pinching the grid on an iPhone or iPad zooms by as much as your fingers move.** Safari counted each pinch twice, so the sheet raced between 25% and 400%. The zoom now also keeps the spot between your fingers under them, instead of the sheet's top-left corner. The command menu's search no longer autocorrects or capitalises what you type, so a command name like `autosum` stays as typed.

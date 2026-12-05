@@ -20,7 +20,8 @@ import './ribbon.css';
 
 /**
  * The tabbed ribbon (the default layout): a top bar with the workbook's name and command
- * search, tabs, and each tab's commands in labelled groups. Every button runs a catalog
+ * search, tabs, and each tab's commands in labelled groups. In the Mac window the tabs share the
+ * title bar's row when it is wide enough, and take a row of their own below it when it isn't. Every button runs a catalog
  * command, so the ribbon, the compact toolbar, ⌘K and the menus always agree.
  */
 
@@ -91,7 +92,7 @@ export function Ribbon({
 }: {
   readonly app: AppController;
   readonly catalog: CommandCatalog;
-  /** macOS window: the top bar is the title bar, with room for the window controls. */
+  /** macOS window: the top bar is the title bar, with room for the window controls and the tabs. */
   readonly macTitleBar: boolean;
 }) {
   const s = app.session;
@@ -110,61 +111,65 @@ export function Ribbon({
 
   return (
     <div class="rb">
-      <div class={`rb-top ${macTitleBar ? 'mac' : ''}`}>
-        <svg class="rb-logo" viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="3" y="3" width="18" height="18" rx="3" />
-          <path d="M3 9h18M3 15h18M9 3v18" />
-        </svg>
-        <span class="rb-name">{s.title.value}</span>
-        {status && <span class="rb-status">{status}</span>}
-        <div class="rb-fill" />
-        <label class="rb-search">
-          <Icon name="search" />
-          <input
-            type="text"
-            placeholder="Tell me what you want to do"
-            aria-label="Search commands"
-            readOnly
-            onFocus={(e) => {
-              e.currentTarget.blur();
-              if (!app.modalOpen()) app.paletteOpen.value = true;
-            }}
-          />
-          <kbd>⌘K</kbd>
-        </label>
-      </div>
+      <div class={`rb-head ${macTitleBar ? 'mac' : ''}`}>
+        <div class="rb-top">
+          <svg class="rb-logo" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <path d="M3 9h18M3 15h18M9 3v18" />
+          </svg>
+          <span class="rb-name">{s.title.value}</span>
+          {status && <span class="rb-status">{status}</span>}
+        </div>
 
-      <div
-        class="rb-tabs"
-        role="tablist"
-        aria-label="Ribbon"
-        {...ROVING_GROUP}
-        {...region('ribbon')}
-        onKeyDown={(e) => {
-          const index = TABS.findIndex((t) => t.id === tab.value);
-          const next = rovingStep(e, index, TABS.length, 'horizontal');
-          if (next === undefined) return;
-          e.preventDefault();
-          tab.value = TABS[next]!.id;
-        }}
-      >
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            class={`rb-tab ${tab.value === t.id && !collapsed ? 'on' : ''}`}
-            aria-selected={tab.value === t.id}
-            {...rovingItem(tab.value === t.id)}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              if (collapsed) app.ribbonCollapsed.value = false;
-              tab.value = t.id;
-            }}
-          >
-            {t.label}
-          </button>
-        ))}
+        <div
+          class="rb-tabs"
+          role="tablist"
+          aria-label="Ribbon"
+          {...ROVING_GROUP}
+          {...region('ribbon')}
+          onKeyDown={(e) => {
+            const index = TABS.findIndex((t) => t.id === tab.value);
+            const next = rovingStep(e, index, TABS.length, 'horizontal');
+            if (next === undefined) return;
+            e.preventDefault();
+            tab.value = TABS[next]!.id;
+          }}
+        >
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              class={`rb-tab ${tab.value === t.id && !collapsed ? 'on' : ''}`}
+              aria-selected={tab.value === t.id}
+              {...rovingItem(tab.value === t.id)}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                if (collapsed) app.ribbonCollapsed.value = false;
+                tab.value = t.id;
+              }}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <div class="rb-end">
+          <label class="rb-search">
+            <Icon name="search" />
+            <input
+              type="text"
+              placeholder="Tell me what you want to do"
+              aria-label="Search commands"
+              readOnly
+              onFocus={(e) => {
+                e.currentTarget.blur();
+                if (!app.modalOpen()) app.paletteOpen.value = true;
+              }}
+            />
+            <kbd>⌘K</kbd>
+          </label>
+        </div>
       </div>
 
       {!collapsed && (

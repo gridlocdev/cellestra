@@ -156,7 +156,7 @@ Everything reachable in the command bar is also reachable in the menu bar, the C
 
 ### 6.1 Window layout (top to bottom)
 
-1. **Title bar** — unified with the window in the macOS style; shows the file name and an "edited" dot when there are unsaved changes.
+1. **Title bar** — unified with the window in the macOS style; shows the file name and an "edited" dot when there are unsaved changes. In the ribbon layout on macOS, the ribbon's tabs sit in the title bar, centred on the window between the file name and the command search; when the window is too narrow for all three (under 56rem), the tabs take a row of their own below it.
 2. **Adaptive command bar** — one always-present row of task-grouped icon tools (§6.3), with overflow drawers and a collapse handle. A new window opens with it expanded; the last collapsed/expanded state is remembered between sessions.
 3. **Formula bar row** —
    - **Name Box** (far left): shows the active cell reference (e.g. `B7`); typing a reference or named range here and pressing Enter jumps there.

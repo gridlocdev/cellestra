@@ -190,4 +190,34 @@ test.describe('Three ways to run it', () => {
     await desktop.app.evaluate(({ app }) => app.quit()).catch(() => undefined);
     await exited;
   });
+
+  desktop(
+    'the ribbon tabs sit in the title bar, and drop to a row of their own when it is too narrow',
+    async ({ desktop }) => {
+      test.skip(process.platform !== 'darwin', 'the ribbon is the title bar only in the Mac window');
+      const { app, window } = desktop;
+      const tabs = window.getByRole('tablist', { name: 'Ribbon' });
+      const search = window.getByRole('textbox', { name: 'Search commands' });
+      const name = window.locator('.rb-name');
+      const resize = (width: number) =>
+        app.evaluate(({ BrowserWindow }, w) => BrowserWindow.getAllWindows()[0]!.setSize(w, 820), width);
+      const box = async (l: typeof tabs) => (await l.boundingBox())!;
+
+      await resize(1280);
+      await expect.poll(async () => (await box(tabs)).y).toBe(0);
+      const [t, s, n] = [await box(tabs), await box(search), await box(name)];
+      expect(Math.abs(t.x + t.width / 2 - 640)).toBeLessThan(1);
+      expect(n.x + n.width).toBeLessThan(t.x);
+      expect(t.x + t.width).toBeLessThan(s.x);
+      await window.screenshot({ path: test.info().outputPath('wide.png') });
+
+      await resize(800);
+      await expect.poll(async () => (await box(tabs)).y).toBe(44);
+      const [narrow, narrowSearch] = [await box(tabs), await box(search)];
+      expect(narrow.width).toBe(800);
+      expect(narrowSearch.y).toBeLessThan(44);
+      expect(await tabs.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+      await window.screenshot({ path: test.info().outputPath('narrow.png') });
+    },
+  );
 });

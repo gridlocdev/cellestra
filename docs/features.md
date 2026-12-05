@@ -8,7 +8,7 @@ Cellestra is a spreadsheet editor for OpenDocument spreadsheets (`.ods`). It run
 
 - **In the browser.** Open an `.ods`, `.csv` or `.tsv` file from your computer, edit it, and save it back. Everything happens in the page; nothing is uploaded.
 - **On your NAS.** A small server shows the folders you choose, so you can open and save spreadsheets on the NAS from any browser on your network.
-- **On the desktop.** An Electron app with native menus, file associations and normal Open and Save dialogs.
+- **On the desktop.** An Electron app with native menus, file associations and normal Open and Save dialogs. On a Mac the ribbon's tabs sit in the title bar, between the workbook's name and the command search, and move to a row of their own when the window is too narrow.
 
 See [Getting started](getting-started.md) for each one.
 
