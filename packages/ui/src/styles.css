@@ -6,6 +6,9 @@
 @import './charts/charts.css';
 @import './objects/objects.css';
 :root {
+  /* The home indicator's room at the bottom of the screen. An on-screen keyboard covers it, so the app
+     sets it to 0 while one is up (below). */
+  --cs-safe-bottom: env(safe-area-inset-bottom);
   --cs-bg: #ffffff;
   --cs-chrome: #f6f6f6;
   --cs-chrome-2: #ececec;
@@ -168,8 +171,7 @@ input[type='number']::-webkit-inner-spin-button {
   height: 100%;
   box-sizing: border-box;
   /* Clear of the notch, the home indicator and an iPadOS window's controls (PRD §6.9). */
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) var(--cs-safe-bottom) env(safe-area-inset-left);
   /* Two quick taps press a button twice, and a pinch zooms the sheet instead of the page (PRD §6.9). */
   touch-action: pan-x pan-y;
 }
@@ -922,6 +924,23 @@ input[type='number']::-webkit-inner-spin-button {
   max-height: 44vh;
   overflow: auto;
 }
+/* Short of room (an on-screen keyboard up), the file list gives up its height before the name field. */
+.cs-dialog .cs-body:has(> .cs-file-list) {
+  display: flex;
+  flex-direction: column;
+}
+.cs-dialog .cs-body:has(> .cs-file-list) > * {
+  flex-shrink: 0;
+}
+.cs-dialog .cs-body > .cs-file-list {
+  flex-shrink: 1;
+}
+/* A touch screen's keyboard can leave little room: the list may shrink to two rows. */
+@media (pointer: coarse) {
+  .cs-dialog .cs-body > .cs-file-list {
+    min-height: 88px;
+  }
+}
 .cs-file-list li {
   display: flex;
   gap: 8px;
@@ -1292,6 +1311,8 @@ input[type='number']::-webkit-inner-spin-button {
   /* Sheets and menus, fixed to the app, then sit above the keyboard too. */
   .cs-app.cs-keyboard {
     transform: translateY(var(--cs-frame-top, 0px));
+    /* The keyboard covers the home indicator: no gap is left for it above the keyboard. */
+    --cs-safe-bottom: 0px;
   }
   /* An iPad on its side leaves little above the keyboard: the sheet tabs give the grid their room. */
   .cs-short .cs-footer {
@@ -1510,7 +1531,7 @@ input[type='number']::-webkit-inner-spin-button {
     max-width: none;
     max-height: 70dvh;
     overflow: auto;
-    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    padding: 6px 6px calc(6px + var(--cs-safe-bottom));
     border-width: 1px 0 0;
     border-radius: 14px 14px 0 0;
     box-shadow: 0 -8px 24px rgb(0 0 0 / 18%);
@@ -1523,8 +1544,9 @@ input[type='number']::-webkit-inner-spin-button {
     width: 100%;
     min-width: 0;
     max-width: none;
-    max-height: 90dvh;
-    padding-bottom: env(safe-area-inset-bottom);
+    /* What the on-screen keyboard leaves, below the status bar: the sheet's top stays in reach. */
+    max-height: min(90dvh, calc(var(--cs-frame-height, 100dvh) - env(safe-area-inset-top) - 12px));
+    padding-bottom: var(--cs-safe-bottom);
     border-width: 1px 0 0;
     border-radius: 14px 14px 0 0;
   }

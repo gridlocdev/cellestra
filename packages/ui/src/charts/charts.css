@@ -172,7 +172,7 @@
   bottom: 0;
   z-index: 30;
   max-height: 55dvh;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--cs-safe-bottom, env(safe-area-inset-bottom));
   background: var(--cs-chrome);
   border-top: 1px solid var(--cs-border);
   border-radius: 12px 12px 0 0;

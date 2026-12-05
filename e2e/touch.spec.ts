@@ -872,6 +872,38 @@ test.describe('Phones and iPads', () => {
     await keyboard(0);
     await expect(tabs).toBeVisible();
   });
+
+  test('while the on-screen keyboard is up, no gap is kept for the home indicator it covers', async ({
+    page,
+  }) => {
+    // A phone's home indicator takes 34 pt at the bottom; the test browser has none, so it is given one.
+    await page.addStyleTag({ content: ':root { --cs-safe-bottom: 34px; }' });
+    const keyboard = await fakeKeyboard(page);
+    const padding = () => page.locator('.cs-app').evaluate((el) => getComputedStyle(el).paddingBottom);
+    expect(await padding()).toBe('34px');
+    await keyboard(300);
+    await expect.poll(padding).toBe('0px');
+    await keyboard(0);
+    await expect.poll(padding).toBe('34px');
+  });
+
+  test('while the on-screen keyboard is up, a dialog sheet fits above it, its top on screen', async ({
+    page,
+  }) => {
+    const keyboard = await fakeKeyboard(page);
+    await runCommand(page, 'Save As…');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await keyboard(380);
+    await expect.poll(async () => (await box(dialog)).y).toBeGreaterThanOrEqual(0);
+    const b = await box(dialog);
+    expect(b.y + b.height).toBeLessThanOrEqual(PHONE.height - 380 + 1);
+    // The file list gives up its room, not the name being typed.
+    const field = await box(dialog.getByRole('textbox', { name: 'File name' }));
+    const body = await box(dialog.locator('.cs-body'));
+    expect(field.y).toBeGreaterThanOrEqual(body.y);
+    expect(field.y + field.height).toBeLessThanOrEqual(body.y + body.height + 1);
+  });
 });
 
 // Objects with a finger (PRD §6.9): a tap selects, a long press opens the object's menu, the handles answer a finger.
