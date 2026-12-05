@@ -159,6 +159,47 @@ test.describe('Objects on a sheet', () => {
     expect(b.y).toBeGreaterThan(a.y);
   });
 
+  test('copy puts a PNG of a chart, at its size, on the clipboard beside its name for other apps', async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await chart(page).click();
+    const size = await box(chart(page));
+    await page.keyboard.press('ControlOrMeta+KeyC');
+    const read = () =>
+      page.evaluate(async () => {
+        const [item] = await navigator.clipboard.read();
+        if (!item?.types.includes('image/png')) return null;
+        const image = await createImageBitmap(await item.getType('image/png'));
+        const text = await (await item.getType('text/plain')).text();
+        return { width: image.width, height: image.height, ratio: window.devicePixelRatio, text };
+      });
+    await expect.poll(read).not.toBeNull();
+    const png = (await read())!;
+    expect(png.text).toBe('Sales chart');
+    // As big as the chart looks at 100% zoom, the zoom this file opens at.
+    await expect(page.getByTitle('Zoom')).toContainText('100%');
+    expect(Math.abs(png.width - size.width * png.ratio)).toBeLessThanOrEqual(png.ratio * 1.5);
+    expect(Math.abs(png.height - size.height * png.ratio)).toBeLessThanOrEqual(png.ratio * 1.5);
+    // Our own paste still knows the chart by the text beside the picture.
+    await page.keyboard.press('ControlOrMeta+KeyV');
+    await expect(nameBox(page)).toHaveValue('Chart 1');
+  });
+
+  test('copy puts a text box’s text on the clipboard, and paste still pastes the box', async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const note = page.getByRole('group', { name: 'Text box: Hello world' });
+    await note.click({ position: { x: 4, y: 4 } });
+    await page.keyboard.press('ControlOrMeta+KeyC');
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('Hello world');
+    await page.keyboard.press('ControlOrMeta+KeyV');
+    await expect(page.getByRole('group', { name: 'Text box: Hello world' })).toHaveCount(2);
+  });
+
   test('right-click opens the object’s menu', async ({ page }) => {
     await chart(page).click({ button: 'right' });
     const menu = page.getByRole('menu', { name: 'Object actions' });

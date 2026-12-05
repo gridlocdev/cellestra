@@ -237,3 +237,4 @@ export {
 } from './objects/textBoxInput.ts';
 export { textBoxClass, TextBoxView } from './objects/TextBoxView.tsx';
 export { textBoxLabel } from './objects/textBoxDom.ts';
+export { chartPng } from './objects/chartImage.ts';

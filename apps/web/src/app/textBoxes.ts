@@ -279,7 +279,8 @@ export class SheetTextBoxes {
   styleOf(base: CellStyle): CellStyle | null {
     const target = this.target.value;
     if (!target) return null;
-    const editor = this.editor;
+    // Read, not peeked: double-clicking the selected box starts an edit without changing the target.
+    const editor = this.editing.value?.editor ?? null;
     const format: RunFormat = editor
       ? textFormatOf(editor.state.value)
       : TextBoxEdits.commonFormat(target.box, wholeBox(target.box));
@@ -305,7 +306,7 @@ export class SheetTextBoxes {
 
   /** Whether the paragraphs at the caret, or all of a selected box's, are bullet items. */
   get bullets(): boolean {
-    const editor = this.editor;
+    const editor = this.editing.value?.editor ?? null;
     if (editor) return bulletsOf(editor.state.value);
     const target = this.target.value;
     return !!target && target.box.paragraphs.every((p) => p.bullet);

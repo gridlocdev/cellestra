@@ -329,3 +329,26 @@ test("dropdowns, checkboxes and number fields have the app's own look, with room
   expect(looks.accents.every((a) => a !== 'auto')).toBe(true);
   expect(looks.number).toBe('solid');
 });
+
+test.describe('Objects on a sheet', () => {
+  // Found by random use (random-ui.spec.ts, FUZZ_SEED=1): the cell editor stayed open over the grid with its text,
+  // which only a later save wrote, and the window showed the cell empty.
+  test('a click on a text box while a cell is edited enters the cell first', async ({ page }) => {
+    await runCommand(page, 'Text Box');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await goTo(page, 'H10');
+    await page.keyboard.type('abc');
+    const box = page.locator('.cs-object[data-object="Text Box 1"]');
+    await box.click({ position: { x: 12, y: 12 } });
+    await expect(box).toBeFocused();
+    await expect(page.locator('.cs-grid-editor')).toBeHidden();
+    await page.keyboard.type('xyz');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('group', { name: 'Text box: xyz' })).toBeVisible();
+    await goTo(page, 'H10');
+    await expect(contents(page)).toHaveValue('abc');
+    await save(page);
+    expect(readCell('budget.ods', 'H10')).toBe('abc');
+  });
+});

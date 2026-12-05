@@ -1,7 +1,9 @@
-import { createChart, createSeries } from '@cellestra/charts';
+import { cloneChart, createChart, createSeries } from '@cellestra/charts';
 import { describe, expect, it } from 'vitest';
+import { EditHistory } from '../../src/editing/editHistory.ts';
+import { ObjectEditCommands } from '../../src/editing/objectEditCommands.ts';
 import { Workbook } from '../../src/model/workbook.ts';
-import { readOds, writeOds } from '../../src/serialization/index.ts';
+import { readOds, readOdsWithPackage, writeOds } from '../../src/serialization/index.ts';
 import { CellValue } from '../../src/values/cellValue.ts';
 import { addChart, chartOn, TEST_CHART_FRAME } from '../support/charts.ts';
 import { entryNames, readEntry, roundTripWithPackage } from './helpers.ts';
@@ -115,6 +117,22 @@ describe('ChartSerialization', () => {
     const reopened = readOds(bytes).findSheet('Chart1');
     expect([chartOn(reopened)!.title, chartOn(reopened, 'Chart 2')!.title]).toEqual(['Quarterly', 'Other']);
     expect(objectDirectories(bytes)).toHaveLength(2);
+  });
+
+  it('undoing a saved chart edit saves the chart as it was again', () => {
+    // Found by random use (randomObjects.test.ts, FUZZ_SEED=9): the save skipped a chart it had written once,
+    // though its object in the file now held the edit.
+    const { workbook, package: pkg } = roundTripWithPackage(buildWithChart());
+    const sheet = workbook.findSheet('Chart1')!;
+    const history = new EditHistory(workbook);
+    const edited = cloneChart(chartOn(sheet)!);
+    edited.type = 'pie';
+    edited.title = 'Edited';
+    history.execute(ObjectEditCommands.setChart('Chart1', 'Chart 1', edited));
+    writeOds(workbook, pkg);
+    history.undo();
+    const reopened = readOdsWithPackage(writeOds(workbook, pkg)).workbook.findSheet('Chart1');
+    expect([chartOn(reopened)!.type, chartOn(reopened)!.title]).toEqual(['bar', 'Quarterly']);
   });
 
   it('a data sheet without a chart has no objects', () => {

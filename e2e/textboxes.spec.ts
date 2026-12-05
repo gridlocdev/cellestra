@@ -141,6 +141,25 @@ test.describe('Text boxes', () => {
     expect(clicked.height / z).toBeCloseTo(96, 0);
   });
 
+  test('editing a selected box shows the format at the caret in the ribbon', async ({ page }) => {
+    await openFile(page, 'empty.ods');
+    await runCommand(page, 'Text Box');
+    await page.keyboard.type('Hello world');
+    for (let i = 0; i < 5; i++) await page.keyboard.press('Shift+ArrowLeft');
+    await page.keyboard.press('ControlOrMeta+KeyB');
+    await page.keyboard.press('Escape');
+    const bold = page.getByRole('button', { name: 'Bold' });
+    // The selected box's text is not all bold.
+    await expect(bold).toHaveAttribute('aria-pressed', 'false');
+    // Enter edits the same box with the caret at the start, in "Hello"; then it moves into the bold "world".
+    await page.keyboard.press('Enter');
+    await expect(editing(page)).toBeFocused();
+    for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowRight');
+    await expect(bold).toHaveAttribute('aria-pressed', 'true');
+    for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowLeft');
+    await expect(bold).toHaveAttribute('aria-pressed', 'false');
+  });
+
   test('a double-click edits where it lands, a click outside ends the edit, Tab moves on, and an edit that changes nothing records nothing', async ({
     page,
   }) => {

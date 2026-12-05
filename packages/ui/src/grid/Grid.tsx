@@ -1360,8 +1360,11 @@ export function Grid({
         onClick={() => edit.refreshAids()}
         onInput={onEditorInput}
         onBlur={(e) => {
-          // Grid clicks are handled (and any rejection reported) by onPointerDown.
-          if (rootRef.current?.contains(e.relatedTarget as Node | null)) return;
+          // Grid clicks are handled (and any rejection reported) by onPointerDown. A click on an object
+          // isn't one: it ends the edit as a click outside the grid does.
+          const to = e.relatedTarget;
+          const onObject = to instanceof Element && to.closest('.cs-objects') !== null;
+          if (!onObject && rootRef.current?.contains(to as Node | null)) return;
           // The window lost focus (⌘Tab to look something up): the edit stays open, and the browser
           // gives the editor its focus back when the window returns.
           if (!e.currentTarget.ownerDocument.hasFocus()) return;

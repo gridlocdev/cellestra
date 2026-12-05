@@ -122,7 +122,12 @@ export const OdsSupportXml = {
     const root = document.root;
     workbook.settings.zoom = readZoom(root);
 
-    for (const entry of root.descendants(Config('config-item-map-entry'))) {
+    // Only a view's Tables map: LibreOffice's ScriptConfiguration has an entry named after each sheet too,
+    // with no panes in it, which read as unfrozen.
+    const tableMaps = root
+      .descendants(Config('config-item-map-named'))
+      .filter((map) => map.attr(Config('name')) === TABLES_ITEM);
+    for (const entry of tableMaps.flatMap((map) => map.elements(Config('config-item-map-entry')))) {
       const sheetName = entry.attr(Config('name'));
       const sheet = sheetName === null ? undefined : workbook.findSheet(sheetName);
       if (!sheet) continue;

@@ -1,4 +1,5 @@
 import { ChartDocument, createChart, createSeries } from '@cellestra/charts';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { dataValidation } from '../../src/data/types.ts';
 import { CellRange } from '../../src/model/cellRange.ts';
@@ -349,6 +350,20 @@ describe('settings.xml', () => {
     expect(saved).toContain('config:name="VerticalSplitMode" config:type="short">2<');
     expect(saved).not.toContain('config:name="Gone"');
     expect(readOds(writeOds(workbook, pkg)).activeSheet.frozenRows).toBe(1);
+  });
+
+  it('reads the frozen panes from the view, not from the macro settings named after each sheet', () => {
+    // Found by random use (random-ui.spec.ts, FUZZ_SEED=11): LibreOffice's ScriptConfiguration has an entry
+    // called Data for the sheet Data, read after the view's, which unfroze the panes on every open.
+    const fixture = new Uint8Array(
+      readFileSync(new URL('./fixtures/libreoffice-objects.ods', import.meta.url)),
+    );
+    expect(readEntry(fixture, OdsXmlNames.settingsPart)).toContain('config:name="ScriptConfiguration"');
+    const { workbook, package: pkg } = readOdsWithPackage(fixture);
+    workbook.activeSheet.frozenRows = 4;
+    workbook.activeSheet.frozenColumns = 1;
+    const reopened = readOds(writeOds(workbook, pkg)).activeSheet;
+    expect([reopened.frozenRows, reopened.frozenColumns]).toEqual([4, 1]);
   });
 });
 

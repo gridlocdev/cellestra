@@ -1,4 +1,5 @@
-// Random use of the whole app: seeded runs of commands from the ⌘K menu, typing and keys on a fixture workbook,
+// Random use of the whole app: seeded runs of commands from the ⌘K menu, typing, keys, and charts and text boxes
+// inserted, dragged, resized, typed into and formatted (randomObjects.ts), on a fixture workbook,
 // checking after every step that nothing broke. `just e2e` runs a few seeds; `just soak` tries 25 new ones.
 // A failure prints its seed: `FUZZ_SEED=<n> just e2e -g random` replays it, with every step. Keep a found bug
 // as its own scenario.
@@ -15,10 +16,18 @@ import {
   test,
   watchErrors,
 } from './fixtures.ts';
+import {
+  duplicateObjectNames,
+  expectSameSizes,
+  objectSizes,
+  randomObjectAction,
+  shownObjects,
+} from './randomObjects.ts';
 import { createRandom } from './randomOps.ts';
 
 const STEPS = 40;
-const FILE = 'budget.ods';
+/** Odd seeds use a file LibreOffice made with a chart, a text frame, a picture and a shape; even ones a budget. */
+const fileFor = (seed: number): string => (seed % 2 === 1 ? 'objects.ods' : 'budget.ods');
 
 /**
  * Commands skipped, matched against the title of each ⌘K entry:
@@ -160,21 +169,22 @@ async function focusOutsideDialog(page: Page): Promise<string | null> {
 /** The cells compared before and after a reload: the fixture's data and a little around it. */
 const CELLS = ['A', 'B', 'C', 'D', 'E'].flatMap((column) => [1, 2, 3, 4, 5].map((row) => `${column}${row}`));
 
-/** What the window shows: the sheet tabs, and each cell's contents on the first sheet when it is a grid. */
-async function shown(page: Page): Promise<{ tabs: string[]; cells: string[] }> {
+/** What the window shows: the sheet tabs, the first sheet's objects, and each of its cells' contents. */
+async function shown(page: Page): Promise<{ tabs: string[]; objects: unknown; cells: string[] }> {
   const tabs = await page.getByRole('tablist', { name: 'Sheets' }).getByRole('tab').allTextContents();
   await page.getByRole('tablist', { name: 'Sheets' }).getByRole('tab').first().click();
+  const objects = await shownObjects(page);
   const cells: string[] = [];
   if (await page.getByRole('grid', { name: 'Spreadsheet' }).isVisible())
     for (const cell of CELLS) {
       await goTo(page, cell);
       cells.push(`${cell} ${await contents(page).inputValue()}`);
     }
-  return { tabs, cells };
+  return { tabs, objects, cells };
 }
 
 /** After a run: Save writes every change, and opening the file again shows the same and writes nothing. */
-async function checkSettled(page: Page): Promise<void> {
+async function checkSettled(page: Page, file: string): Promise<void> {
   // A dialog a command opens a moment later (a confirmation) can come up after the first Escape.
   const dialogs = page.locator('[role=dialog], [role=alertdialog]');
   for (let i = 0; i < 6; i++) {
@@ -186,14 +196,16 @@ async function checkSettled(page: Page): Promise<void> {
   await page.clock.runFor(SETTLE_MS);
   // Auto-save waits 30 seconds, so save the way a user would.
   await runCommand(page, 'Save');
-  await expect(page, 'Save leaves nothing unsaved').toHaveTitle(`${FILE} — Cellestra`);
+  await expect(page, 'Save leaves nothing unsaved').toHaveTitle(`${file} — Cellestra`);
   const before = await shown(page);
-  const file = readFileSync(`${DATA}/${FILE}`);
+  const sizes = await objectSizes(page);
+  const bytes = readFileSync(`${DATA}/${file}`);
   await openApp(page);
-  await openFile(page, FILE);
+  await openFile(page, file);
   expect(await shown(page), 'the file has what the window showed').toEqual(before);
+  expectSameSizes(await objectSizes(page), sizes);
   await page.clock.runFor(SETTLE_MS);
-  expect(readFileSync(`${DATA}/${FILE}`).equals(file), 'opening the file writes nothing').toBe(true);
+  expect(readFileSync(`${DATA}/${file}`).equals(bytes), 'opening the file writes nothing').toBe(true);
 }
 
 for (const runSeed of seeds) {
@@ -203,17 +215,20 @@ for (const runSeed of seeds) {
     // which would end the test before the seed and the steps are printed.
     page.setDefaultTimeout(5000);
     const errors = watchErrors(page);
+    const file = fileFor(runSeed);
     await openApp(page);
-    await openFile(page, FILE);
+    await openFile(page, file);
 
     const random = createRandom(runSeed);
     const log: string[] = [];
     try {
       for (let step = 0; step < STEPS; step++) {
         const roll = random.int(10);
-        if (roll < 4) {
+        if (roll < 3) {
+          log.push(await randomObjectAction(page, random));
+        } else if (roll < 6) {
           log.push(await runRandomCommand(page, (count) => random.int(count)));
-        } else if (roll < 7) {
+        } else if (roll < 8) {
           const text = await typeable(page, random.text(8));
           log.push(`type ${JSON.stringify(text)}`);
           await page.keyboard.type(text);
@@ -227,9 +242,10 @@ for (const runSeed of seeds) {
         await page.clock.runFor(STEP_PAUSE_MS);
         expect(errors, 'console errors').toEqual([]);
         expect(await focusOutsideDialog(page), 'an open dialog has the keyboard').toBeNull();
+        expect(await duplicateObjectNames(page), 'no two objects share a name').toEqual([]);
       }
       log.push('settle');
-      await checkSettled(page);
+      await checkSettled(page, file);
       expect(errors, 'console errors').toEqual([]);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

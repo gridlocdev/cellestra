@@ -201,7 +201,7 @@ const RECOVERY_INTERVAL_MS = 30_000;
 /** A recovery snapshot is also taken this long after the last edit, so a pause in typing is safe. */
 const RECOVERY_IDLE_MS = 3_000;
 /** How much bigger than raw CSS px the grid draws at 100% zoom. */
-const BASE_GRID_ZOOM = 1.3;
+export const BASE_GRID_ZOOM = 1.3;
 /** The zoom range the zoom commands allow, as fractions (25%–400%). */
 export const MIN_ZOOM = 0.25;
 export const MAX_ZOOM = 4;
@@ -2179,6 +2179,9 @@ export class AppController {
       CellRange.tryParse(target) ??
       (CellAddress.tryParse(target) ? new CellRange(CellAddress.parse(target)) : null);
     if (!range) return false;
+    // Leave the objects for the cells, and forget them: going to the cells they were picked from (the
+    // active cell, or back to it) would otherwise select them again.
+    this.objects.clear();
     batch(() =>
       this.selection.selectRange({
         top: range.top,

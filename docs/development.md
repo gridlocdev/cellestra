@@ -32,6 +32,8 @@ just fmt-check    # check the formatting
 
 `just check` must pass before you commit. When you change behaviour, add or update a test in that package's `test/` folder.
 
+Random tests apply seeded random operations and check the rules still hold: the engine's (`packages/core/test/random*.test.ts`, cells, sheets and objects on a sheet, each step saved and read back) and random use of the app in a browser (`e2e/random-ui.spec.ts`, cells, charts and text boxes). `just fuzz` runs the engine's with more seeds; `just soak` runs both for a long while on new seeds, before a release or while you're away. A failure prints `FUZZ_SEED=<n>`, which replays it.
+
 To measure how long reading a large `.ods` takes and how much memory it peaks at, generate a file once and read it in a fresh process each time:
 
 ```bash

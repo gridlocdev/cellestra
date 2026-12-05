@@ -135,6 +135,31 @@ describe('text boxes in the app', () => {
     measured = 0;
   });
 
+  it('the Name Box leaves a selected box for the cells, even going to the cell it was selected from', async () => {
+    // Found by random use (random-ui.spec.ts, FUZZ_SEED=1 and 13): the box stayed selected, or was selected again
+    // on the way back to that cell, and the Name Box and the formula bar showed the box instead of the cell.
+    const { app } = await setUp();
+    addNote(app, 'x');
+    expect(app.objects.selected.value).toEqual(['Note']);
+    expect(app.goTo('A1')).toBe(true);
+    expect(app.objects.selected.value).toEqual([]);
+    app.objects.select(['Note']);
+    expect(app.goTo('B2')).toBe(true);
+    expect(app.goTo('A1')).toBe(true);
+    expect(app.objects.selected.value).toEqual([]);
+  });
+
+  it('cells moved away by anything end the pick, so coming back to them selects no object', async () => {
+    const { app } = await setUp();
+    addNote(app, 'x');
+    const from = app.selection.active.peek();
+    // A command moves the cell cursor without going through the grid or the Name Box.
+    app.selection.select(from.row + 3, from.column + 1);
+    expect(app.objects.selected.value).toEqual([]);
+    app.selection.select(from.row, from.column);
+    expect(app.objects.selected.value).toEqual([]);
+  });
+
   it('the Text Box commands wait for a text box', async () => {
     const { app, catalog } = await setUp();
     const enabled = (id: string) => catalog.isEnabled(catalog.get(id)!);

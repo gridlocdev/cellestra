@@ -7,18 +7,32 @@ import type { OdsPackage } from './odsPackage.ts';
 import { Draw, Xlink } from './odsXmlNames.ts';
 
 /**
- * Each chart as it was read or last written, by its definition, so a save rewrites the chart object only when the chart was edited: an object
- * holds much the model does not (styles, a wall, a local table), and another editor may have added it.
+ * What each chart object in a package holds, by package and part, so a save rewrites a chart object only when
+ * its chart changed: an object holds much the model does not (styles, a wall, a local table), and another
+ * editor may have added it. Kept by part, not by chart: undo puts back an earlier definition that was
+ * written once, but the part may hold a later one since.
  */
-const writtenCharts = new WeakMap<object, string>();
+const writtenParts = new WeakMap<OdsPackage, Map<string, string>>();
+
+/** Each chart's state as last read or saved, by its definition. */
+const chartStates = new WeakMap<ChartDefinition, string>();
+
+function partsOf(pkg: OdsPackage): Map<string, string> {
+  let parts = writtenParts.get(pkg);
+  if (!parts) {
+    parts = new Map();
+    writtenParts.set(pkg, parts);
+  }
+  return parts;
+}
 
 /** A floating chart's state when it was read, by the frame it was read from. */
 const readCharts = new WeakMap<XmlElement, string>();
 
-/** Every chart in the workbook, with the key its written state is kept under. */
-function* allCharts(workbook: Workbook): Generator<{ chart: ChartDefinition; key: object }> {
+/** Every floating chart in the workbook. */
+function* allCharts(workbook: Workbook): Generator<ChartDefinition> {
   for (const sheet of workbook.worksheets) {
-    for (const o of sheet.objects) if (o.kind === 'chart') yield { chart: o.chart, key: o.chart };
+    for (const o of sheet.objects) if (o.kind === 'chart') yield o.chart;
   }
 }
 
@@ -37,7 +51,8 @@ export const OdsCharts = {
   writeObjects(workbook: Workbook, pkg: OdsPackage): string[] {
     const dirs: string[] = [];
     const used = new Set<string>();
-    for (const { chart } of allCharts(workbook)) {
+    const parts = partsOf(pkg);
+    for (const chart of allCharts(workbook)) {
       if (chart.objectName.length === 0) continue;
       // Two charts can't share one object: the first keeps it.
       if (used.has(chart.objectName)) chart.objectName = '';
@@ -45,7 +60,7 @@ export const OdsCharts = {
     }
 
     let counter = 1;
-    for (const { chart, key } of allCharts(workbook)) {
+    for (const chart of allCharts(workbook)) {
       if (!chart.objectName) {
         let name: string;
         for (;;) {
@@ -61,10 +76,11 @@ export const OdsCharts = {
       // A table-bound chart is written with the table's current ranges, so other readers plot it.
       const written = ChartTableBinding.materialize(workbook, chart);
       const state = JSON.stringify(written);
-      if (writtenCharts.get(key) !== state || !pkg.contains(part)) {
+      if (parts.get(part) !== state || !pkg.contains(part)) {
         pkg.setText(part, ChartDocument.buildContent(written));
-        writtenCharts.set(key, state);
+        parts.set(part, state);
       }
+      chartStates.set(chart, state);
       dirs.push(chart.objectName);
     }
     return dirs;
@@ -86,7 +102,8 @@ export const OdsCharts = {
     if (!chart) return null;
     chart.objectName = dir;
     const state = JSON.stringify(chart);
-    writtenCharts.set(chart, state);
+    partsOf(pkg).set(`${dir}/content.xml`, state);
+    chartStates.set(chart, state);
     readCharts.set(frame, state);
     return chart;
   },
@@ -97,7 +114,7 @@ export const OdsCharts = {
    */
   unchangedSinceRead(frame: XmlElement, chart: ChartDefinition): boolean {
     const read = readCharts.get(frame);
-    return read !== undefined && writtenCharts.get(chart) === read;
+    return read !== undefined && chartStates.get(chart) === read;
   },
 } as const;
 

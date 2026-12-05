@@ -6,6 +6,7 @@ A spreadsheet editor for OpenDocument spreadsheets (`.ods`). You can use it in y
 
 - **Works with LibreOffice files.** It reads and writes `.ods`, keeps anything it doesn't understand intact, imports and exports CSV and TSV, and opens Excel `.xlsx` files as new `.ods` workbooks.
 - **Formulas like LibreOffice Calc.** 47 functions with the same syntax, automatic recalculation and circular-reference detection.
+- **Charts and text boxes on the sheet.** Charts sit beside the data they plot and redraw as you edit it; text boxes hold formatted notes. Both move, resize and copy, and LibreOffice opens them.
 - **Every command from the keyboard.** `⌘K` opens the command menu and `⌘⇧P` switches sheets.
 
 ## Getting started

@@ -1,4 +1,4 @@
-import { computed, signal, type ReadonlySignal } from '@preact/signals';
+import { computed, effect, signal, type ReadonlySignal } from '@preact/signals';
 import {
   ChartDataResolver,
   CompositeEditCommand,
@@ -9,6 +9,7 @@ import {
   objectNameBase,
   ObjectEditCommands,
   objectRect,
+  plainText,
   SheetDimensions,
   type ChartObject,
   type EditCommand,
@@ -17,8 +18,8 @@ import {
   type ResolvedChart,
   type SheetObject,
 } from '@cellestra/core';
-import { CHART_TYPE_LABELS, nextFrame, textBoxLabel, type SelectionState } from '@cellestra/ui';
-import type { AppController } from './controller.ts';
+import { CHART_TYPE_LABELS, chartPng, nextFrame, textBoxLabel, type SelectionState } from '@cellestra/ui';
+import { BASE_GRID_ZOOM, type AppController } from './controller.ts';
 
 /** How long arrow-key nudges keep merging into one undo step, in ms (PRD §8.21). */
 const NUDGE_MERGE_MS = 1000;
@@ -72,6 +73,14 @@ export class SheetObjects {
 
   constructor(app: AppController) {
     this.#app = app;
+    // Once the cells move away from where the objects were picked (a command, the Name Box), the pick
+    // is over: coming back to those cells later doesn't select the objects again.
+    effect(() => {
+      const picked = this.#picked.value;
+      const cells = app.selection.state.value;
+      if (picked.names.length > 0 && !sameSelection(picked.cells, cells))
+        this.#picked.value = { sheet: '', names: [], cells: null };
+    });
   }
 
   /** The active sheet's objects, back to front. */
@@ -288,19 +297,46 @@ export class SheetObjects {
 
   // ── Clipboard ────────────────────────────────────────────────────────────
 
-  /** Copy (or cut) the selected objects: Cellestra keeps them, the system clipboard gets their names. */
+  /**
+   * Copy (or cut) the selected objects: Cellestra keeps them, and the system clipboard gets them for
+   * other apps as text (a text box's text, any other object's name) plus a PNG of the first chart.
+   */
   copy(cut: boolean, data?: DataTransfer | null): void {
     const sheet = this.#app.sheet;
     const objects = this.selected.peek().map((n) => findObject(sheet.objects, n)!);
     if (objects.length === 0) return;
-    const text = objects.map((o) => o.name).join('\n');
+    const text = objects.map((o) => (o.kind === 'textBox' && plainText(o.box).trim()) || o.name).join('\n');
     this.#clipboard = { sheet: sheet.name, objects, text, pastes: 0 };
     if (data) data.setData('text/plain', text);
-    else
+    // The picture replaces the event's text a moment later, with the text again beside it.
+    const chart = objects.find((o): o is ChartObject => o.kind === 'chart');
+    const pictured = chart !== undefined && this.#writeChart(text, chart);
+    if (!data && !pictured)
       void navigator.clipboard
         ?.writeText(text)
-        .catch((e: unknown) => console.warn('Could not put the object names on the clipboard', e));
+        .catch((e: unknown) => console.warn('Could not put the objects on the clipboard', e));
     if (cut) this.remove();
+  }
+
+  /**
+   * Put `text` and a PNG of `chart` on the system clipboard, where the browser can hold an image
+   * there (Chromium, Safari, Firefox 127 on); false where it can't, so the caller writes the text.
+   */
+  #writeChart(text: string, chart: ChartObject): boolean {
+    const clipboard = navigator.clipboard as Clipboard | undefined;
+    if (typeof ClipboardItem === 'undefined' || typeof clipboard?.write !== 'function') return false;
+    if (typeof ClipboardItem.supports === 'function' && !ClipboardItem.supports('image/png')) return false;
+    const { width, height } = objectRect(this.#app.sheet, chart.frame);
+    // As big as it looks at 100% zoom, as sharp as the screen.
+    const png = chartPng(this.chart(chart), width, height, BASE_GRID_ZOOM * window.devicePixelRatio);
+    const item = new ClipboardItem({
+      'text/plain': new Blob([text], { type: 'text/plain' }),
+      'image/png': png,
+    });
+    void clipboard
+      .write([item])
+      .catch((e: unknown) => console.warn('Could not put the chart on the clipboard as a picture', e));
+    return true;
   }
 
   /** Whether Paste should paste objects: ours are on the clipboard and the system one still says so. */
