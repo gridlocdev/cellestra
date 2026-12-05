@@ -142,16 +142,23 @@ export class SheetObjects {
   focus(): void {
     const name = this.selected.peek().at(-1);
     if (name === undefined) return;
+    const element = () =>
+      [...document.querySelectorAll<HTMLElement>('.cs-object')].find((e) => e.dataset['object'] === name);
+    // From an object (a text box whose edit just ended) take the keyboard now, so a key pressed
+    // before the next frame reaches the object, not the page.
+    const from = document.activeElement;
+    const now = from?.closest('.cs-object') ? element() : undefined;
+    if (now && !this.#app.textBoxes.editing.peek()) {
+      now.focus({ preventScroll: true });
+      return;
+    }
     const was = document.activeElement;
     nextFrame(() => {
       const now = document.activeElement;
       if (now !== was && now !== document.body && !now?.closest('.cs-grid')) return;
       // A text box's text being typed in keeps the keyboard.
       if (this.#app.textBoxes.editing.peek()) return;
-      const el = [...document.querySelectorAll<HTMLElement>('.cs-object')].find(
-        (e) => e.dataset['object'] === name,
-      );
-      el?.focus({ preventScroll: true });
+      element()?.focus({ preventScroll: true });
     });
   }
 

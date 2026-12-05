@@ -1,4 +1,4 @@
-import { normalizeFrame, type ObjectFrame } from '@cellestra/core';
+import { MIN_CHART_HEIGHT, MIN_CHART_WIDTH, normalizeFrame, type ObjectFrame } from '@cellestra/core';
 import type { Axis } from '../grid/axis.ts';
 import { HEADER_HEIGHT, HEADER_WIDTH, type Rect, type Viewport } from '../grid/viewport.ts';
 
@@ -115,7 +115,7 @@ export function movedBox(v: Viewport, box: SheetBox, dx: number, dy: number, key
 export const MIN_DRAG_SIZE = 8;
 
 /** The smallest a drag leaves a chart (PRD §8.18), or its size if it is already smaller. */
-export const MIN_CHART_SIZE = { width: 120, height: 80 } as const;
+export const MIN_CHART_SIZE = { width: MIN_CHART_WIDTH, height: MIN_CHART_HEIGHT } as const;
 
 /**
  * A box with `handle` dragged by (`dx`, `dy`) sheet px; the opposite edge or corner stays put, and
@@ -170,6 +170,29 @@ export function handlePoint(rect: Rect, handle: Handle): { x: number; y: number 
   const x = handle.includes('w') ? rect.x : handle.includes('e') ? rect.x + rect.w : rect.x + rect.w / 2;
   const y = handle.includes('n') ? rect.y : handle.includes('s') ? rect.y + rect.h : rect.y + rect.h / 2;
   return { x, y };
+}
+
+/**
+ * Where a handle is drawn, from its point on the object (`point`, relative to the object's corner):
+ * moved in just far enough that the whole handle (`size` px across) shows inside the pane, whose
+ * edge clips it where the object meets the row or column headers. `offset` is the object's corner
+ * in the pane, and `pane` the pane's size.
+ */
+export function handleInPane(
+  point: { x: number; y: number },
+  offset: { x: number; y: number },
+  pane: { w: number; h: number },
+  size: number,
+): { x: number; y: number } {
+  const half = size / 2;
+  // Only a handle cut by the edge moves in; one further out (an edge scrolled away or under a panel)
+  // stays where it is, clipped, rather than landing on the middle of the object.
+  const clamp = (value: number, from: number, extent: number) => {
+    const at = value + from;
+    if (extent < size || at < -half || at > extent + half) return value;
+    return Math.min(Math.max(value, half - from), extent - half - from);
+  };
+  return { x: clamp(point.x, offset.x, pane.w), y: clamp(point.y, offset.y, pane.h) };
 }
 
 /** The cursor a handle shows with a mouse. */

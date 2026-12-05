@@ -76,6 +76,27 @@ export type ChartTablePlan =
 export const NEW_CHART_WIDTH = 480;
 export const NEW_CHART_HEIGHT = 288;
 
+/** The smallest a chart can be, in px (PRD §8.18). */
+export const MIN_CHART_WIDTH = 120;
+export const MIN_CHART_HEIGHT = 80;
+
+/** A chart's width and height in px. */
+export interface ChartSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * The size of a new chart that has `available` px of grid width to show in: the default 480 × 288,
+ * or narrower to fit, keeping its 5:3 proportions, and never below the chart minimum.
+ */
+export function newChartSize(available: number): ChartSize {
+  if (!(available < NEW_CHART_WIDTH)) return { width: NEW_CHART_WIDTH, height: NEW_CHART_HEIGHT };
+  const width = Math.max(MIN_CHART_WIDTH, Math.floor(available));
+  const height = Math.max(MIN_CHART_HEIGHT, Math.round((width * NEW_CHART_HEIGHT) / NEW_CHART_WIDTH));
+  return { width, height };
+}
+
 /** The floating chart called `name` on `sheet`, or null. */
 export function findChart(workbook: Workbook, sheet: string, name: string): ChartDefinition | null {
   const found = findObject(workbook.findSheet(sheet)?.objects ?? [], name);
@@ -99,8 +120,11 @@ function coversData(sheet: Worksheet, rect: ObjectRect): boolean {
  * with its top row; when that box covers data, one row below the block, level with its left column;
  * when that covers data too, right of the block anyway.
  */
-export function chartFrameBeside(sheet: Worksheet, block: CellRange): ObjectFrame {
-  const size = { width: NEW_CHART_WIDTH, height: NEW_CHART_HEIGHT };
+export function chartFrameBeside(
+  sheet: Worksheet,
+  block: CellRange,
+  size: ChartSize = { width: NEW_CHART_WIDTH, height: NEW_CHART_HEIGHT },
+): ObjectFrame {
   const right = {
     ...size,
     left: linePosition(sheet, 'column', block.right + 2),
@@ -121,18 +145,26 @@ export const ChartEditCommands = {
   /**
    * Insert ▸ Chart: a chart of `range` on `sheetName` (`chartFromRange`), placed beside the block it
    * plots, as one undo step. `range` is the selection, or the current region around a single cell.
+   * `size` sets the chart's size there (default 480 × 288); `frame` places it instead.
    */
   insert(
     workbook: Workbook,
     sheetName: string,
     range: CellRange,
-    options: { readonly name?: string; readonly frame?: ObjectFrame; readonly chart?: ChartDefinition } = {},
+    options: {
+      readonly name?: string;
+      readonly frame?: ObjectFrame;
+      readonly size?: ChartSize;
+      readonly chart?: ChartDefinition;
+    } = {},
   ): { readonly command: EditCommand; readonly name: string } {
     const sheet = requireSheet(workbook, sheetName);
     const block = range.isSingleCell ? DataRegion.currentRegion(sheet, range.top, range.left) : range;
     const chart = options.chart ?? ChartEditCommands.chartFromRange(workbook, sheetName, block);
     const name = options.name?.trim() || nextObjectName(sheet.objects, 'Chart');
-    const frame = options.frame ?? chartFrameBeside(sheet, plottedBlock(workbook, sheetName, chart) ?? block);
+    const frame =
+      options.frame ??
+      chartFrameBeside(sheet, plottedBlock(workbook, sheetName, chart) ?? block, options.size);
     const object: SheetObject = { kind: 'chart', name, frame, chart, source: null };
     return { command: ObjectEditCommands.add(sheetName, object, 'Insert Chart'), name };
   },

@@ -17,6 +17,7 @@ import {
   frameOf,
   HANDLES,
   handleCursor,
+  handleInPane,
   handlePoint,
   MIN_CHART_SIZE,
   MIN_DRAG_SIZE,
@@ -136,6 +137,10 @@ const KEPT_ICONS: Record<string, string> = {
   chart: 'chart-column',
   object: 'square-dashed',
 };
+
+/** A handle's drawn size in px, with a mouse and with a finger: `.cs-object-handle` in objects.css. */
+const HANDLE_SIZE = 8;
+const TOUCH_HANDLE_SIZE = 12;
 
 const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 
@@ -483,7 +488,12 @@ export function ObjectLayer({ host, viewport, scrollBy }: ObjectLayerProps) {
                 {on &&
                   selected.length === 1 &&
                   HANDLES.map((h) => {
-                    const p = handlePoint({ x: 0, y: 0, w: r.w, h: r.h }, h);
+                    const p = handleInPane(
+                      handlePoint({ x: 0, y: 0, w: r.w, h: r.h }, h),
+                      { x: r.x - rect.x, y: r.y - rect.y },
+                      rect,
+                      touch ? TOUCH_HANDLE_SIZE : HANDLE_SIZE,
+                    );
                     return (
                       <div
                         key={h}

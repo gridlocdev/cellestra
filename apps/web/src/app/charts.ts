@@ -3,6 +3,7 @@ import { cloneChart, type ChartAggregate, type ChartDefinition, type ChartType }
 import {
   ChartChecks,
   ChartEditCommands,
+  newChartSize,
   ChartFields,
   ChartSwap,
   ChartTableBinding,
@@ -11,7 +12,12 @@ import {
   type ChartObject,
   type Worksheet,
 } from '@cellestra/core';
-import { nextFrame } from '@cellestra/ui';
+import { nextFrame, phone } from '@cellestra/ui';
+
+/** The chart panel's width beside the grid, as `.cs-chart-panel` sets it. */
+const CHART_PANEL_WIDTH = 320;
+/** Room left between a new chart and the panel, so its edge and handles show. */
+const BESIDE_MARGIN = 24;
 import type { AppController } from './controller.ts';
 
 /** A chart field being picked on a sheet: the chart to go back to and the field to set. */
@@ -73,7 +79,9 @@ export class SheetCharts {
   insert(): void {
     const app = this.#app;
     const wb = app.session.workbook.peek();
-    const { command, name } = ChartEditCommands.insert(wb, app.sheetName, app.range);
+    const { command, name } = ChartEditCommands.insert(wb, app.sheetName, app.range, {
+      size: newChartSize(this.#roomBeside()),
+    });
     const added = command;
     app.run(added, []);
     if (!app.session.isLastEdit(added)) return;
@@ -81,8 +89,21 @@ export class SheetCharts {
     if (object?.kind === 'chart' && object.chart.series.length === 0)
       app.info('Pick the data in the chart panel: nothing in the selection could be plotted.');
     app.objects.select([name]);
-    // Once the panel has opened beside it (or below, on a phone), scroll the whole chart into the grid left.
-    if (object) nextFrame(() => app.grid.current?.revealFrame(object.frame));
+    // Two frames on, the panel has opened beside it (or below, on a phone) and the grid has measured
+    // what is left: scroll the whole chart into that.
+    if (object) nextFrame(() => nextFrame(() => app.grid.current?.revealFrame(object.frame)));
+  }
+
+  /**
+   * How wide a new chart can be and still show beside the chart panel that opens with it: the grid's
+   * visible width, less the panel's when it opens beside the grid (not on a phone, where it rises
+   * from the bottom) and unless a chart's panel is already open, less a column's margin.
+   */
+  #roomBeside(): number {
+    const pane = this.#app.grid.current?.paneSize();
+    if (!pane) return Infinity;
+    const panelOpens = !phone.peek() && this.target.peek() === null;
+    return pane.width - (panelOpens ? CHART_PANEL_WIDTH : 0) - BESIDE_MARGIN;
   }
 
   /** Replace the target chart (one undo step); `notice` announces it with Undo. */

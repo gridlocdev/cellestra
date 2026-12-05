@@ -5,10 +5,14 @@ export { CellSnapshots } from './cellSnapshots.ts';
 export {
   chartFrameBeside,
   ChartEditCommands,
+  type ChartSize,
   type ChartTablePlan,
   findChart,
+  MIN_CHART_HEIGHT,
+  MIN_CHART_WIDTH,
   NEW_CHART_HEIGHT,
   NEW_CHART_WIDTH,
+  newChartSize,
   seedChartFromRange,
 } from './chartEditCommands.ts';
 export { DUPLICATE_OFFSET, ObjectEditCommands, type ObjectOrder } from './objectEditCommands.ts';

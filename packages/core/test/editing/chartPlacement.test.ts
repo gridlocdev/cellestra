@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chartFrameBeside, ChartEditCommands } from '../../src/editing/chartEditCommands.ts';
+import { chartFrameBeside, ChartEditCommands, newChartSize } from '../../src/editing/chartEditCommands.ts';
 import { EditHistory } from '../../src/editing/editHistory.ts';
 import { CellRange } from '../../src/model/cellRange.ts';
 import { Workbook } from '../../src/model/workbook.ts';
@@ -51,5 +51,14 @@ describe('ChartEditCommands.insert', () => {
     expect(chart.frame).toMatchObject({ row: 0, column: 3 });
     history.undo();
     expect(sheet.objects).toEqual([]);
+  });
+});
+
+describe('newChartSize', () => {
+  it('is 480 × 288 with room, narrower at 5:3 to fit, and never below 120 × 80', () => {
+    expect(newChartSize(Infinity)).toEqual({ width: 480, height: 288 });
+    expect(newChartSize(600)).toEqual({ width: 480, height: 288 });
+    expect(newChartSize(300)).toEqual({ width: 300, height: 180 });
+    expect(newChartSize(50)).toEqual({ width: 120, height: 80 });
   });
 });

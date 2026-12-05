@@ -22,12 +22,21 @@
 }
 .cs-object-selected {
   cursor: move;
-  box-shadow: 0 0 0 2px var(--cs-accent);
 }
-.cs-object-selected:focus-visible {
-  box-shadow:
-    0 0 0 2px var(--cs-accent),
-    0 0 0 4px var(--cs-focus);
+/* The selection outline is drawn inside the box, over its content: the same 2 px on every side, and never
+   clipped by the pane's edge where the box meets the row and column headers. */
+.cs-object-selected::after,
+.cs-object-editing::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: 2px solid var(--cs-accent);
+  pointer-events: none;
+}
+.cs-object-selected:focus-visible::after,
+.cs-object-editing:focus-within::after {
+  box-shadow: inset 0 0 0 2px var(--cs-focus);
 }
 .cs-object-content {
   position: absolute;
@@ -66,6 +75,8 @@
   box-sizing: border-box;
   background: var(--cs-bg, #fff);
   border: 1px solid var(--cs-accent);
+  /* Above the selection outline. */
+  z-index: 1;
 }
 /* A finger's handle answers 44 px across, round so it reads as a grip. */
 .cs-object-handle-touch {
@@ -101,6 +112,7 @@
   padding: 2px 20px 2px 6px;
   border-radius: 4px;
   pointer-events: auto;
+  z-index: 1;
 }
 @media (pointer: coarse) {
   .cs-object-aggregate {
@@ -164,11 +176,6 @@
 /* The caret shows where typing goes; the box's own ring shows the keyboard is in it. */
 .cs-object-editing {
   cursor: default;
-}
-.cs-object-editing:focus-within {
-  box-shadow:
-    0 0 0 2px var(--cs-accent),
-    0 0 0 4px var(--cs-focus);
 }
 
 /* Insert ▸ Text Box with a mouse: a crosshair over the whole grid while the box is drawn. */

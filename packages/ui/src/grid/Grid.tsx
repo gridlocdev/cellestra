@@ -132,6 +132,8 @@ export interface GridController {
   openList(): boolean;
   /** The top-left cell showing in the scrolling pane (where pasted objects go). */
   topLeft(): { row: number; column: number };
+  /** The scrolling pane's visible size in sheet px at 100% zoom (how big a new object can be and still show). */
+  paneSize(): { width: number; height: number };
   /** Scroll so a cell shows (an object's anchor, when Tab moves to it). */
   revealCell(row: number, column: number): void;
   /** Scroll so an object's whole frame shows, or its top-left corner when it is bigger than the grid. */
@@ -1291,6 +1293,13 @@ export function Grid({
       topLeft: () => {
         const v = state.current.viewport ?? viewport();
         return { row: v.rowAt(v.paneY), column: v.columnAt(v.paneX) };
+      },
+      paneSize: () => {
+        const v = state.current.viewport ?? viewport();
+        return {
+          width: Math.max(0, (v.width - v.paneX) / v.zoom),
+          height: Math.max(0, (v.height - v.paneY) / v.zoom),
+        };
       },
       revealCell: (row, column) => reveal(row, column),
       revealFrame: (frame) => {

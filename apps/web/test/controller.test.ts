@@ -10,7 +10,7 @@ import {
   Workbook,
 } from '@cellestra/core';
 import { effect } from '@preact/signals';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
   CELL_PAD_X,
   ConflictError,
@@ -494,6 +494,10 @@ describe('grid focus at launch', () => {
     const app = await makeApp();
     const body = {};
     const doc = globalThis.document as unknown as { body: unknown; activeElement: unknown };
+    const before = { body: doc.body, activeElement: doc.activeElement };
+    onTestFinished(() => {
+      Object.assign(doc, before);
+    });
     doc.body = body;
     const focus = vi.fn();
     app.grid.current = {
@@ -505,6 +509,7 @@ describe('grid focus at launch', () => {
       revealActive: () => {},
       openList: () => false,
       topLeft: () => ({ row: 0, column: 0 }),
+      paneSize: () => ({ width: 1000, height: 600 }),
       revealCell: () => {},
       revealFrame: () => {},
     };
