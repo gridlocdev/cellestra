@@ -2,7 +2,13 @@ import { readFileSync } from 'node:fs';
 import { CellValue, OdsWriter, Workbook } from '@cellestra/core';
 import { signal } from '@preact/signals';
 import { describe, expect, it, vi } from 'vitest';
-import { WorkbookSession, type DocumentRef, type FileStore, type OpenedDocument } from '@cellestra/ui';
+import {
+  ConflictError,
+  WorkbookSession,
+  type DocumentRef,
+  type FileStore,
+  type OpenedDocument,
+} from '@cellestra/ui';
 import { DocumentLifecycle } from '../src/app/documentLifecycle.ts';
 import type { LifecycleHost } from '../src/app/lifecycleHost.ts';
 import type { DocumentStores } from '../src/app/documentStores.ts';
@@ -25,6 +31,13 @@ class SlowStore {
   async reload(ref: DocumentRef): Promise<OpenedDocument> {
     return { ref: { ...ref, version: 'v-disk' }, bytes: this.reloadBytes };
   }
+  readonly renames: { ref: DocumentRef; name: string }[] = [];
+  renameError: unknown = null;
+  async rename(ref: DocumentRef, name: string): Promise<DocumentRef> {
+    this.renames.push({ ref, name });
+    if (this.renameError) throw this.renameError;
+    return { ...ref, name, id: `r:${name}` };
+  }
 }
 
 function odsWith(text: string): Uint8Array {
@@ -39,9 +52,12 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 function setup(overrides: Partial<LifecycleHost> = {}) {
   const session = new WorkbookSession();
   const store = new SlowStore();
+  /** Set `renamable.on` to false for a store that can't rename (a browser upload). */
+  const renamable = { on: true };
   const stores = {
     storeFor: () => store as unknown as FileStore,
-    canSaveInPlace: () => true,
+    canRename: () => renamable.on,
+    canSaveInPlace: () => renamable.on,
     primary: { saveAs: vi.fn(), pick: vi.fn() },
   } as unknown as DocumentStores;
   const native = { watch: vi.fn(), confirmClose: vi.fn(), cancelClose: vi.fn() };
@@ -65,6 +81,7 @@ function setup(overrides: Partial<LifecycleHost> = {}) {
     error: (e) => errors.push(e instanceof Error ? e.message : String(e)),
     recovery: { clear: vi.fn(async () => {}), keepAside: vi.fn(async () => {}) },
     remember: async () => {},
+    renamedFile: vi.fn(async () => {}),
     replaced: () => {},
     reloadInPlace: (run) => run(),
     ...overrides,
@@ -74,7 +91,7 @@ function setup(overrides: Partial<LifecycleHost> = {}) {
     session.activeSheet.peek().setValue(3, 3, CellValue.text(text));
     session.touch();
   };
-  return { session, store, host, lifecycle, native, desktop, errors, edit };
+  return { session, store, host, lifecycle, native, desktop, errors, edit, renamable, stores };
 }
 
 function openedDoc(name: string, text = name): OpenedDocument {
@@ -125,6 +142,92 @@ describe('saving', () => {
     await flush();
     store.writes[2]!.finish();
     expect(await resumed).toBe(true);
+  });
+});
+
+describe('renaming (PRD §6.1)', () => {
+  it('renames the file and keeps unsaved edits unsaved', async () => {
+    const notices: string[] = [];
+    const { lifecycle, session, store, host, edit } = setup({ info: (t) => notices.push(t) });
+    lifecycle.adopt(openedDoc('a.ods'));
+    edit('changed');
+    expect(await lifecycle.rename('Budget 2027')).toBeNull();
+    expect(store.renames.map((r) => r.name)).toEqual(['Budget 2027.ods']);
+    expect(session.document.peek()).toMatchObject({ name: 'Budget 2027.ods', id: 'r:Budget 2027.ods' });
+    expect(session.title.peek()).toBe('Budget 2027.ods');
+    expect(session.modified.peek()).toBe(true);
+    expect(host.renamedFile).toHaveBeenCalledWith(ref('a.ods'), session.document.peek());
+    expect(notices.at(-1)).toBe("Renamed the file to Budget 2027.ods. Your changes aren't saved yet.");
+  });
+
+  it('waits for a save in flight, so the save cannot land under the old name', async () => {
+    const { lifecycle, session, store, edit } = setup();
+    lifecycle.adopt(openedDoc('a.ods'));
+    edit('changed');
+    const saving = lifecycle.save();
+    const renaming = lifecycle.rename('b');
+    await flush();
+    expect(store.renames).toHaveLength(0);
+    store.writes[0]!.finish();
+    await saving;
+    expect(await renaming).toBeNull();
+    expect(store.renames[0]!.ref.version).toBe('v2');
+    expect(session.document.peek()).toMatchObject({ name: 'b.ods', version: 'v2' });
+  });
+
+  it('says the changes are saved when there were none left to save', async () => {
+    const notices: string[] = [];
+    const { lifecycle } = setup({ info: (t) => notices.push(t) });
+    lifecycle.adopt(openedDoc('a.ods'));
+    await lifecycle.rename('b');
+    expect(notices.at(-1)).toBe('Renamed the file to b.ods');
+  });
+
+  it('refuses a bad name and does nothing for the same name, without asking the store', async () => {
+    const { lifecycle, session, store } = setup();
+    lifecycle.adopt(openedDoc('a.ods'));
+    expect(await lifecycle.rename('  ')).toBe('Type a name.');
+    expect(await lifecycle.rename('a/b')).toMatch(/can’t contain/);
+    expect(await lifecycle.rename('a.ods')).toBeNull();
+    expect(store.renames).toHaveLength(0);
+    expect(session.title.peek()).toBe('a.ods');
+  });
+
+  it('says why when another file has the name or LibreOffice has the file open', async () => {
+    const { lifecycle, session, store } = setup();
+    lifecycle.adopt(openedDoc('a.ods'));
+    store.renameError = new ConflictError('exists', 'exists');
+    expect(await lifecycle.rename('b')).toBe('There is already a file called b.ods in that folder.');
+    store.renameError = new ConflictError('locked', 'locked');
+    expect(await lifecycle.rename('b')).toBe('a.ods is open in LibreOffice. Close it there, then rename it.');
+    expect(session.document.peek()?.name).toBe('a.ods');
+  });
+
+  it('names a file the store cannot rename for its next save, and leaves the file alone', async () => {
+    const notices: string[] = [];
+    const { lifecycle, session, store, renamable, stores } = setup({ info: (t) => notices.push(t) });
+    lifecycle.adopt(openedDoc('a.ods'));
+    renamable.on = false;
+    expect(await lifecycle.rename('b')).toBeNull();
+    expect(store.renames).toHaveLength(0);
+    expect(session.document.peek()).toBeNull();
+    expect(session.title.peek()).toBe('b.ods');
+    expect(notices.at(-1)).toBe(
+      "Named the workbook b.ods. This browser can't rename a.ods, so that file stays as it is, and Save makes a new file called b.ods.",
+    );
+    const saveAs = vi.mocked(stores.primary.saveAs).mockResolvedValue(null);
+    await lifecycle.save();
+    expect(saveAs.mock.calls[0]![0]).toBe('b.ods');
+  });
+
+  it('names a new workbook, and says it is not saved', async () => {
+    const notices: string[] = [];
+    const { lifecycle, session } = setup({ info: (t) => notices.push(t) });
+    lifecycle.adopt(openedDoc('a.ods'));
+    await lifecycle.newDocument();
+    expect(await lifecycle.rename('Plans')).toBeNull();
+    expect(session.title.peek()).toBe('Plans.ods');
+    expect(notices.at(-1)).toBe("Named the workbook Plans.ods. It isn't saved yet: Save puts it in a file.");
   });
 });
 

@@ -83,7 +83,7 @@ describe('save state and calculation badge', () => {
     expect(saveStateText(false, true, at)).toBe('Saved 09:05');
     expect(saveStateText(true, true, at)).toBe('Edited');
     expect(saveStateText(true, false, null)).toBe('Not saved');
-    expect(saveStateText(false, false, null)).toBe('');
+    expect(saveStateText(false, false, null)).toBe('Not saved');
   });
 
   it('labels the calculation mode', () => {
@@ -97,6 +97,6 @@ describe('titleSaveState', () => {
     expect(titleSaveState(true, true)).toBe('Edited');
     expect(titleSaveState(true, false)).toBe('Not saved');
     expect(titleSaveState(false, true)).toBe('Saved');
-    expect(titleSaveState(false, false)).toBe('');
+    expect(titleSaveState(false, false)).toBe('Not saved');
   });
 });

@@ -62,6 +62,12 @@ class FakeStore implements FileStore {
   canSaveInPlace(): boolean {
     return true;
   }
+  canRename(): boolean {
+    return true;
+  }
+  async rename(ref: DocumentRef, name: string): Promise<DocumentRef> {
+    return { ...ref, name, id: `docs:${name}` };
+  }
   async reload(ref: DocumentRef): Promise<OpenedDocument> {
     await this.reloadGate;
     return { ref: { ...ref, version: this.reloadVersion }, bytes: this.reloadBytes };

@@ -62,6 +62,7 @@ export const Channels = {
   readFile: 'cellestra:read-file',
   saveFile: 'cellestra:save-file',
   saveDialog: 'cellestra:save-dialog',
+  renameFile: 'cellestra:rename-file',
   setDocumentState: 'cellestra:document-state',
   setMenu: 'cellestra:set-menu',
   setTitleBarHeight: 'cellestra:title-bar-height',
@@ -85,3 +86,7 @@ export const Channels = {
 
 /** Thrown (as an IPC error message prefix) when the file changed on disk since it was opened. */
 export const CONFLICT = 'CELLESTRA_CONFLICT';
+/** Thrown (as a prefix) when a rename finds another file with the new name. */
+export const EXISTS = 'CELLESTRA_EXISTS';
+/** Thrown (as a prefix) when a rename finds LibreOffice's lock file beside the file. */
+export const LOCKED = 'CELLESTRA_LOCKED';

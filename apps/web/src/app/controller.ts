@@ -77,6 +77,7 @@ import {
   csvLosses,
   darkPalette,
   forgetRecent,
+  forgetRecentFile,
   keepRecoveryAside,
   lightPalette,
   nativeBridge,
@@ -89,6 +90,8 @@ import {
   fitCsvColumns,
   fittedColumnWidths,
   saveRecovery,
+  splitFileName,
+  phone,
   after,
   debounce,
   every,
@@ -324,6 +327,8 @@ export class AppController {
   readonly recentOpen = signal(false);
   /** The File sheet, from the workbook's name in the phone header (PRD §6.9). */
   readonly fileSheetOpen = signal(false);
+  /** The workbook's name is being edited where the layout shows it (PRD §6.1). */
+  readonly renamingDocument = signal(false);
   /** The open sheet-tab menu: a sheet's (its tab or its row in a group list) or a group tab's. */
   readonly tabMenu = signal<
     (({ kind: 'sheet'; index: number } | { kind: 'group'; name: string }) & { x: number; y: number }) | null
@@ -443,6 +448,10 @@ export class AppController {
       error: (e) => this.error(e),
       recovery: { clear: () => clearRecovery(), keepAside: keepRecoveryAside },
       remember: (ref) => this.remember(ref),
+      renamedFile: async (from, to) => {
+        await forgetRecentFile(from);
+        await this.remember(to);
+      },
       replaced: () => {
         this.clearMarquee();
         this.grid.current?.focus();
@@ -646,6 +655,27 @@ export class AppController {
 
   saveAs(format: 'ods' | 'csv' = this.session.format.peek()): Promise<boolean> {
     return this.lifecycle.saveAs(format);
+  }
+
+  /**
+   * Rename…: edit the workbook's name where it is shown, as clicking it does. A phone shows the name
+   * as the File sheet's button, so there it asks in a dialog (PRD §6.1).
+   */
+  async startRenameDocument(): Promise<void> {
+    if (!phone.peek()) {
+      this.renamingDocument.value = true;
+      return;
+    }
+    const { stem } = splitFileName(this.session.title.peek());
+    const typed = await this.prompt('Rename Workbook', 'Name', stem);
+    if (typed === null) return;
+    const problem = await this.renameDocument(typed);
+    if (problem) this.error(problem);
+  }
+
+  /** Give the workbook the name typed. Resolves to why it couldn't, or null. */
+  renameDocument(typed: string): Promise<string | null> {
+    return this.lifecycle.rename(typed);
   }
 
   /**

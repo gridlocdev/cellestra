@@ -65,6 +65,18 @@ export class BrowserStore implements FileStore, FilePicker {
     return this.capabilities.saveInPlace && ref.handle !== undefined;
   }
 
+  /**
+   * A browser can't rename a file it was given. Even with a handle, `move` would replace another file
+   * of that name without asking, and the browser can't tell whether there is one.
+   */
+  canRename(): boolean {
+    return false;
+  }
+
+  rename(): Promise<DocumentRef> {
+    return Promise.reject(new Error('The browser can’t rename files.'));
+  }
+
   async pick(): Promise<OpenedDocument | null> {
     if (this.win.showOpenFilePicker) {
       try {

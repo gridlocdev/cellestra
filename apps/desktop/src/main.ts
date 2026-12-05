@@ -15,6 +15,8 @@ import {
   Channels,
   CONFLICT,
   type DocumentState,
+  EXISTS,
+  LOCKED,
   type NativeFile,
   type NativeMenuItem,
   type PrintPaper,
@@ -29,9 +31,12 @@ import {
   saveAsMismatch,
   spreadsheetFormat,
   PathGrants,
+  renamedPath,
+  renameNoReplace,
   spreadsheetArgs,
   watchFile,
   withFileLock,
+  withFileLocks,
   pdfExportTarget,
   readLockFile,
   writeAtomic,
@@ -323,6 +328,25 @@ async function writeNative(
   });
 }
 
+/**
+ * Give a granted file a new name in its folder (PRD §6.1). Never replaces another file, and leaves a
+ * file LibreOffice has open alone. The new path is granted, so the renderer can save and watch it.
+ */
+async function renameNative(p: string, name: unknown): Promise<SavedFile> {
+  if (!isWritablePath(p)) forbidden();
+  const target = renamedPath(p, name);
+  return withFileLocks([p, target], async () => {
+    if ((await readLockFile(p)) !== null) throw new Error(`${LOCKED}: the file is open in LibreOffice`);
+    if ((await renameNoReplace(p, target)) === 'exists')
+      throw new Error(`${EXISTS}: another file has that name`);
+    const [bytes, s] = await Promise.all([readFile(target), stat(target)]);
+    grants.grant(target);
+    knownMtime.set(target, s.mtimeMs);
+    addRecent(target);
+    return { path: target, name: path.basename(target), modified: s.mtimeMs, version: contentVersion(bytes) };
+  });
+}
+
 function toTemplate(items: readonly NativeMenuItem[], win: BrowserWindow): MenuItemConstructorOptions[] {
   return items.map((item): MenuItemConstructorOptions => {
     if (item.type === 'separator') return { type: 'separator' };
@@ -429,6 +453,10 @@ function registerIpc(): void {
   ipcMain.handle(Channels.saveFile, (e, p: unknown, bytes: Uint8Array, expected: unknown, force: boolean) => {
     if (!trusted(e) || !grants.has(p)) forbidden();
     return writeNative(p, bytes, typeof expected === 'string' ? expected : null, force);
+  });
+  ipcMain.handle(Channels.renameFile, (e, p: unknown, name: unknown) => {
+    if (!trusted(e) || !grants.has(p)) forbidden();
+    return renameNative(p, name);
   });
   ipcMain.handle(Channels.saveDialog, async (e, suggestedName: string, bytes: Uint8Array) => {
     if (!trusted(e)) forbidden();

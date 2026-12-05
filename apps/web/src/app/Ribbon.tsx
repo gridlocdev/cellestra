@@ -8,7 +8,6 @@ import {
   presetIndex,
   region,
   ROVING_GROUP,
-  titleSaveState,
   rovingItem,
   rovingStep,
   takeFocus,
@@ -16,6 +15,7 @@ import {
   type CommandCatalog,
 } from '@cellestra/ui';
 import type { AppController } from './controller.ts';
+import { DocumentName } from './DocumentName.tsx';
 import './ribbon.css';
 
 /**
@@ -107,7 +107,6 @@ export function Ribbon({
   void app.isDark.value;
   const collapsed = app.ribbonCollapsed.value;
   const ctx: Ctx = { app, catalog };
-  const status = titleSaveState(s.modified.value, s.document.value !== null);
 
   return (
     <div class="rb">
@@ -117,8 +116,7 @@ export function Ribbon({
             <rect x="3" y="3" width="18" height="18" rx="3" />
             <path d="M3 9h18M3 15h18M9 3v18" />
           </svg>
-          <span class="rb-name">{s.title.value}</span>
-          {status && <span class="rb-status">{status}</span>}
+          <DocumentName app={app} class="rb-name" />
         </div>
 
         <div
@@ -382,6 +380,7 @@ function FileTab(ctx: Ctx) {
             <Small {...ctx} id="file.revert" label="Revert" />
           </Col>
           <Col>
+            <Small {...ctx} id="file.rename" label="Rename…" />
             <Small {...ctx} id="file.close" label="Close" />
           </Col>
         </div>

@@ -16,6 +16,7 @@ import {
   type LifecycleHost,
   type SaveOutcome,
 } from './lifecycleHost.ts';
+import { exportCsvCopy, prepareRename } from './documentFiles.ts';
 import { step, type Effect, type SaveEvent, type SaveState } from './saveChart.ts';
 
 /** How often a file change on disk that arrived at a bad moment (a dialog, an edit) is tried again. */
@@ -196,6 +197,18 @@ export class DocumentLifecycle {
     return this.#exclusive(() => this.#saveAs(format), true).then((done) => done !== false);
   }
 
+  /** Rename the document (PRD §6.1, `prepareRename`) in the save turn, so no save lands under the old name. */
+  async rename(typed: string): Promise<string | null> {
+    const run = prepareRename(this.#host, this.#session, typed);
+    if (typeof run !== 'function') return run;
+    let problem: string | null = null;
+    await this.#exclusive(async () => {
+      problem = await run();
+      return false;
+    }, true);
+    return problem;
+  }
+
   /**
    * Record a save. `edits` is the session's edit count when the bytes were serialized, and
    * `generation` the session's document generation then: when another document has been opened
@@ -322,7 +335,7 @@ export class DocumentLifecycle {
       if (keep === 'ods') format = 'ods';
     }
     const name = `${base}.${format}`;
-    if (isExport) return this.#export(name);
+    if (isExport) return exportCsvCopy(this.#host, session, name);
     if (!this.#fire('saveAs').includes('pickFile')) return false;
     const edits = session.editCount;
     const generation = session.generation;
@@ -347,19 +360,6 @@ export class DocumentLifecycle {
     } catch (e) {
       this.#host.error(e);
       this.#ended(generation, 'failed');
-      return false;
-    }
-  }
-
-  /** Export a CSV copy. It isn't the document's file, so the save chart doesn't see it. */
-  async #export(name: string): Promise<SaveOutcome> {
-    try {
-      const saved = await this.#host.stores.primary.saveAs(name, this.#session.serialize('csv', name));
-      if (!saved) return false;
-      this.#host.info(`Exported ${saved.name}`);
-      return 'saved';
-    } catch (e) {
-      this.#host.error(e);
       return false;
     }
   }

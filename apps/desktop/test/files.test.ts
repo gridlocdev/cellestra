@@ -24,11 +24,14 @@ import {
   PathGrants,
   pdfExportTarget,
   readLockFile,
+  renamedPath,
+  renameNoReplace,
   saveAsMismatch,
   spreadsheetArgs,
   syncDir,
   watchFile,
   withFileLock,
+  withFileLocks,
   writeAtomic,
 } from '../src/files.ts';
 
@@ -288,5 +291,48 @@ describe('LibreOffice lock files', () => {
     const file = path.join(dir, 'free.ods');
     await writeFile(file, 'ods');
     expect(await readLockFile(file)).toBeNull();
+  });
+});
+
+describe('renaming a file (PRD §6.1)', () => {
+  it('keeps the folder and the extension, and refuses a folder, a hidden name or another type', () => {
+    expect(renamedPath('/docs/a.ods', 'Budget 2027.ods')).toBe(path.join('/docs', 'Budget 2027.ods'));
+    expect(renamedPath('/docs/a.ods', 'b.ODS')).toBe(path.join('/docs', 'b.ODS'));
+    for (const bad of ['', 'b.csv', 'sub/b.ods', '../b.ods', '.b.ods', 'b\tc.ods', 'b\\c.ods', 7])
+      expect(() => renamedPath('/docs/a.ods', bad)).toThrow();
+    expect(() => renamedPath('/docs/a.ods', `${'x'.repeat(260)}.ods`)).toThrow(/too long/);
+  });
+
+  it('renames without replacing another file', async () => {
+    const from = path.join(dir, 'rename-me.ods');
+    const taken = path.join(dir, 'taken.ods');
+    await writeFile(from, 'MINE');
+    await writeFile(taken, 'THEIRS');
+    await expect(renameNoReplace(from, taken)).resolves.toBe('exists');
+    expect(await readFile(taken, 'utf8')).toBe('THEIRS');
+    const to = path.join(dir, 'renamed.ods');
+    await expect(renameNoReplace(from, to)).resolves.toBe('renamed');
+    expect(await readFile(to, 'utf8')).toBe('MINE');
+    await expect(stat(from)).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('renames in place when only the case changes', async () => {
+    const from = path.join(dir, 'case.ods');
+    await writeFile(from, 'C');
+    await expect(renameNoReplace(from, path.join(dir, 'CASE.ods'))).resolves.toBe('renamed');
+    expect(await readFile(path.join(dir, 'CASE.ods'), 'utf8')).toBe('C');
+  });
+
+  it('holds both names, in one order, so two renames the other way round finish', async () => {
+    const order: string[] = [];
+    const a = path.join(dir, 'x.ods');
+    const b = path.join(dir, 'y.ods');
+    await Promise.all([
+      withFileLocks([a, b], async () => void order.push('first')),
+      withFileLocks([b, a], async () => void order.push('second')),
+      withFileLock(b, async () => void order.push('save')),
+    ]);
+    expect(order.toSorted()).toEqual(['first', 'save', 'second']);
+    expect(order.indexOf('first')).toBeLessThan(order.indexOf('second'));
   });
 });

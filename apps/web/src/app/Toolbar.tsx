@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Icon, region, ROVING_GROUP, rovingItem, rovingStep, type CommandCatalog } from '@cellestra/ui';
 import type { AppController } from './controller.ts';
+import { DocumentName } from './DocumentName.tsx';
 
 /** The classic toolbar (without the ribbon): one row of buttons, all from the catalog. */
 const TOOLBAR: readonly (string | '|')[] = [
@@ -123,8 +124,7 @@ export function Toolbar({
       </div>
       {titleInline ? (
         <span class="cs-title">
-          {s.modified.value ? '• ' : ''}
-          {s.title.value}
+          <DocumentName app={app} />
         </span>
       ) : (
         <span class="cs-toolbar-fill" />

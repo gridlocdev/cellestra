@@ -2,7 +2,19 @@
 // right-click does, targets are 44 pt, fields are 16 px, and on a phone the menus, the group list and
 // dialogs open as bottom sheets.
 import type { Locator, Page } from '@playwright/test';
-import { expect, hold, isChromium, openApp, openFile, runCommand, smallText, test } from './fixtures.ts';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import {
+  DATA,
+  expect,
+  hold,
+  isChromium,
+  openApp,
+  openFile,
+  runCommand,
+  smallText,
+  test,
+} from './fixtures.ts';
 
 const PHONE = { width: 390, height: 844 };
 const IPAD_MINI = { width: 744, height: 1133 };
@@ -458,13 +470,29 @@ test.describe('Phones and iPads', () => {
     await expect(sheet).toBeHidden();
     await expect(title).toBeFocused();
     await title.tap();
-    await page.touchscreen.tap(300, 300);
+    await expectSheet(page, sheet);
+    // Above the sheet, which reaches up past the middle of the screen.
+    const top = (await box(sheet)).y;
+    await page.touchscreen.tap(300, top / 2);
     await expect(sheet).toBeHidden();
     await expect(page.getByRole('textbox', { name: 'Cell reference' })).toHaveValue('A1');
     await title.tap();
     await sheet.getByRole('menuitem', { name: 'Settings…' }).tap();
     await expect(sheet).toBeHidden();
     await expect(page.getByRole('dialog', { name: /Settings/ })).toBeVisible();
+  });
+
+  test('on a phone, Rename… in the File sheet renames the workbook in a dialog', async ({ page }) => {
+    await page.getByRole('button', { name: /^budget\.ods.*: File$/ }).tap();
+    await page.getByRole('menu', { name: 'File' }).getByRole('menuitem', { name: 'Rename…' }).tap();
+    const dialog = page.getByRole('dialog', { name: 'Rename Workbook' });
+    const name = dialog.getByRole('textbox', { name: 'Name' });
+    await expect(name).toHaveValue('budget');
+    expect((await box(name)).height).toBeGreaterThanOrEqual(16);
+    await name.fill('Phone budget');
+    await dialog.getByRole('button', { name: 'OK' }).tap();
+    await expect(page.getByRole('button', { name: /^Phone budget\.ods.*: File$/ })).toBeVisible();
+    expect(existsSync(path.join(DATA, 'Phone budget.ods'))).toBe(true);
   });
 
   test('on a phone, the bottom toolbar formats the selection and ⋯ opens every command', async ({ page }) => {

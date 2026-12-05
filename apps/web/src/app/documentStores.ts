@@ -70,6 +70,11 @@ export class DocumentStores {
     return this.storeFor(ref).reload(ref);
   }
 
+  /** Whether Rename can give `ref`'s file itself a new name; when not, only the document is renamed. */
+  canRename(ref: DocumentRef): boolean {
+    return this.storeFor(ref).canRename(ref);
+  }
+
   /** Whether Save writes `ref` back in place; when not, Save asks where (Save As). */
   canSaveInPlace(ref: DocumentRef): boolean {
     const store = this.storeFor(ref);

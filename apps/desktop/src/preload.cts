@@ -31,6 +31,8 @@ contextBridge.exposeInMainWorld('cellestraNative', {
   ): Promise<SavedFile> => ipcRenderer.invoke('cellestra:save-file', path, bytes, expectedVersion, force),
   saveDialog: (suggestedName: string, bytes: Uint8Array): Promise<SavedFile | null> =>
     ipcRenderer.invoke('cellestra:save-dialog', suggestedName, bytes),
+  renameFile: (path: string, name: string): Promise<SavedFile> =>
+    ipcRenderer.invoke('cellestra:rename-file', path, name),
   setDocumentState: (state: DocumentState): void => ipcRenderer.send('cellestra:document-state', state),
   setMenu: (menu: readonly NativeMenuItem[]): void => ipcRenderer.send('cellestra:set-menu', menu),
   setTitleBarHeight: (height: number): void => ipcRenderer.send('cellestra:title-bar-height', height),

@@ -257,6 +257,22 @@ export class WorkbookSession {
     });
   }
 
+  /** The document's file was renamed (PRD §6.1): the same workbook, saved or not, under its new ref. */
+  renamed(ref: DocumentRef): void {
+    this.#document.value = ref;
+  }
+
+  /**
+   * Give the document a name with no file behind it: a new workbook, or one whose file can't be
+   * renamed (a browser upload). It is untitled from here on, so the next Save asks where.
+   */
+  renameUntitled(name: string): void {
+    batch(() => {
+      this.#document.value = null;
+      this.#untitledName.value = name;
+    });
+  }
+
   /** Replace the document with a reloaded copy (external change). Keeps the active sheet when it still exists. */
   reload(bytes: Uint8Array, ref: DocumentRef): void {
     const name = this.activeSheet.peek().name;

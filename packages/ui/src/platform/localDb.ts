@@ -104,8 +104,13 @@ export async function rememberRecent(ref: DocumentRef): Promise<void> {
   }
 }
 
-export async function forgetRecent(entry: RecentEntry): Promise<void> {
+export async function forgetRecent(entry: Pick<RecentEntry, 'key'>): Promise<void> {
   await tx('recent', 'readwrite', (s) => s.delete(entry.key)).catch(() => {});
+}
+
+/** Drop a NAS or desktop file from the recent list, by its ref (it was renamed). */
+export async function forgetRecentFile(ref: DocumentRef): Promise<void> {
+  if (ref.store !== 'browser') await forgetRecent({ key: keyOf(ref) });
 }
 
 export interface RecoverySnapshot {

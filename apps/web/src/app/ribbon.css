@@ -135,7 +135,7 @@
   min-width: 0;
 }
 
-.rb-status {
+.rb-top .cs-doc-state {
   font-size: 0.75rem;
   color: var(--rb-text-2);
   white-space: nowrap;

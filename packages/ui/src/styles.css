@@ -326,13 +326,29 @@ input[type='number']::-webkit-inner-spin-button {
 }
 .cs-toolbar .cs-title {
   flex: 1;
-  text-align: center;
   font-weight: 600;
   color: var(--cs-text-2);
   -webkit-app-region: drag;
+  container-type: inline-size;
+}
+/* Squeezed between the buttons, the name keeps the room: the status bar shows the save state too. */
+@container (max-width: 13rem) {
+  .cs-toolbar .cs-doc-state {
+    display: none;
+  }
+}
+/* Where space runs short, the name shrinks with an ellipsis and its save state stays whole. */
+.cs-title {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+.cs-title > .cs-doc-name,
+.cs-title > .cs-doc-rename {
+  min-width: 0;
 }
 .cs-toolbar-items {
   display: flex;
@@ -373,6 +389,80 @@ input[type='number']::-webkit-inner-spin-button {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* The workbook's name: click to rename it in place (PRD §6.1). */
+.cs-doc-name {
+  display: inline-block;
+  max-width: 100%;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: var(--cs-radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+  cursor: text;
+  -webkit-app-region: no-drag;
+}
+@media (hover: hover) {
+  .cs-doc-name:hover {
+    box-shadow: inset 0 0 0 1px var(--cs-border);
+  }
+}
+.cs-doc-name:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--cs-accent);
+}
+.cs-doc-rename {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: middle;
+  -webkit-app-region: no-drag;
+}
+.cs-doc-rename input {
+  min-width: 6em;
+  max-width: 100%;
+  padding: 2px 5px;
+  border: 0;
+  border-radius: var(--cs-radius);
+  box-shadow: inset 0 0 0 2px var(--cs-accent);
+  background: var(--cs-bg);
+  color: var(--cs-text);
+  font: inherit;
+  outline: none;
+}
+.cs-doc-rename input[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 2px var(--cs-danger);
+}
+.cs-doc-state {
+  flex: none;
+  margin-left: 4px;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--cs-text-2);
+  white-space: nowrap;
+}
+.cs-doc-ext {
+  flex: none;
+  padding-left: 2px;
+  color: var(--cs-text-2);
+  font-weight: 400;
+}
+@media (pointer: coarse) {
+  .cs-doc-name {
+    min-height: 44px;
+  }
+  /* Smaller than 16px, iOS zooms the page in to the field. */
+  .cs-doc-rename input {
+    min-height: 44px;
+    font-size: 1rem;
+  }
 }
 .cs-sep {
   width: 1px;
@@ -1247,7 +1337,7 @@ input[type='number']::-webkit-inner-spin-button {
   .cs-chart-series-ref,
   .cs-chart-more > summary,
   .cs-chart-sample,
-  .rb-status,
+  .cs-doc-state,
   .rb-swatch-reset,
   .rb-table-name,
   .rb-g.small {

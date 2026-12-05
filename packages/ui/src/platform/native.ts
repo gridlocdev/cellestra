@@ -54,6 +54,8 @@ export interface CellestraNative {
     force: boolean,
   ): Promise<SavedFile>;
   saveDialog(suggestedName: string, bytes: Uint8Array): Promise<SavedFile | null>;
+  /** Give a file a new name in its folder, never replacing another. Optional: older desktop builds. */
+  renameFile?(path: string, name: string): Promise<SavedFile>;
   setDocumentState(state: DocumentState): void;
   setMenu(menu: readonly NativeMenuItem[]): void;
   /**
@@ -83,6 +85,10 @@ export interface CellestraNative {
 }
 
 export const CONFLICT = 'CELLESTRA_CONFLICT';
+/** A rename found another file with the new name. */
+export const EXISTS = 'CELLESTRA_EXISTS';
+/** A rename found LibreOffice's lock file beside the file. */
+export const LOCKED = 'CELLESTRA_LOCKED';
 
 /** The Electron bridge, or null in a plain browser. */
 export function nativeBridge(): CellestraNative | null {

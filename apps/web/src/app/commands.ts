@@ -145,6 +145,15 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       global: true,
     },
     {
+      id: 'file.rename',
+      icon: 'pencil',
+      title: 'Rename…',
+      description: 'Give the workbook a new name',
+      group: 'File',
+      run: () => void app.startRenameDocument(),
+      global: true,
+    },
+    {
       id: 'file.download',
       title: 'Download a Copy',
       description: 'Save an .ods copy to this computer',

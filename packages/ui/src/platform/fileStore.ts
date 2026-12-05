@@ -59,6 +59,13 @@ export interface FileStore {
     bytes: Uint8Array,
     opts?: { force?: boolean; ignoreLock?: boolean; background?: boolean },
   ): Promise<DocumentRef>;
+  /** Whether `rename` can give the file itself a new name, in its own folder. */
+  canRename(ref: DocumentRef): boolean;
+  /**
+   * Give the file a new name (`name` keeps the extension) in the same folder. Throws ConflictError
+   * 'exists' when another file has that name and 'locked' when LibreOffice has the file open.
+   */
+  rename(ref: DocumentRef, name: string): Promise<DocumentRef>;
 }
 
 /**

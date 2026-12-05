@@ -1,4 +1,4 @@
-import { CONFLICT, type CellestraNative, type NativeFile, type SavedFile } from './native.ts';
+import { CONFLICT, EXISTS, LOCKED, type CellestraNative, type NativeFile, type SavedFile } from './native.ts';
 import { parseLockFile } from './lockFile.ts';
 import {
   ConflictError,
@@ -43,6 +43,23 @@ export class NativeStore implements FileStore, FilePicker {
       // Errors cross IPC as plain messages; the main process prefixes conflicts with CONFLICT.
       if (e instanceof Error && e.message.includes(CONFLICT))
         throw new ConflictError('changed', 'The file changed on disk since you opened it.');
+      throw e;
+    }
+  }
+
+  canRename(): boolean {
+    return typeof this.bridge.renameFile === 'function';
+  }
+
+  async rename(ref: DocumentRef, name: string): Promise<DocumentRef> {
+    if (!this.bridge.renameFile) throw new Error('This version of the app can’t rename files.');
+    try {
+      return toRef(await this.bridge.renameFile(ref.id, name));
+    } catch (e) {
+      if (e instanceof Error && e.message.includes(EXISTS))
+        throw new ConflictError('exists', `There is already a file called “${name}” in that folder.`);
+      if (e instanceof Error && e.message.includes(LOCKED))
+        throw new ConflictError('locked', 'The file is open in LibreOffice.');
       throw e;
     }
   }

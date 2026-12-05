@@ -3,6 +3,7 @@ import { constants as fsConstants } from 'node:fs';
 import {
   access,
   chown,
+  link,
   mkdir,
   open,
   readdir,
@@ -240,6 +241,44 @@ export class FileApi {
     return this.serialized(await queueKey(full), () => this.writeLocked(full, bytes, opts));
   }
 
+  /**
+   * Rename a spreadsheet in its folder (PRD §6.1). `to` is the new file name, with the same
+   * extension. Refuses a name another file has (409) and a file LibreOffice has open (423); it never
+   * replaces anything. Runs in the write queue of both names, so a save can't land halfway through.
+   */
+  async rename(
+    rootId: string | null,
+    rel: string | null,
+    to: string | null,
+  ): Promise<{ path: string; etag: string }> {
+    const root = this.root(rootId);
+    checkSpreadsheetPath(rel, 'saved');
+    const segments = checkVisiblePath(rel);
+    const name = checkNewName(segments.at(-1) ?? '', to);
+    const newRel = [...segments.slice(0, -1), name].join('/');
+    checkSpreadsheetPath(newRel, 'saved');
+    const full = await this.resolveReal(root, rel);
+    const target = path.join(path.dirname(full), name);
+    const keys = [...new Set([await queueKey(full), await queueKey(target)])].sort();
+    const run = keys.reduceRight<() => Promise<{ path: string; etag: string }>>(
+      (inner, key) => () => this.serialized(key, inner),
+      async () => {
+        try {
+          const s = await stat(full);
+          if (!s.isFile()) throw new ApiError(400, 'Not a file');
+          if (await stat(lockFileOf(full)).catch(() => null))
+            throw new ApiError(423, 'The file is open in LibreOffice');
+          if ((await renameNoReplace(full, target)) === 'exists')
+            throw new ApiError(409, 'A file with that name already exists');
+          return { path: newRel, etag: await this.hashFile(target) };
+        } catch (e) {
+          throw fsError(e);
+        }
+      },
+    );
+    return run();
+  }
+
   /** Run `fn` after every earlier write to `key` has settled, so the If-Match check and the rename are atomic. */
   private async serialized<T>(key: string, fn: () => Promise<T>): Promise<T> {
     const prev = this.writeQueue.get(key) ?? Promise.resolve();
@@ -275,7 +314,7 @@ export class FileApi {
         throw new ApiError(412, 'The file changed on the server since you opened it');
     }
     if (!opts.ignoreLock) {
-      const lock = await stat(path.join(dir, `.~lock.${base}#`)).catch(() => null);
+      const lock = await stat(lockFileOf(full)).catch(() => null);
       if (lock) throw new ApiError(423, 'The file is open in LibreOffice');
     }
 
@@ -313,6 +352,70 @@ export class FileApi {
     return { etag: etagOf(bytes) };
   }
 }
+
+/** LibreOffice's lock file for `full`: `.~lock.<name>#` beside it. */
+function lockFileOf(full: string): string {
+  return path.join(path.dirname(full), `.~lock.${path.basename(full)}#`);
+}
+
+/** The longest file name most file systems take, in UTF-8 bytes. */
+const MAX_NAME_BYTES = 255;
+
+/**
+ * The new name for a rename of the file named `from`: a plain file name (no folder, not hidden, no
+ * control characters) with the same extension, so a rename never changes the format.
+ */
+export function checkNewName(from: string, to: string | null): string {
+  const name = (to ?? '').normalize('NFC');
+  const control = [...name].some((c) => c.charCodeAt(0) < 0x20 || c === '\u007f');
+  if (!name || control || /[/\\]/.test(name) || name.startsWith('.') || name.endsWith('.'))
+    throw new ApiError(400, 'Bad file name');
+  if (Buffer.byteLength(name) > MAX_NAME_BYTES) throw new ApiError(400, 'The file name is too long');
+  if (path.extname(name).toLowerCase() !== path.extname(from).toLowerCase())
+    throw new ApiError(400, 'A rename keeps the file type');
+  return name;
+}
+
+/**
+ * Rename `from` to `to` without replacing a file already called `to`: hard-link the new name (which
+ * fails if it is taken), then drop the old one. Where the volume has no hard links, check and rename.
+ * A change of case on a case-insensitive volume finds the same file at `to` and renames it in place.
+ */
+export async function renameNoReplace(from: string, to: string): Promise<'renamed' | 'exists'> {
+  const [source, existing] = await Promise.all([stat(from), stat(to).catch(() => null)]);
+  if (existing && !(existing.dev === source.dev && existing.ino === source.ino)) return 'exists';
+  if (existing) {
+    await rename(from, to);
+  } else {
+    const linked = await link(from, to).then(
+      () => true,
+      (e: unknown) => {
+        const code = (e as NodeJS.ErrnoException | null)?.code;
+        if (code === 'EEXIST') return 'exists' as const;
+        if (code === undefined || !NO_HARD_LINKS.has(code)) throw e;
+        return false;
+      },
+    );
+    if (linked === 'exists') return 'exists';
+    if (linked) {
+      // The old name couldn't go: drop the new one again, so the file keeps the one name it had.
+      await unlink(from).catch(async (e: unknown) => {
+        await unlink(to).catch((undo: unknown) => {
+          throw new AggregateError([e, undo], `${from} is now also called ${to}`);
+        });
+        throw e;
+      });
+    } else {
+      if (await stat(to).catch(() => null)) return 'exists';
+      await rename(from, to);
+    }
+  }
+  await syncDir(path.dirname(to));
+  return 'renamed';
+}
+
+/** Errors from `link` on volumes without hard links (FAT, exFAT, some SMB shares). */
+const NO_HARD_LINKS = new Set(['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS', 'EXDEV', 'EMLINK']);
 
 /** Errors from fsyncing a folder on platforms or file systems that don't allow it (Windows, some SMB). */
 const DIR_SYNC_UNSUPPORTED = new Set(['EISDIR', 'EPERM', 'EINVAL', 'ENOTSUP', 'EBADF']);
@@ -372,7 +475,7 @@ const LOCK_FILE_MAX_BYTES = 4096;
  * the client can say who has the file open; the server never writes or removes one.
  */
 export async function readLockFile(full: string): Promise<string | null> {
-  const lock = path.join(path.dirname(full), `.~lock.${path.basename(full)}#`);
+  const lock = lockFileOf(full);
   try {
     const h = await open(lock, 'r');
     try {

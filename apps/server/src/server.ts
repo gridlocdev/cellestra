@@ -192,6 +192,8 @@ async function api(
       res.setHeader('ETag', etag);
       return send(res, 200, { etag });
     }
+    case 'POST /api/rename':
+      return send(res, 200, await opts.api.rename(q.get('root'), q.get('path'), q.get('to')));
     default:
       throw new ApiError(404, 'Not found');
   }

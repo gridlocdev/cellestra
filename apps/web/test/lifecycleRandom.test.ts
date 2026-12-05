@@ -93,6 +93,7 @@ class GatedWorld {
       dialogOpen: () => this.asked.length > 0,
       info: () => {},
       error: (e) => this.errors.push(e instanceof Error ? e.message : String(e)),
+      renamedFile: async () => {},
       recovery: { clear: async () => {}, keepAside: async () => {} },
       remember: async () => {},
       replaced: () => {},

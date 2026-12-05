@@ -92,3 +92,35 @@ describe('NasStore.save', () => {
     expect(query[1]!.get('ignoreLock')).toBe('1');
   });
 });
+
+describe('NasStore.rename (PRD §6.1)', () => {
+  const ref = { store: 'nas', name: 'a.ods', id: 'docs:sub/a.ods', version: '"e1"' } as const;
+
+  it('posts the new name and answers with the renamed file', async () => {
+    const calls: { url: string; method: string | undefined }[] = [];
+    const store = new NasStore('/api', (url, init) => {
+      calls.push({ url: String(url), method: init?.method });
+      return Promise.resolve(new Response(JSON.stringify({ path: 'sub/b c.ods', etag: '"e1"' })));
+    });
+    await expect(store.rename(ref, 'b c.ods')).resolves.toEqual({
+      store: 'nas',
+      name: 'b c.ods',
+      id: 'docs:sub/b c.ods',
+      version: '"e1"',
+    });
+    const q = new URL(calls[0]!.url, 'http://nas');
+    expect([calls[0]!.method, q.pathname]).toEqual(['POST', '/api/rename']);
+    expect([q.searchParams.get('root'), q.searchParams.get('path'), q.searchParams.get('to')]).toEqual([
+      'docs',
+      'sub/a.ods',
+      'b c.ods',
+    ]);
+  });
+
+  it('turns a name that is taken and a locked file into conflicts', async () => {
+    const answer = (status: number) =>
+      new NasStore('/api', () => Promise.resolve(new Response(JSON.stringify({ error: 'no' }), { status })));
+    await expect(answer(409).rename(ref, 'b.ods')).rejects.toMatchObject({ reason: 'exists' });
+    await expect(answer(423).rename(ref, 'b.ods')).rejects.toMatchObject({ reason: 'locked' });
+  });
+});

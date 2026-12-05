@@ -47,6 +47,8 @@ const PHONE_TOOLS: readonly string[] = [
 
 /** The File sheet, opened from the workbook's name in the phone header (PRD §6.9). */
 const FILE_SHEET: readonly string[] = [
+  'file.rename',
+  '|',
   'file.new',
   'file.open',
   'file.recent',

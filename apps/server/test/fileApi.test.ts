@@ -16,7 +16,7 @@ import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { FileApi, parseRoots, syncDir } from '../src/fileApi.ts';
+import { checkNewName, FileApi, parseRoots, renameNoReplace, syncDir } from '../src/fileApi.ts';
 import { bindAuthProblem, createServer, defaultStaticDir, hostAllowed, parseHosts } from '../src/server.ts';
 
 let dir: string;
@@ -329,6 +329,60 @@ describe('read and write rules', () => {
     expect(((await res.json()) as { error: string }).error).toMatch(/read-only/);
     expect(await readFile(file, 'utf8')).toBe('keep');
     expect((await stat(file)).mode & 0o777).toBe(0o444);
+  });
+});
+
+describe('rename (PRD §6.1)', () => {
+  const rename = (from: string, to: string) =>
+    fetch(`${base}/api/rename?${new URLSearchParams({ root: 'docs', path: from, to })}`, {
+      method: 'POST',
+      headers: auth,
+    });
+
+  it('renames a file in its folder and answers with the new path and the same ETag', async () => {
+    await writeFile(path.join(dir, 'sub', 'budget.ods'), 'BUDGET');
+    const before = await fetch(`${base}/api/file?root=docs&path=sub/budget.ods`, { headers: auth });
+    const res = await rename('sub/budget.ods', 'Budget 2027.ods');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ path: 'sub/Budget 2027.ods', etag: before.headers.get('etag') });
+    expect(await readFile(path.join(dir, 'sub', 'Budget 2027.ods'), 'utf8')).toBe('BUDGET');
+    await expect(stat(path.join(dir, 'sub', 'budget.ods'))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('never replaces another file, and leaves a file LibreOffice has open alone', async () => {
+    await writeFile(path.join(dir, 'one.ods'), 'ONE');
+    await writeFile(path.join(dir, 'two.ods'), 'TWO');
+    expect((await rename('one.ods', 'two.ods')).status).toBe(409);
+    expect(await readFile(path.join(dir, 'two.ods'), 'utf8')).toBe('TWO');
+    await writeFile(path.join(dir, '.~lock.one.ods#'), '');
+    expect((await rename('one.ods', 'three.ods')).status).toBe(423);
+    expect(await readFile(path.join(dir, 'one.ods'), 'utf8')).toBe('ONE');
+    await rm(path.join(dir, '.~lock.one.ods#'));
+  });
+
+  it('refuses another type, a folder, a hidden name and a missing file', async () => {
+    await writeFile(path.join(dir, 'kept.ods'), 'K');
+    expect((await rename('kept.ods', 'kept.csv')).status).toBe(400);
+    expect((await rename('kept.ods', 'sub/kept.ods')).status).toBe(400);
+    expect((await rename('kept.ods', '../kept.ods')).status).toBe(400);
+    expect((await rename('kept.ods', '.kept.ods')).status).toBe(400);
+    expect((await rename('missing.ods', 'found.ods')).status).toBe(404);
+    expect(await readFile(path.join(dir, 'kept.ods'), 'utf8')).toBe('K');
+  });
+
+  it('checks a new name', () => {
+    expect(checkNewName('a.ods', 'b.ODS')).toBe('b.ODS');
+    expect(() => checkNewName('a.ods', '')).toThrow();
+    expect(() => checkNewName('a.ods', 'tab\tname.ods')).toThrow();
+    expect(() => checkNewName('a.ods', 'back\\slash.ods')).toThrow();
+    expect(() => checkNewName('a.ods', `${'x'.repeat(260)}.ods`)).toThrow(/too long/);
+  });
+
+  it('renames in place when only the case changes', async () => {
+    const from = path.join(dir, 'case.ods');
+    await writeFile(from, 'C');
+    await expect(renameNoReplace(from, path.join(dir, 'CASE.ods'))).resolves.toBe('renamed');
+    expect(await readFile(path.join(dir, 'CASE.ods'), 'utf8')).toBe('C');
   });
 });
 

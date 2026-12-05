@@ -125,20 +125,21 @@ export function clockTime(at: Date): string {
 
 /**
  * The save-state indicator: "Saved 14:05" while the document matches its last save, "Edited" once
- * it doesn't, "Not saved" for a document that has never had a file. Empty for a fresh blank one.
+ * it doesn't, "Not saved" for a document that has no file yet (a name alone isn't a save).
  */
 export function saveStateText(modified: boolean, hasFile: boolean, savedAt: Date | null): string {
-  if (modified) return hasFile ? 'Edited' : 'Not saved';
-  return savedAt ? `Saved ${clockTime(savedAt)}` : '';
+  if (!hasFile) return 'Not saved';
+  if (modified) return 'Edited';
+  return savedAt ? `Saved ${clockTime(savedAt)}` : 'Saved';
 }
 
 /**
- * The title bar's short save state: "Edited" for changes to a file, "Not saved" for changes that
- * have no file yet, "Saved" for a file with none. Empty for a fresh blank workbook.
+ * The short save state beside the workbook's name: "Not saved" while it has no file (new, or named
+ * but never saved), "Edited" for changes to a file, "Saved" for a file with none.
  */
 export function titleSaveState(modified: boolean, hasFile: boolean): string {
-  if (modified) return hasFile ? 'Edited' : 'Not saved';
-  return hasFile ? 'Saved' : '';
+  if (!hasFile) return 'Not saved';
+  return modified ? 'Edited' : 'Saved';
 }
 
 /** The calculation-mode badge. */

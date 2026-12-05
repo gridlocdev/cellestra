@@ -23,13 +23,15 @@ const FILE = 'budget.ods';
 /**
  * Commands skipped, matched against the title of each ⌘K entry:
  * - ones that show the system's file picker or download (Save As, export, import, open, print);
- * - ones that leave this workbook for another (New, Close, Open Recent), so the end check has nothing to compare;
+ * - ones that leave this workbook for another (New, Close, Open Recent) or give its file a new name (Rename…), so
+ *   the end check has nothing to compare;
  * - the clipboard, which in a browser can be the owner's real one.
  */
 const SKIP = [
   /^New$/,
   /^Open/,
   /^Close$/,
+  /^Rename…$/,
   /^Save As/,
   /^Download a Copy$/,
   /^Import CSV/,

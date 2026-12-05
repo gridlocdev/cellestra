@@ -140,6 +140,19 @@ export class NasStore implements FileStore {
     return this.put(root, path, bytes, headers, opts.force ?? false, opts.ignoreLock ?? false);
   }
 
+  canRename(): boolean {
+    return true;
+  }
+
+  async rename(ref: DocumentRef, name: string): Promise<DocumentRef> {
+    const { root, path } = splitId(ref.id);
+    const res = await this.request(`/rename?${new URLSearchParams({ root, path, to: name })}`, {
+      method: 'POST',
+    });
+    const renamed = (await res.json()) as { path: string; etag: string };
+    return { store: 'nas', name, id: `${root}:${renamed.path}`, version: renamed.etag };
+  }
+
   /** Save a new file into a NAS folder; refuses to overwrite unless `overwrite`. */
   saveNew(root: string, path: string, bytes: Uint8Array, overwrite = false): Promise<DocumentRef> {
     return this.put(root, path, bytes, overwrite ? {} : { 'If-None-Match': '*' }, false, false);
@@ -194,6 +207,7 @@ export class NasStore implements FileStore {
         init.method === 'PUT' && message.includes('exists') ? 'exists' : 'changed',
         message,
       );
+    if (res.status === 409) throw new ConflictError('exists', message);
     if (res.status === 423) throw new ConflictError('locked', message);
     const err = new Error(message);
     if (res.status === 404) err.name = 'NotFoundError';

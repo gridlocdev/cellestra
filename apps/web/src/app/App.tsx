@@ -54,6 +54,7 @@ import { GroupDialog } from './GroupDialog.tsx';
 import { NewSheetDialog } from './NewSheetDialog.tsx';
 import { ShortcutsDialog } from './ShortcutsDialog.tsx';
 import { Toolbar } from './Toolbar.tsx';
+import { DocumentName } from './DocumentName.tsx';
 import { FileSheet, PhoneHeader, PhoneToolbar } from './PhoneChrome.tsx';
 
 export function App({ app, catalog }: { readonly app: AppController; readonly catalog: CommandCatalog }) {
@@ -329,12 +330,10 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
  * where the eye finds it first. Elsewhere the native title bar (or the browser tab) shows it.
  */
 function TitleBar({ app }: { readonly app: AppController }) {
-  const s = app.session;
   return (
     <div class="cs-titlebar">
       <span class="cs-title">
-        {s.modified.value ? '• ' : ''}
-        {s.title.value}
+        <DocumentName app={app} />
       </span>
     </div>
   );

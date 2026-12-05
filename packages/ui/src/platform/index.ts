@@ -17,6 +17,8 @@ export {
   type CellestraNative,
   CONFLICT,
   type DocumentState,
+  EXISTS,
+  LOCKED,
   nativeBridge,
   type NativeFile,
   type NativeMenuItem,
@@ -24,9 +26,11 @@ export {
   type SavedFile,
 } from './native.ts';
 export { NativeStore } from './nativeStore.ts';
+export { checkRename, type FileNameParts, type RenameCheck, splitFileName } from './fileName.ts';
 export {
   clearRecovery,
   forgetRecent,
+  forgetRecentFile,
   keepRecoveryAside,
   orphanedRecoveries,
   type RecentEntry,

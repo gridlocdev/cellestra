@@ -1,12 +1,16 @@
 // Opening and saving workbooks on the NAS: the disk is checked with the CLI, not just the screen.
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import {
   contents,
+  DATA,
   enter,
   expect,
   goTo,
   openApp,
   openFile,
   readCell,
+  runCommand,
   save,
   test,
   writeCells,
@@ -85,6 +89,54 @@ test.describe('Files', () => {
     await openFile(page, 'budget.ods');
     await goTo(page, 'B2');
     await expect(contents(page)).toHaveValue('1300');
+  });
+
+  test('clicking the name renames the file on the NAS, and unsaved edits stay unsaved', async ({ page }) => {
+    await openFile(page, 'budget.ods');
+    await enter(page, 'B2', '1300');
+    await page.getByRole('button', { name: /^budget\.ods.*: Rename$/ }).click();
+    const name = page.getByRole('textbox', { name: 'Workbook name' });
+    await expect(name).toBeFocused();
+    await expect(name).toHaveValue('budget');
+    expect(
+      await name.evaluate((el: HTMLInputElement) => el.value.slice(el.selectionStart!, el.selectionEnd!)),
+    ).toBe('budget');
+    await page.keyboard.type('Budget 2027');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveTitle('• Budget 2027.ods — Cellestra');
+    const state = page.locator('.cs-doc-state');
+    await expect(state, 'the save state beside the name').toHaveText('Edited');
+    await expect(page.getByRole('status')).toContainText(
+      "Renamed the file to Budget 2027.ods. Your changes aren't saved yet.",
+    );
+    expect(existsSync(path.join(DATA, 'budget.ods'))).toBe(false);
+    expect(readCell('Budget 2027.ods', 'B2'), 'the edit is not saved by the rename').not.toBe('1300');
+    await save(page);
+    expect(readCell('Budget 2027.ods', 'B2')).toBe('1300');
+    await expect(state).toHaveText('Saved');
+    await runCommand(page, 'New');
+    await runCommand(page, 'Rename…');
+    await page.keyboard.type('Plans');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'Plans.ods: Rename' })).toBeVisible();
+    await expect(state, 'a name alone is not a save').toHaveText('Not saved');
+  });
+
+  test('Rename… refuses a name another file has, and Escape keeps the old name', async ({ page }) => {
+    await openFile(page, 'budget.ods');
+    await runCommand(page, 'Rename…');
+    const name = page.getByRole('textbox', { name: 'Workbook name' });
+    await expect(name).toBeFocused();
+    await page.keyboard.type('empty');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('alert')).toContainText('There is already a file called empty.ods');
+    await expect(name).toBeFocused();
+    await expect(name).toHaveAttribute('aria-invalid', 'true');
+    await page.keyboard.press('Escape');
+    await expect(name).toHaveCount(0);
+    await expect(page).toHaveTitle('budget.ods — Cellestra');
+    expect(existsSync(path.join(DATA, 'budget.ods'))).toBe(true);
+    expect(readCell('empty.ods', 'A1')).toBe('');
   });
 
   test('auto-save writes an edit 30 seconds after the last one', async ({ page }) => {

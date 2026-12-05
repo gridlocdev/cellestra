@@ -4,6 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import {
   access,
   chown,
+  link,
   mkdir,
   open,
   readFile,
@@ -202,6 +203,66 @@ async function realTarget(abs: string): Promise<string> {
   return link === null ? abs : path.resolve(path.dirname(abs), link);
 }
 
+/** The longest file name most file systems take, in UTF-8 bytes. */
+const MAX_NAME_BYTES = 255;
+
+/**
+ * The path a rename of `p` to `name` gives, in the same folder. Refuses a name with a folder in it,
+ * a hidden or control-character name, and another extension: a rename never changes the format.
+ */
+export function renamedPath(p: string, name: unknown): string {
+  if (typeof name !== 'string') throw new Error('Bad file name');
+  const clean = name.normalize('NFC');
+  const control = [...clean].some((c) => c.charCodeAt(0) < 0x20 || c === '\u007f');
+  if (!clean || control || /[/\\]/.test(clean) || clean.startsWith('.') || clean.endsWith('.'))
+    throw new Error('Bad file name');
+  if (Buffer.byteLength(clean) > MAX_NAME_BYTES) throw new Error('The file name is too long');
+  if (path.extname(clean).toLowerCase() !== path.extname(p).toLowerCase())
+    throw new Error('A rename keeps the file type');
+  return path.join(path.dirname(p), clean);
+}
+
+/**
+ * Rename `from` to `to` without replacing a file already called `to`: hard-link the new name (which
+ * fails if it is taken), then drop the old one. Where the volume has no hard links, check and rename.
+ * A change of case on a case-insensitive volume finds the same file at `to` and renames it in place.
+ */
+export async function renameNoReplace(from: string, to: string): Promise<'renamed' | 'exists'> {
+  const [source, existing] = await Promise.all([stat(from), stat(to).catch(() => null)]);
+  if (existing && !(existing.dev === source.dev && existing.ino === source.ino)) return 'exists';
+  if (existing) {
+    await rename(from, to);
+  } else {
+    const linked = await link(from, to).then(
+      () => true,
+      (e: unknown) => {
+        const code = (e as NodeJS.ErrnoException | null)?.code;
+        if (code === 'EEXIST') return 'exists' as const;
+        if (code === undefined || !NO_HARD_LINKS.has(code)) throw e;
+        return false;
+      },
+    );
+    if (linked === 'exists') return 'exists';
+    if (linked) {
+      // The old name couldn't go: drop the new one again, so the file keeps the one name it had.
+      await unlink(from).catch(async (e: unknown) => {
+        await unlink(to).catch((undo: unknown) => {
+          throw new AggregateError([e, undo], `${from} is now also called ${to}`);
+        });
+        throw e;
+      });
+    } else {
+      if (await stat(to).catch(() => null)) return 'exists';
+      await rename(from, to);
+    }
+  }
+  await syncDir(path.dirname(to));
+  return 'renamed';
+}
+
+/** Errors from `link` on volumes without hard links (FAT, exFAT, some SMB shares). */
+const NO_HARD_LINKS = new Set(['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS', 'EXDEV', 'EMLINK']);
+
 const fileLocks = new Map<string, Promise<unknown>>();
 
 /**
@@ -210,8 +271,22 @@ const fileLocks = new Map<string, Promise<unknown>>();
  * and case-folded where the volume usually is case-insensitive (macOS, Windows).
  */
 export async function withFileLock<T>(p: string, fn: () => Promise<T>): Promise<T> {
+  return lockedBy(lockKey(p), fn);
+}
+
+/** `withFileLock` for several files at once (a rename holds both names), taken in one order so two calls can't wait on each other. */
+export async function withFileLocks<T>(paths: readonly string[], fn: () => Promise<T>): Promise<T> {
+  const keys = [...new Set(paths.map(lockKey))].sort();
+  const run = keys.reduceRight<() => Promise<T>>((inner, key) => () => lockedBy(key, inner), fn);
+  return run();
+}
+
+function lockKey(p: string): string {
   const abs = path.resolve(p);
-  const key = process.platform === 'linux' ? abs : abs.normalize('NFC').toLowerCase();
+  return process.platform === 'linux' ? abs : abs.normalize('NFC').toLowerCase();
+}
+
+async function lockedBy<T>(key: string, fn: () => Promise<T>): Promise<T> {
   const prev = fileLocks.get(key) ?? Promise.resolve();
   // Runs after the one before it either way; that one's failure went to its own caller.
   const run = prev.then(fn, fn);

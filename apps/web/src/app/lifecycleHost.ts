@@ -50,6 +50,8 @@ export interface LifecycleHost {
   };
   /** Add a file to the recent files. */
   remember(ref: DocumentRef): Promise<void>;
+  /** A file was renamed: the recent files list it under its new name only. */
+  renamedFile(from: DocumentRef, to: DocumentRef): Promise<void>;
   /** Another document is on screen (opened or new): reset per-document UI and focus the grid. */
   replaced(): void;
   /** Reload the same document's new bytes, keeping the cursor where it was. */
@@ -65,6 +67,16 @@ export function message(e: unknown): string {
 export function isNotFound(e: unknown): boolean {
   if (!(e instanceof Error) && !(e instanceof DOMException)) return false;
   return e.name === 'NotFoundError' || /\bENOENT\b/.test(e.message);
+}
+
+/** Why a rename of `from` to `to` didn't happen. */
+export function renameFailure(e: unknown, from: string, to: string): string {
+  if (e instanceof ConflictError && e.reason === 'exists')
+    return `There is already a file called ${to} in that folder.`;
+  if (e instanceof ConflictError && e.reason === 'locked')
+    return `${from} is open in LibreOffice. Close it there, then rename it.`;
+  if (isNotFound(e)) return `${from} isn't there any more, so it can't be renamed.`;
+  return `${from} couldn't be renamed: ${message(e)}`;
 }
 
 /** What the one message for a failed auto-save says: why it stopped and what restarts it. */
