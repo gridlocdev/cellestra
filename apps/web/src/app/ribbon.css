@@ -51,7 +51,7 @@
 /* --- top bar --- */
 
 /* The name, then the command search, with the tabs on a row below. In the Mac window the tabs move up into
-   the title bar between the name and the search, centred on the window, while everything fits (below). */
+   the title bar, centred between the name and the search, while everything fits (below). */
 .rb {
   container: rb / inline-size;
 }
@@ -96,15 +96,22 @@
   padding: 0 16px;
 }
 
-@container rb (min-width: 56rem) {
+@container rb (min-width: 64rem) {
   .rb-head.mac {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    grid-template-areas: 'top tabs end';
+    display: flex;
     border-bottom: 1px solid var(--rb-line);
   }
+  .rb-head.mac .rb-top {
+    flex: 0 1 auto;
+  }
   .rb-head.mac .rb-tabs {
+    flex: none;
+    margin-inline: auto;
     height: 44px;
     border-bottom: 0;
+  }
+  .rb-head.mac .rb-end {
+    flex: 0 1 auto;
   }
 }
 
@@ -135,7 +142,8 @@
 }
 
 .rb-search {
-  flex: 0 1 280px;
+  flex: 0 1 auto;
+  width: 280px;
   min-width: 140px;
   height: 32px;
   display: flex;
