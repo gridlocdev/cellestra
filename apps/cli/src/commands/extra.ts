@@ -15,6 +15,7 @@ import {
   type Worksheet,
   findObject,
 } from '@cellestra/core';
+import { fitColumns } from '../infra/columnFit.ts';
 import { display, formulaOrValue, pickSheet, resolveCell, resolveRange } from '../infra/cells.ts';
 import { EditSession } from '../infra/editSession.ts';
 import { CliError } from '../infra/errors.ts';
@@ -40,7 +41,7 @@ import {
   type LoadedWorkbook,
 } from '../infra/workspace.ts';
 import { isFlag, type CommandSpec, type Parsed } from '../spec.ts';
-import { dispatch } from './apply.ts';
+import { dispatch, enter } from './apply.ts';
 import { capitalize } from './baseline.ts';
 import { describeChart } from './chartOps.ts';
 import {
@@ -99,17 +100,22 @@ export const importCommand: CommandSpec = {
     const locale = resolveLocale(p.str('--locale'));
     const csv = csvOptions(p.str('--delimiter'));
     const text = readInputText(con, p.arg('csv'));
-    const loaded: LoadedWorkbook = existsSync(target)
-      ? load(con, target, 'ods', locale)
-      : { workbook: Workbook.createNew(), package: null };
+    const created = !existsSync(target);
+    const loaded: LoadedWorkbook = created
+      ? { workbook: Workbook.createNew(), package: null }
+      : load(con, target, 'ods', locale);
     return EditSession.runLoaded(con, loaded, target, locale, p.flag('--json'), (session) => {
       const workbook = session.workbook;
+      // A new workbook holds just the CSV, as opening one in the app does: no empty Sheet1 in front.
+      if (created) workbook.renameSheet(workbook.activeSheet, sheetName);
       const worksheet = workbook.findSheet(sheetName) ?? workbook.addSheet(sheetName);
       session.apply(
         new ImportCsvCommand(worksheet.name, text, { delimiter: csvDelimiter(p.arg('csv'), csv), locale }),
       );
+      const used = worksheet.getUsedRange();
+      if (used) session.beforeSave(() => fitColumns(session, worksheet, used, false));
       session.field('sheet', worksheet.name);
-      session.field('range', worksheet.getUsedRange()?.toString() ?? null);
+      session.field('range', used?.toString() ?? null);
       session.note(`Imported ${worksheet.cellCount} cell(s) into '${worksheet.name}'.`);
     });
   },
@@ -149,16 +155,7 @@ export const put: CommandSpec = {
         let written = 0;
         rows.forEach((row, r) => {
           row.forEach((text, c) => {
-            session.apply(
-              EditCommands.setInput(
-                sheet.name,
-                anchor.row + r,
-                anchor.column + c,
-                text,
-                session.locale,
-                session.workbook,
-              ),
-            );
+            enter(session, sheet, anchor.row + r, anchor.column + c, text);
             written++;
           });
         });
@@ -171,6 +168,7 @@ export const put: CommandSpec = {
                 new CellAddress(anchor.column, anchor.row),
                 new CellAddress(anchor.column + width - 1, anchor.row + rows.length - 1),
               );
+        if (covered) session.beforeSave(() => fitColumns(session, sheet, covered, true));
         session.field('sheet', sheet.name);
         session.field('range', covered?.toString() ?? null);
         session.note(`Wrote ${written} cell(s) at ${address(sheet.name, anchor.row, anchor.column)}.`);

@@ -1,4 +1,6 @@
+import { InputParser } from '../../editing/inputParser.ts';
 import { DateConversion } from '../../formulas/evaluation/dateConversion.ts';
+import { localeInfo } from '../../formulas/evaluation/localeInfo.ts';
 import { Workbook } from '../../model/workbook.ts';
 import type { Worksheet } from '../../model/worksheet.ts';
 import { CellStyles, NumberFormats } from '../../styling/cellStyle.ts';
@@ -95,6 +97,9 @@ export function fillFromCsv(
   const numbers = new LocaleNumberParser(locale);
   const dates = new LocaleDateParser(locale);
   let dateStyleId: number | null = null;
+  // A percent or a currency amount reads as typing it would (5% is 0.05 shown as 5%), one style per format.
+  const formatted = new Map<string, number>();
+  const currency = localeInfo(locale).currencySymbol;
 
   for (let r = 0; r < rows.length; r++) {
     const cells = rows[r]!;
@@ -117,6 +122,21 @@ export function fillFromCsv(
         sheet.setValue(r, c, CellValue.number(date));
         sheet.getOrCreate(r, c).styleId = dateStyleId;
         continue;
+      }
+
+      if (/[%$€£¥¤]/.test(raw) || (currency !== '' && raw.includes(currency))) {
+        const typed = InputParser.parse(raw, locale);
+        if (typed.formula === null && typed.value.kind === 'number' && typed.suggestedFormat) {
+          const code = typed.suggestedFormat.code;
+          let styleId = formatted.get(code);
+          if (styleId === undefined) {
+            styleId = workbook.styles.intern({ ...CellStyles.default, numberFormat: typed.suggestedFormat });
+            formatted.set(code, styleId);
+          }
+          sheet.setValue(r, c, typed.value);
+          sheet.getOrCreate(r, c).styleId = styleId;
+          continue;
+        }
       }
 
       sheet.setValue(r, c, CellValue.text(raw));

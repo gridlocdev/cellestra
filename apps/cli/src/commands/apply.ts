@@ -622,7 +622,13 @@ function setOne(
  * default width widens it, with the text width estimated as `clean-up` does. A value that breaks the cell's validation rule
  * is still written, with a note, so a script can record what it was given (`lint` reports it).
  */
-function enter(session: EditSession, sheet: Worksheet, row: number, column: number, text: string): void {
+export function enter(
+  session: EditSession,
+  sheet: Worksheet,
+  row: number,
+  column: number,
+  text: string,
+): void {
   const width = typedEntryWidth(
     session.workbook,
     sheet,

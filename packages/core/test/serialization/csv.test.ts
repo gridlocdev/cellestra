@@ -145,6 +145,22 @@ describe('Csv', () => {
   });
 });
 
+describe('CSV percents and money (PRD §8.3)', () => {
+  it('read as typing them would: a number with its percent or currency format', () => {
+    const workbook = readCsv('Discount,Price,Note\n5%,"$1,249.50",5%off\n2.5%,$19.99,\n', INVARIANT);
+    const sheet = workbook.activeSheet;
+    const shown = (row: number, column: number) => {
+      const cell = sheet.find(row, column)!;
+      return [CellValue.asNumber(cell.value), workbook.styles.get(cell.styleId).numberFormat.code];
+    };
+    expect(shown(1, 0)).toEqual([0.05, '0%']);
+    expect(shown(2, 0)).toEqual([0.025, '0.0%']);
+    expect(shown(1, 1)).toEqual([1249.5, '$#,##0.00']);
+    expect(shown(2, 1)).toEqual([19.99, '$#,##0.00']);
+    expect(sheet.getValue(1, 2)).toEqual(CellValue.text('5%off'));
+  });
+});
+
 describe('CSV export of a row or column format', () => {
   it('writes a number under a date column format as the date the grid shows', () => {
     const workbook = Workbook.createNew();

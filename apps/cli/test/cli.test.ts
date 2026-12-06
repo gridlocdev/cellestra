@@ -14,8 +14,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  approximateTextMeasurer,
   CellValue,
+  DEFAULT_TEXT_BOX_HEIGHT,
+  Defaults,
   EditRefusedError,
+  FIT_PADDING,
+  Fonts,
   OdsPackage,
   readOds,
   readOdsWithPackage,
@@ -168,10 +173,49 @@ describe('basics', () => {
     const sheet = sheet1(ods, 'Sheet1');
     const blank = Workbook.createNew().worksheets[0]!;
     expect(sheet.getValue(0, 0)).toEqual(CellValue.text('a'));
-    expect(sheet.getColumnWidth(0)).toBe(blank.getColumnWidth(0));
+    // The old width goes; the column is fitted to the CSV's own short values, as the app does.
+    expect(sheet.getColumnWidth(0)).toBeLessThan(blank.getColumnWidth(0));
     expect(sheet.getRowHeight(1)).toBe(blank.getRowHeight(1));
     expect(sheet.merges).toEqual([]);
     expect(sheet.frozenRows).toBe(0);
+  });
+
+  it('import fits each column to what it shows, as opening a CSV in the app does', () => {
+    const ods = path2('orders.ods');
+    const csv = path2('orders.csv');
+    const long = 'Industrial widget assembly kit with spare parts';
+    writeFileSync(
+      csv,
+      `Date,Product,Price,Notes\n2026-01-05,${long},$1249.50,${'x'.repeat(200)}\n2026-02-02,Gasket,$19.99,\n`,
+    );
+    expect(run('import', csv, '--into', ods, '--sheet', 'Orders').exit).toBe(0);
+    const book = read(ods);
+    // A new workbook holds just the CSV: no empty Sheet1 in front of it.
+    expect(book.worksheets.map((w) => w.name)).toEqual(['Orders']);
+    const sheet = book.findSheet('Orders')!;
+    const fits = (column: number, text: string): void =>
+      expect(sheet.getColumnWidth(column)).toBeGreaterThanOrEqual(
+        approximateTextMeasurer.measure(text, Fonts.default) + FIT_PADDING - 1,
+      );
+    fits(0, '2026-01-05');
+    fits(1, long);
+    fits(2, '$1,249.50');
+    expect(sheet.getColumnWidth(1)).toBeGreaterThan(Defaults.columnWidth * 2);
+    expect(sheet.getColumnWidth(3)).toBeCloseTo(400, 0); // capped, so one long cell can't take the screen
+  });
+
+  it('put widens columns to show what it writes, and never narrows one', () => {
+    const ods = path2('book.ods');
+    const csv = path2('grid.csv');
+    run('new', ods);
+    expect(run('width', ods, 'C', '300', '--in-place').exit).toBe(0);
+    writeFileSync(csv, 'Customer,Joined,Note\nAcme Corporation International,2026-01-05,ok\n');
+    expect(run('put', ods, 'A1', '--from', csv, '--in-place').exit).toBe(0);
+    const sheet = sheet1(ods);
+    expect(sheet.getColumnWidth(0)).toBeGreaterThan(Defaults.columnWidth);
+    expect(sheet.getColumnWidth(1)).toBeGreaterThanOrEqual(Defaults.columnWidth);
+    expect(sheet.getColumnWidth(2)).toBeCloseTo(300, 0);
+    expect(run('get', ods, 'B2').out.trim()).toBe('2026-01-05');
   });
 
   it('set refuses to write without --in-place or --output', () => {
@@ -1756,6 +1800,25 @@ describe('text boxes', () => {
     run('set', ods, 'Sheet1.A1', 'x', '--in-place');
     run('textbox', 'add', ods, '--text', 'Hi', '--in-place');
     expect(json(run('textbox', 'show', ods, '--json').out).at).not.toBe('A1');
+  });
+
+  it('a text box grows taller to show its text, as typing into one in the app does', () => {
+    const ods = book();
+    const text =
+      'A summary of the quarter that runs well past the four lines a default box has room for, so the box has to grow taller to show all of it.';
+    expect(run('textbox', 'add', ods, '--text', 'Short', '--in-place').exit).toBe(0);
+    expect(boxOf(ods).frame.height).toBeCloseTo(DEFAULT_TEXT_BOX_HEIGHT, 0);
+    expect(run('textbox', 'update', ods, '--text', text, '--in-place').exit).toBe(0);
+    const grown = boxOf(ods).frame.height;
+    expect(grown).toBeGreaterThan(DEFAULT_TEXT_BOX_HEIGHT);
+    expect(run('textbox', 'update', ods, '--text', 'Short again', '--in-place').exit).toBe(0);
+    expect(boxOf(ods).frame.height).toBeCloseTo(grown, 0); // never shrinks by itself
+    expect(run('textbox', 'add', ods, '--name', 'Long', '--text', text, '--in-place').exit).toBe(0);
+    expect(boxOf(ods, 'Sheet1', 'Long').frame.height).toBeGreaterThan(DEFAULT_TEXT_BOX_HEIGHT);
+    // A size given is kept, with a note that the text runs past it.
+    const r = run('textbox', 'add', ods, '--name', 'Sized', '--text', text, '--size', '120x40', '--in-place');
+    expect(r.err).toContain('cut off');
+    expect(boxOf(ods, 'Sheet1', 'Sized').frame.height).toBeCloseTo(40, 0);
   });
 
   it('textbox update replaces the text in its first format and formats all of it', () => {

@@ -19,11 +19,13 @@ export const approximateTextMeasurer: TextMeasurer = {
   },
 };
 
+// Rounded up from Helvetica Neue and Arial: a fitted column that comes out a pixel narrow shows ###.
 function advance(c: string): number {
   if ("ijlI.,:;'`|!()[]/\\".includes(c)) return 0.28;
-  if ('ftr -'.includes(c)) return 0.34;
+  if ('-'.includes(c)) return 0.39;
+  if ('ftr '.includes(c)) return 0.34;
   if ('mwMW@%'.includes(c)) return 0.88;
   if (c >= 'A' && c <= 'Z') return 0.68;
-  if (c >= '0' && c <= '9') return 0.556;
+  if (c >= '0' && c <= '9') return 0.57;
   return 0.53;
 }

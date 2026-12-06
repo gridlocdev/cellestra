@@ -1,4 +1,5 @@
 import {
+  approximateTextMeasurer,
   CellAddress,
   chartFrameBeside,
   cleanFormat,
@@ -12,6 +13,7 @@ import {
   plainText,
   TextBoxEditCommands,
   TextBoxEdits,
+  textBoxHeight,
   textBoxOf,
   wholeBox,
   type BoxPaint,
@@ -111,6 +113,12 @@ export function runTextBoxOp(session: EditSession, kind: string, op: Op): void {
   if (content === null && !styled.asked)
     throw new CliError('Say what to change: "text", "box", or a format such as "bold", "font" or "fill".');
   session.apply(TextBoxEditCommands.set(sheet.name, object.name, styled.box));
+  // As in the app, the box grows taller as its text needs and never shrinks by itself.
+  const needed = textBoxHeight(styled.box, object.frame.width, approximateTextMeasurer);
+  if (needed > object.frame.height) {
+    const frame = { ...object.frame, height: needed };
+    session.apply(ObjectEditCommands.setFrames(sheet.name, new Map([[object.name, frame]]), 'Resize Object'));
+  }
   session.note(`Updated text box '${object.name}' on ${sheet.name}.`);
 }
 
@@ -123,10 +131,16 @@ function addTextBox(session: EditSession, op: Op): void {
   const content = contentOf(op, null);
   if (content === null) throw new CliError('needs "text" (or "box").');
   const { box } = styleBox(content, op);
-  const size = parseSize(op.string('size'), {
-    width: DEFAULT_TEXT_BOX_WIDTH,
-    height: DEFAULT_TEXT_BOX_HEIGHT,
-  });
+  const sized = op.string('size');
+  const given = parseSize(sized, { width: DEFAULT_TEXT_BOX_WIDTH, height: DEFAULT_TEXT_BOX_HEIGHT });
+  // The default box grows taller to show all its text, as one typed into in the app does; a size
+  // given is kept, with a note when the text runs past its bottom edge.
+  const needed = textBoxHeight(box, given.width, approximateTextMeasurer);
+  const size = (sized ?? '').trim() === '' ? { ...given, height: Math.max(given.height, needed) } : given;
+  if (needed > size.height)
+    session.note(
+      `The text needs about ${needed} px of height; the box is ${size.height} px, so its end is cut off.`,
+    );
   let frame: ObjectFrame;
   const at = op.string('at');
   if (at !== null) {

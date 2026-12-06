@@ -213,6 +213,7 @@ export {
 } from './styling/numberFormatParser.ts';
 export { NumberFormatCode } from './styling/numberFormatCode.ts';
 export { approximateTextMeasurer, FIT_PADDING, type TextMeasurer } from './styling/textMeasurer.ts';
+export { textBoxHeight } from './styling/textBoxHeight.ts';
 export {
   acceptsArgCount,
   approxAdd,

@@ -8,14 +8,18 @@ import { CellValue } from '../values/cellValue.ts';
 export interface ParsedInput {
   readonly formula: string | null;
   readonly value: CellValue;
-  /** A format the entry implies (a typed date or time) — applied only over a General format. */
+  /**
+   * A format the entry implies — a typed date or time, a percent, a currency amount, or a number
+   * with thousands separators — applied only over a General format.
+   */
   readonly suggestedFormat: NumberFormat | null;
 }
 
 /**
  * Interprets text typed into a cell (PRD §8.3) in the given locale: `'` forces text, `=` starts a
- * formula, TRUE/FALSE are booleans, then a locale number, then an ISO or slash date, a time, or a date
- * and time, else text.
+ * formula, TRUE/FALSE are booleans, then a percent (`5%` is 0.05), a locale number (a currency
+ * amount or a number written with thousands separators keeps that look), then an ISO or slash
+ * date, a time, or a date and time, else text.
  */
 export const InputParser = {
   parse(text: string, locale: string): ParsedInput {
@@ -27,13 +31,72 @@ export const InputParser = {
     const upper = text.toUpperCase();
     if (upper === 'TRUE') return literal(CellValue.boolean(true));
     if (upper === 'FALSE') return literal(CellValue.boolean(false));
-    const number = parseNumberAny(text, localeInfo(locale));
-    if (number !== null) return literal(CellValue.number(number));
+    const info = localeInfo(locale);
+    const percent = tryParsePercent(text, locale);
+    if (percent) return percent;
+    const number = parseNumberAny(text, info);
+    if (number !== null)
+      return {
+        formula: null,
+        value: CellValue.number(number),
+        suggestedFormat: typedNumberFormat(text, locale),
+      };
     const date = tryParseDate(text, locale) ?? tryParseTime(text) ?? tryParseDateTime(text, locale);
     if (date) return { formula: null, value: CellValue.number(date.serial), suggestedFormat: date.format };
     return literal(CellValue.text(text));
   },
 } as const;
+
+/** Decimals a typed number keeps in its format, at most: more is float noise, not precision. */
+const MAX_TYPED_DECIMALS = 4;
+/** Money shows its cents even when an amount is round. */
+const CURRENCY_DECIMALS = 2;
+
+/** `5%`, `2.5 %`, `-10%`: the number divided by 100, shown as a percent to the decimals typed. */
+function tryParsePercent(text: string, locale: string): ParsedInput | null {
+  const trimmed = text.trim();
+  if (!trimmed.endsWith('%')) return null;
+  const body = trimmed.slice(0, -1).trimEnd();
+  const info = localeInfo(locale);
+  if (!body || body.includes(info.currencySymbol)) return null;
+  const n = parseNumberAny(body, info);
+  if (n === null) return null;
+  const decimals = Math.min(fractionDigits(body, info.decimal), MAX_TYPED_DECIMALS);
+  return {
+    formula: null,
+    value: CellValue.number(n / 100),
+    suggestedFormat: NumberFormats.of(decimals === 0 ? '0%' : `0.${'0'.repeat(decimals)}%`),
+  };
+}
+
+/** The look a typed number asks for: a currency amount or a grouped number keeps it; a plain one has none. */
+function typedNumberFormat(text: string, locale: string): NumberFormat | null {
+  const info = localeInfo(locale);
+  const decimals = Math.min(fractionDigits(text, info.decimal), MAX_TYPED_DECIMALS);
+  const zeros = (n: number): string => (n === 0 ? '' : `.${'0'.repeat(n)}`);
+  if (info.currencySymbol && text.includes(info.currencySymbol))
+    return NumberFormats.of(
+      `${currencySymbolCode(locale)}#,##0${zeros(Math.max(decimals, CURRENCY_DECIMALS))}`,
+    );
+  // A space as the separator (fr-FR) is too easily typed by accident to read as asking for one.
+  if (info.group.trim() && text.includes(info.group)) return NumberFormats.of(`#,##0${zeros(decimals)}`);
+  return null;
+}
+
+/** Digits after the decimal separator as typed. */
+function fractionDigits(text: string, decimal: string): number {
+  const at = text.lastIndexOf(decimal);
+  if (at < 0) return 0;
+  let digits = 0;
+  for (let i = at + decimal.length; i < text.length && /[0-9]/.test(text[i]!); i++) digits++;
+  return digits;
+}
+
+/** The locale's currency symbol as a format code writes it: bare when it is a known sign, quoted otherwise. */
+export function currencySymbolCode(locale: string): string {
+  const symbol = localeInfo(locale).currencySymbol;
+  return /^[$€£¥¤]+$/.test(symbol) ? symbol : `"${symbol}"`;
+}
 
 function literal(value: CellValue): ParsedInput {
   return { formula: null, value, suggestedFormat: null };

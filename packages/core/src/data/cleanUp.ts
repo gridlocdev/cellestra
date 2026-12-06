@@ -2,7 +2,7 @@ import { Defaults } from '../defaults.ts';
 import { CellSnapshotCommand } from '../editing/cellSnapshotCommand.ts';
 import type { EditCommand, Position } from '../editing/editCommand.ts';
 import { EditCommands } from '../editing/editCommands.ts';
-import { InputParser } from '../editing/inputParser.ts';
+import { currencySymbolCode, InputParser } from '../editing/inputParser.ts';
 import { localeInfo } from '../formulas/evaluation/localeInfo.ts';
 import { parseNumberAny } from '../formulas/evaluation/valueParsing.ts';
 import type { CellRange } from '../model/cellRange.ts';
@@ -10,7 +10,7 @@ import { cellKey, keyColumn, keyRow } from '../model/sheetDimensions.ts';
 import type { Workbook } from '../model/workbook.ts';
 import type { Worksheet } from '../model/worksheet.ts';
 import { Fills, NumberFormats, styleKey, type CellStyle, type NumberFormat } from '../styling/cellStyle.ts';
-import type { NumberFormatKind } from '../styling/numberFormatParser.ts';
+import { isDateLikeKind, type NumberFormatKind } from '../styling/numberFormatParser.ts';
 import { NumberFormatter } from '../styling/numberFormatter.ts';
 import { approximateTextMeasurer, FIT_PADDING, type TextMeasurer } from '../styling/textMeasurer.ts';
 import { CellValue } from '../values/cellValue.ts';
@@ -55,7 +55,6 @@ const THOUSANDS_THRESHOLD = 1000;
 const CONVENTIONAL_DECIMALS = 2;
 const MAX_INFERRED_DECIMALS = 4;
 const MAX_SAFE_DIGITS = 15;
-const BARE_CURRENCY = /^[$€£¥¤]+$/;
 const ANY_CURRENCY = /[$€£¥¤]/;
 // "+15551234567", "+44 7700 900123": nobody types a plain amount with a leading plus.
 const PHONE_LIKE = /^\+[0-9][0-9 ()-]*$/;
@@ -397,11 +396,6 @@ function inferFormat(scan: ColumnScan, locale: string): NumberFormat | null {
   return NumberFormats.of(`#,##0.${zeros(Math.max(decimals, CONVENTIONAL_DECIMALS))}`);
 }
 
-function currencySymbolCode(locale: string): string {
-  const symbol = localeInfo(locale).currencySymbol;
-  return BARE_CURRENCY.test(symbol) ? symbol : `"${symbol}"`;
-}
-
 function alignBody(
   column: number,
   top: number,
@@ -480,14 +474,15 @@ function tryCoerce(text: string, locale: string): Coercion | null {
   }
   const parsed = InputParser.parse(text, locale);
   if (parsed.formula !== null || parsed.value.kind !== 'number') return null;
-  const kind: NumberFormatKind = parsed.suggestedFormat
+  const dated = parsed.suggestedFormat !== null && isDateLikeKind(NumberFormats.kind(parsed.suggestedFormat));
+  const kind: NumberFormatKind = dated
     ? 'date'
     : looksLikeCurrency(text, info.currencySymbol)
       ? 'currency'
       : 'number';
   return {
     value: parsed.value,
-    dateFormat: parsed.suggestedFormat,
+    dateFormat: dated ? parsed.suggestedFormat : null,
     decimals: textFractionDigits(text, locale),
     kind,
   };

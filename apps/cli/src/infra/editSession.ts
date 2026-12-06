@@ -28,6 +28,7 @@ export class EditSession {
   readonly #notes: string[] = [];
   readonly #fields = new Map<string, unknown>();
   #recalculateAll = false;
+  readonly #beforeSave: (() => void)[] = [];
 
   private constructor(con: Console, loaded: LoadedWorkbook, locale: string) {
     this.con = con;
@@ -52,6 +53,11 @@ export class EditSession {
   /** Recompute every formula before saving, even in manual calculation (the `recalc` command). */
   recalculateAll(): void {
     this.#recalculateAll = true;
+  }
+
+  /** Run `step` once results are up to date, just before saving: for work that reads formula results, such as fitting columns. */
+  beforeSave(step: () => void): void {
+    this.#beforeSave.push(step);
   }
 
   note(message: string): void {
@@ -109,6 +115,7 @@ export class EditSession {
 
   #finish(target: string, json: boolean, dryRun: boolean): number {
     const result = this.#recalculateAll ? recalculate(this.workbook) : recalculateAfterEdits(this.workbook);
+    for (const step of this.#beforeSave) step();
     if (!dryRun) this.#save(target);
     if (!json) {
       for (const note of this.#notes) this.con.errLine(note);

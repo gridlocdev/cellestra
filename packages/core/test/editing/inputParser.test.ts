@@ -134,3 +134,47 @@ describe('InputParser: typed times (PRD §8.3)', () => {
     }
   });
 });
+
+describe('InputParser: percents, money and thousands (PRD §8.3)', () => {
+  const shown = (typed: string, locale = EN_US) => {
+    const parsed = InputParser.parse(typed, locale);
+    const code = parsed.suggestedFormat?.code ?? 'General';
+    return {
+      value: CellValue.asNumber(parsed.value),
+      code,
+      text: NumberFormatter.format(parsed.value, code, locale),
+    };
+  };
+
+  it.each([
+    ['5%', 0.05, '0%', '5%'],
+    ['2.5%', 0.025, '0.0%', '2.5%'],
+    ['-10 %', -0.1, '0%', '-10%'],
+    ['12.34567%', 0.1234567, '0.0000%', '12.3457%'],
+  ])('a percent %s is a fraction shown as a percent', (typed, value, code, text) => {
+    const s = shown(typed);
+    expect(s.value).toBeCloseTo(value, 12);
+    expect([s.code, s.text]).toEqual([code, text]);
+  });
+
+  it.each([
+    ['$1249.50', 1249.5, '$#,##0.00', '$1,249.50'],
+    ['$1,250', 1250, '$#,##0.00', '$1,250.00'],
+    ['1,234', 1234, '#,##0', '1,234'],
+    ['1,234.5', 1234.5, '#,##0.0', '1,234.5'],
+  ])('%s keeps its look', (typed, value, code, text) => {
+    expect(shown(typed)).toEqual({ value, code, text });
+  });
+
+  it('a plain number, and text with a percent sign, ask for no format', () => {
+    expect(shown('1234.5').code).toBe('General');
+    expect(InputParser.parse('5%off', EN_US).value).toEqual(CellValue.text('5%off'));
+    expect(InputParser.parse('%', EN_US).value).toEqual(CellValue.text('%'));
+  });
+
+  it('reads money and groups the locale’s way', () => {
+    expect(shown('1.234,5', 'de-DE')).toMatchObject({ value: 1234.5, code: '#,##0.0' });
+    expect(shown('12,5 %', 'de-DE')).toMatchObject({ value: 0.125, code: '0.0%' });
+    expect(shown('£20', 'en-GB')).toMatchObject({ value: 20, code: '£#,##0.00' });
+  });
+});
