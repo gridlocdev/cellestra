@@ -5,6 +5,7 @@
 ### What's new
 
 - **Type a time and get a time.** `9:30`, `9:30:15` and `9:30 pm` are times of day, `27:15` is a duration of 27 hours 15 minutes, and a date followed by a time (`2026-06-07 9:30`) is a date and time, each with a matching format. A ratio such as `16:9` stays text. Times in a CSV file come in as times too.
+- **The fill handle continues series.** Drag it down, up or sideways from `1, 2` for `3, 4, 5`, from a date for the days after it (or from two dates a month apart for the months after), from `Item 1` for `Item 2`, or from `Jan` or `Monday` for the months or days that follow. Anything else, a single number included, is copied as before, and **Fill Down** and **Fill Right** still copy.
 
 ### Improvements
 

@@ -82,6 +82,38 @@ test.describe('Formatting', () => {
   });
 });
 
+test.describe('Sheets and the grid', () => {
+  test('dragging the fill handle down continues a series, and Fill Down copies', async ({ page }) => {
+    await runCommand(page, 'New');
+    await expect(page).toHaveTitle(/^Untitled/);
+    await enter(page, 'A1', 'Jan');
+    await enter(page, 'B1', '10');
+    await enter(page, 'B2', '20');
+    await goTo(page, 'A1:B2');
+    // A new sheet's cells are 82.5 × 26 px after the 46 × 22 px headers; the handle sits on B2's corner.
+    const grid = (await page.getByRole('main').boundingBox())!;
+    const handle = { x: grid.x + 46 + 82.5 * 2 - 1, y: grid.y + 22 + 26 * 2 - 1 };
+    await page.mouse.move(handle.x, handle.y);
+    await page.mouse.down();
+    await page.mouse.move(handle.x, handle.y + 26 * 3, { steps: 6 });
+    await page.mouse.up();
+    await expect(page.getByRole('textbox', { name: 'Cell reference' })).toHaveValue('A1:B5');
+    // Column A held Jan then nothing, so it tiles; column B runs on.
+    for (const [cell, value] of [
+      ['A3', 'Jan'],
+      ['B5', '50'],
+    ] as const) {
+      await goTo(page, cell);
+      await expect(contents(page)).toHaveValue(value);
+    }
+    await enter(page, 'D1', 'Mon');
+    await goTo(page, 'D1:D3');
+    await page.keyboard.press('ControlOrMeta+KeyD');
+    await goTo(page, 'D3');
+    await expect(contents(page)).toHaveValue('Mon');
+  });
+});
+
 test.describe('Find and Replace', () => {
   test('Replace All replaces every match and the file has it', async ({ page }) => {
     await page.keyboard.press('ControlOrMeta+KeyH');

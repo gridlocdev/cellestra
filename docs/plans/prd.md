@@ -535,7 +535,13 @@ below 5 seconds is treated as 5.
 
 ### 8.15 Fill handle behavior
 - Dragging the fill handle, like **Fill Down / Fill Right**, performs a **copy-fill**: values and styles are copied and relative references shift per §8 (absolute `$` refs don't). The handle shows a **copy cursor** on hover, and a drag fills the **bounding box** between the source and the cursor — extending in both axes at once, so a diagonal drag fills a whole block (the source pattern tiles to cover it).
-- v1 does **not** extrapolate series (e.g. `1, 2, 3…` or `Jan, Feb…`) from the fill handle — that's deferred (§9). To repeat a pattern, select the pattern cells before filling.
+- **The fill handle continues a series** when the drag (or the handle's double-click) goes one way, down, up, right or left. Each column of the source (each row, for a drag sideways) is read on its own, in the drag's direction, and the series runs on from it; a drag up or left runs it backwards. Styles still tile from the source, as in a copy. What makes a series, as in Excel and LibreOffice:
+  - **Numbers**, two or more: the straight line through them (`1, 2` → `3, 4, 5`; `10, 20` → `30`; `1, 2, 4` → the best fit, `5.33, 6.83`). One number alone is copied.
+  - **Dates**, one or more: a lone date counts on by a day, a lone time by an hour. Two dates on the same day of the month a whole number of months apart count on by months (`1/31/2026, 2/28/2026` stay at month ends, as do dates on the last day of their months), else by their step in days. Date-times step by their difference.
+  - **Text ending in a whole number** (`Item 1`, `Row 007`, `Week 52`): the number counts on by one, or by the step when every source cell has the same text before it; leading zeros keep their width, and the number never goes below zero.
+  - **Month and weekday names**, full or short, in English or the document's locale (`Jan`, `January`, `Mon`, `Monday`): the names go round, by one or by the step between the first two, written in the source's case (`JAN`, `jan`, `Jan`). `Q1`–`Q4` go round too.
+  - **Anything else** (formulas, text, booleans, a column that mixes kinds, empty cells) is copied as before, with relative references shifted.
+- **Fill Down** (`⌘D`) and **Fill Right** (`⌘R`) copy, never extend a series, as in Excel. A drag that grows the selection both down and across copies too (the source tiles over the block).
 
 ### 8.16 Command-line interface (`cellestra`)
 
@@ -758,7 +764,7 @@ Intentional exclusions, not oversights.
 - **Other file formats as first-class citizens** — `.ods` is the home format. `.xlsx` is read but never written (§8.19); Google Sheets is out.
 - **Array / spill formulas** and **iterative calculation** for intentional circular references.
 - **Excel-style structured references** (`Table[Column]` syntax). Tables exist (§8.10), but `.ods` has no equivalent reference syntax, so formulas use ordinary A1/named references; adding structured refs would break the LibreOffice round-trip (§3).
-- **Fill-handle series extrapolation** (auto-incrementing numbers/dates/months). The fill handle copy-fills only (§8.15).
+- ~~**Fill-handle series extrapolation**~~ **Superseded — the fill handle continues series** (§8.15).
 - **Cell comments / notes** (why there's no "Review" menu).
 - **Cross-platform builds.** Mac first; the architecture keeps the door open but Windows/Linux are not a v1 promise.
 - **Mobile / web versions.**
@@ -777,7 +783,7 @@ Intentional exclusions, not oversights.
 | Sort, filter, and tables | **In v1** (§8.10–§8.12) — everyday features. Previously deferred; now core. |
 | How tables map to `.ods` | Tables are native **database ranges** (`table:database-range`) with their filters, plus `cellestra:*` foreign attributes for the header-column/banded-rows flags; the table look itself is theme chrome, not saved styling; **no Excel structured references** (§8.10, §9), to protect the LibreOffice round-trip. |
 | Data validation, hide/unhide, hyperlinks, remove-duplicates, text-to-columns | **In v1** (§4 Data, §8.13–§8.14). |
-| Fill-handle behavior | Copy-fill only; **no series extrapolation** in v1 (§8.15). |
+| Fill-handle behavior | A one-way drag continues number, date, numbered-text and name series; anything else, Fill Down/Right and two-way drags copy (§8.15). |
 | Autosave | **In v1** (§8.7a): a saved workbook is written back after 30s of no editing, configurable in Preferences (0 = off). Unsaved work, including a never-saved workbook, is offered back after a crash (§8.7a). |
 | CSV specifics | UTF-8, comma default, RFC 4180 quoting, exports computed values (§8.4). |
 
@@ -804,7 +810,7 @@ editing match spreadsheet muscle memory (§3 *Feel*). Each is implemented and te
 | Date entry | A typed slash date (`6/7/2026`, locale day/month order) or ISO date (`2026-06-07`) coerces to a serial and stamps a date format on a still-General cell. Bounded to slash/ISO so month names and hyphenated codes stay text. A typed time (`9:30`, `9:30 pm`, `27:15`) or a date and time is read as one too (§8.3). |
 | Cut vs copy | Cut is a deferred **move** consumed by its first paste (an unused cut leaves the data); copy pastes repeatedly until Esc. Both show a marching-ants marquee (green=copy, gray=cut) that an edit or Esc clears. Return pastes once and consumes the clipboard. |
 | Paste shape rules | One cell fills a multi-cell selection; a block on a single cell anchors and expands; a block on an exact-multiple selection tiles; any other mismatch pastes once and warns. In-app paste carries values, formulas, and styles; external paste falls back to TSV. |
-| Fill handle | Drag copy-fills the bounding box between source and cursor (both axes); double-click fills down to the adjacent column's length. **No series extrapolation** (still a non-goal, §8.15 / §9) — a multi-cell source tiles. |
+| Fill handle | Drag fills the bounding box between source and cursor (both axes); double-click fills down to the adjacent column's length. A one-way drag continues a series (§8.15); a two-way drag tiles a copy. |
 | `#####` / spill | A number too wide for its column shows `#####`; left-aligned text overflows into empty neighbours and clips at an occupied one. Text that still doesn't fit is clipped hard (no ellipsis) and flagged with a red double-chevron at the clipped edge — right edge for left/centre text, left edge for right-aligned — à la LibreOffice Calc. |
 | Selection | Cmd+A expands region → whole sheet; Cmd+click builds discontiguous ranges; status-bar Count/Sum/Average aggregate the union; F4 cycles a reference `A1 → $A$1 → A$1 → $A1`; Tab-then-Enter returns to the tab-origin column. Undo restores the selection to the edit site. **Esc** (with no marquee to cancel first) collapses a multi-cell or discontiguous selection back to a single cell at its origin — the anchor the selection grew from. |
 | What "the whole sheet" is | ⌘A's second press selects a **rectangle**, 16384 × 1048576 — it never marks cells. That is how Excel and Calc hold it too (Calc's `ScMarkData` keeps a marked *range*, `aMarkRange`, and per-column arrays only for a discontiguous mark), and it is why neither draws a million rows: the fill is clipped to the viewport and the scroll extent comes from the used range, not the selection. Cellestra's grid already does both. What has to be watched is the operations *behind* the selection, because a rectangle that size turns into a hang the moment something writes one entry per position: in-place edits and styling clamp to the used range, and so now do **copy/cut** (the clipboard block and its TSV) and **paste-fill/tile** (which anchors at the top-left past the same cap). `CellRange.CellCount` is an `int` and the whole sheet overflows it to **zero**, so an unbounded loop there does not even fail loudly — it just never ends. **And what is highlighted follows what those operations do**: the wash and the lit headers cover the clamped rectangle, not the whole grid, through the same `ClipboardBlock.CopyRange` copy calls — a selection that lights every cell promises an action over every cell, and the reader has no way to learn that copy will only take the used range. A range the user actually drew is lit exactly as drawn, blanks included. |
@@ -840,4 +846,4 @@ editing match spreadsheet muscle memory (§3 *Feel*). Each is implemented and te
 
 ## 11. Possible later versions (not commitments)
 
-~~Printing/PDF~~ (landed: **Print…** and **Export Sheet as PDF…**), ~~crash auto-recovery of unsaved work~~ (landed, §8.7a), conditional formatting, ~~charts~~ (landed, §8.18), pictures and shapes on a sheet (today kept objects, §8.21), pivot tables, ~~`.xlsx` import~~ (landed, §8.19), cell comments/notes, Excel-style structured references, fill-handle series, more functions (e.g. `SUBTOTAL`/`SUMIFS`/`XLOOKUP`), and eventually other platforms — once the core is rock-solid.
+~~Printing/PDF~~ (landed: **Print…** and **Export Sheet as PDF…**), ~~crash auto-recovery of unsaved work~~ (landed, §8.7a), conditional formatting, ~~charts~~ (landed, §8.18), pictures and shapes on a sheet (today kept objects, §8.21), pivot tables, ~~`.xlsx` import~~ (landed, §8.19), cell comments/notes, Excel-style structured references, ~~fill-handle series~~ (landed, §8.15), more functions (e.g. `SUBTOTAL`/`SUMIFS`/`XLOOKUP`), and eventually other platforms — once the core is rock-solid.

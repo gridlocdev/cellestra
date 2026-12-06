@@ -1366,12 +1366,16 @@ export class AppController {
     );
   }
 
-  /** Fill-handle drag: copy `source` across `target` (the source tiles), then select the target. */
+  /**
+   * Fill-handle drag or double-click: a one-way fill continues the source's series, anything else copies it
+   * across `target` (the source tiles) (PRD §8.15); then select the target.
+   */
   fillRange(source: GridRange, target: GridRange): void {
     const fill = new FillCommand(
       this.sheetName,
       CellRange.fromBounds(source.top, source.left, source.bottom, source.right),
       CellRange.fromBounds(target.top, target.left, target.bottom, target.right),
+      { locale: this.session.locale },
     );
     if (!this.#preflight(fill.projectWrites(this.session.workbook.peek()))) return;
     this.run(fill);
