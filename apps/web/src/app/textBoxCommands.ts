@@ -34,6 +34,8 @@ export function textBoxCommands(app: AppController): CommandSpec[] {
       icon: 'type',
       keywords: 'text box label note caption frame',
       run: () => t.insert(),
+      // Pressed while the crosshair is up, so the button shows the mode it started.
+      active: () => t.drawing.value,
     },
     {
       id: 'format.bullets',

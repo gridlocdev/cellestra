@@ -116,8 +116,16 @@ test.describe('Text boxes', () => {
     await insert();
     const draw = page.locator('.cs-objects-draw');
     await expect(draw).toBeFocused();
+    // The pointer is still on the ribbon, where no crosshair shows: the button stays pressed and
+    // the sheet says what to do.
+    const button = page.getByRole('button', { name: 'Text Box', exact: true });
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    const hint = page.getByText('Drag on the sheet to draw a text box');
+    await expect(hint).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(draw).toHaveCount(0);
+    await expect(hint).toBeHidden();
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator('.cs-object')).toHaveCount(0);
 
     await insert();

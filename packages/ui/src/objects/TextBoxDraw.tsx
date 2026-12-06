@@ -90,6 +90,12 @@ export function TextBoxDraw({
       onBlur={() => done(null)}
       onContextMenu={(e) => e.preventDefault()}
     >
+      {/* The crosshair only shows over the sheet, and the pointer starts on the ribbon. */}
+      {!rect && (
+        <p class="cs-objects-draw-hint" aria-hidden="true">
+          Drag on the sheet to draw a text box, or click for the default size. Esc cancels.
+        </p>
+      )}
       {rect && (
         <div
           class="cs-objects-draw-box"

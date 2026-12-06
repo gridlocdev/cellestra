@@ -189,6 +189,23 @@
   outline: none;
   touch-action: none;
 }
+.cs-objects-draw-hint {
+  position: absolute;
+  /* Below the column letters, over the cells. */
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 16px);
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--cs-border);
+  border-radius: var(--cs-radius);
+  background: var(--cs-bg);
+  color: var(--cs-text);
+  box-shadow: var(--cs-shadow);
+  font-size: 0.8125rem;
+  pointer-events: none;
+}
 .cs-objects-draw-box {
   position: absolute;
   box-sizing: border-box;
