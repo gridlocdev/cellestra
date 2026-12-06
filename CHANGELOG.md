@@ -15,6 +15,7 @@
 
 ### Bugs fixed
 
+- In dark mode the black swatch under **Text color** has an edge again instead of fading into the menu.
 - Editing a time or a date and time, such as one from a LibreOffice file, and pressing Enter keeps it a time instead of turning it into text.
 - Editing a duration of a day or more, such as `27:15`, and pressing Enter no longer drops the whole days.
 - Text that reads like a date or time, such as `'2026-06-07`, keeps its apostrophe in the formula bar, so editing it doesn't turn it into a date.

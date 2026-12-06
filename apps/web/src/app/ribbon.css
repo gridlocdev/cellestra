@@ -661,6 +661,11 @@
   cursor: pointer;
 }
 
+/* A dark swatch, black above all, keeps an edge against the dark popover. */
+:root[data-theme='dark'] .rb-swatch {
+  border-color: rgb(255 255 255 / 40%);
+}
+
 @media (hover: hover) {
   .rb-swatch:hover {
     outline: 2px solid var(--cs-focus);
