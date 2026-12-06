@@ -1,8 +1,6 @@
 import {
-  Defaults,
-  InputParser,
-  NumberFormats,
   NumberFormatter,
+  typedEntryWidth,
   type CellStyle,
   type CellValue,
   type Workbook,
@@ -94,13 +92,7 @@ export function widthForTypedEntry(
   locale: string,
   display: (value: CellValue, style: CellStyle) => string,
 ): number | null {
-  const width = sheet.getColumnWidth(column);
-  if (width !== Defaults.columnWidth || sheet.findMerge(row, column)) return null;
-  const parsed = InputParser.parse(text, locale);
-  if (parsed.formula !== null || parsed.suggestedFormat === null) return null;
-  const style = workbook.styles.get(sheet.effectiveStyleId(row, column));
-  if (!NumberFormats.isGeneral(style.numberFormat)) return null;
-  const shown = { ...style, numberFormat: parsed.suggestedFormat };
-  const needed = Math.ceil(fittedWidth(ctx, display(parsed.value, shown), shown));
-  return needed > width ? needed : null;
+  return typedEntryWidth(workbook, sheet, row, column, text, locale, (value, style) =>
+    fittedWidth(ctx, display(value, style), style),
+  );
 }

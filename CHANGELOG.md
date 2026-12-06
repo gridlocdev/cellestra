@@ -13,7 +13,7 @@
 
 - **The command line keeps up with the app.** `cellestra fill` continues a series as the fill handle does (`1, 2` → `3`, `Jan` → `Feb`, `Item 1` → `Item 2`, dates by days or months); `--copy` repeats the source as before. `cellestra comment list`, `comment set` and `comment remove`, and the `comment` and `comment-remove` ops in `apply`, read and write comments; `get --json` shows a cell's comment and `diff` reports comments that changed.
 - **Long numbers fit their column.** A number in the General format that is too wide shows fewer decimals or scientific notation (`1.23E+12`), as in Excel and LibreOffice, instead of `###`.
-- **A typed date and time widens its column** when it wouldn't fit a column at its default width, so it shows at once instead of `###`. Undo puts the width back with the entry.
+- **A typed date and time widens its column** when it wouldn't fit a column at its default width, so it shows at once instead of `###`. Undo puts the width back with the entry. `cellestra set` and `apply` widen the column the same way.
 - **Open… on iPhone and iPad starts with Cellestra's own folder**, the one the Files app shows under On My iPhone or On My iPad, so a fresh install can save and open files without adding a folder first.
 
 ### Bugs fixed

@@ -5,6 +5,9 @@ export interface TextMeasurer {
   measure(text: string, font: Font): number;
 }
 
+/** Room a fitted column keeps beside its widest text, as the grid's auto-fit does. */
+export const FIT_PADDING = 10;
+
 /** A per-character advance estimate, for headless use (tests, CLI). */
 export const approximateTextMeasurer: TextMeasurer = {
   measure(text, font) {

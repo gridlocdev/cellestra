@@ -12,7 +12,7 @@ import type { Worksheet } from '../model/worksheet.ts';
 import { Fills, NumberFormats, styleKey, type CellStyle, type NumberFormat } from '../styling/cellStyle.ts';
 import type { NumberFormatKind } from '../styling/numberFormatParser.ts';
 import { NumberFormatter } from '../styling/numberFormatter.ts';
-import { approximateTextMeasurer, type TextMeasurer } from '../styling/textMeasurer.ts';
+import { approximateTextMeasurer, FIT_PADDING, type TextMeasurer } from '../styling/textMeasurer.ts';
 import { CellValue } from '../values/cellValue.ts';
 import { DataRegion } from './dataRegion.ts';
 
@@ -49,8 +49,6 @@ export class CleanUpPlan {
   }
 }
 
-// Matches the grid's own auto-fit so Clean Up and a border double-click land on the same width.
-const WIDTH_PADDING = 10;
 const MIN_WIDTH = 24;
 const MAX_WIDTH = 600;
 const THOUSANDS_THRESHOLD = 1000;
@@ -449,7 +447,7 @@ function fitColumns(
       widest = Math.max(widest, measurer.measure(text, style.font));
     }
     const target =
-      widest > 0 ? Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, widest + WIDTH_PADDING)) : Defaults.columnWidth;
+      widest > 0 ? Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, widest + FIT_PADDING)) : Defaults.columnWidth;
     if (Math.abs(target - sheet.getColumnWidth(column)) > 0.5) widths.set(column, target);
   }
 }

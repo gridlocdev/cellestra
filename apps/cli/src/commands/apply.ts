@@ -21,6 +21,10 @@ import {
   type HorizontalAlignment,
   InputParser,
   localTimestamp,
+  approximateTextMeasurer,
+  FIT_PADDING,
+  NumberFormatter,
+  typedEntryWidth,
   moveSheet,
   namedRangeError,
   planCellEntry,
@@ -614,14 +618,28 @@ function setOne(
 
 /**
  * Typing into the app: the same parse (formulas, numbers, dates with a date format stamped, text),
- * and a table beside the cell grows to take it in. A value that breaks the cell's validation rule
+ * a table beside the cell grows to take it in, and a date or time too wide for a column at its
+ * default width widens it, with the text width estimated as `clean-up` does. A value that breaks the cell's validation rule
  * is still written, with a note, so a script can record what it was given (`lint` reports it).
  */
 function enter(session: EditSession, sheet: Worksheet, row: number, column: number, text: string): void {
+  const width = typedEntryWidth(
+    session.workbook,
+    sheet,
+    row,
+    column,
+    text,
+    session.locale,
+    (value, style) => {
+      const shown = NumberFormatter.format(value, style.numberFormat.code, session.locale);
+      return approximateTextMeasurer.measure(shown, style.font) + FIT_PADDING;
+    },
+  );
   const entry = planCellEntry(session.workbook, sheet.name, row, column, text, session.locale, (range) =>
     readRange(sheet, range),
   );
   session.apply(entry.command);
+  if (width !== null) session.apply(EditCommands.setColumnWidth(sheet.name, column, width));
   if (entry.brokenRule) session.note(`${address(sheet.name, row, column)} breaks its validation rule.`);
 }
 

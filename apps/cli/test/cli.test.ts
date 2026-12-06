@@ -388,6 +388,24 @@ describe('--json reports', () => {
     expect(run('get', ods, 'Sheet1.A2').out.trim()).toBe('');
   });
 
+  it('a typed date and time widens a column at its default width, as in the app', () => {
+    const ods = path2('book.ods');
+    run('new', ods);
+    run('width', ods, 'C', '50', '--in-place');
+    run('set', ods, 'A1=2026-06-07 9:30', 'B1=7', 'C1=2026-06-07 9:30', 'D1=6/7/2026', '--in-place');
+    const widths = json(run('sheets', ods, '--json').out)[0].widths as Record<string, number>;
+    expect(widths.A).toBeGreaterThan(82.5);
+    // A number, a column with a width of its own, and a date that already fits keep their widths.
+    expect(widths).not.toHaveProperty('B');
+    expect(widths.C).toBe(50);
+    expect(widths).not.toHaveProperty('D');
+    // The same through apply's set.
+    const ops = path2('ops.json');
+    writeFileSync(ops, '[{"op":"set","cell":"E1","value":"2026-06-07 9:30"}]');
+    expect(run('apply', ods, ops, '--in-place').exit).toBe(0);
+    expect((json(run('sheets', ods, '--json').out)[0].widths as Record<string, number>).E).toBe(widths.A);
+  });
+
   it('copy, move, fill, and paint behave like the app', () => {
     const ods = path2('book.ods');
     run('new', ods);

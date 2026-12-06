@@ -212,7 +212,7 @@ export {
   withoutLiterals,
 } from './styling/numberFormatParser.ts';
 export { NumberFormatCode } from './styling/numberFormatCode.ts';
-export { approximateTextMeasurer, type TextMeasurer } from './styling/textMeasurer.ts';
+export { approximateTextMeasurer, FIT_PADDING, type TextMeasurer } from './styling/textMeasurer.ts';
 export {
   acceptsArgCount,
   approxAdd,
@@ -440,6 +440,7 @@ export {
   MoveLinesCommand,
   OVERSIZED_CELL_CAP,
   type ParsedInput,
+  typedEntryWidth,
   PasteBlockCommand,
   type PasteMode,
   type PastePlan,

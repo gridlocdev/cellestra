@@ -97,6 +97,7 @@ For a grid of data you already have as CSV: `cellestra put book.ods Data.B3 --fr
 
 - **Nothing overwrites without `--in-place` (`-i`) or `-o <file>`** — every writing verb, `apply` and the sheet verbs included. The refusal is a clean exit-1 message; add the flag. `new` refuses to overwrite an existing file at all.
 - **`--json` cannot combine with `-o -`** (both want stdout). Write to a file.
+- **A typed date or time widens its column** when the column is at its default width and too narrow to show it, as in the app; a column you gave a width keeps it.
 - **Addresses come back sheet-qualified** (`Budget.D5`) even when you wrote `D5`.
 - **Formulas on the shell**: `cellestra set book.ods B2 '=IF(A1>0,"yes","no")' -i` — single-quote the whole thing. For more than one or two, use an `apply` document instead.
 - **Dates**: give ISO strings (`"2026-01-31"`) and set a date `format` on the range (`"YYYY-MM-DD"`, `"MMM YYYY"`, `"DD/MM/YYYY"`); a raw serial number in `display` means the format is missing.
