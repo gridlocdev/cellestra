@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Tapping a chart on an iPad no longer changes it.** On an iPad or iPhone the tap that selected a chart could also land on the chart panel opening under the finger, switching the chart's type. The chart could also end up drawn a little to one side of its cells, or stay half under the panel. A tap now only selects the chart, which scrolls into the room beside its panel and stays on its cells.
+
 - **Enter in an empty cell no longer marks the workbook unsaved.** Opening an empty cell and leaving it with nothing typed, from the cell or the formula bar, used to add an Undo step that changed nothing and a dot beside the name. It now records nothing.
 
 - **Finishing touches for a finger.** While you type in a text box on a phone, a ✓ in the formula bar finishes it and leaves the box selected. A tap on the sheet tab that's already showing opens its menu, so Rename, Colour and Delete are a tap away without knowing to hold. The save state now shows once, beside the workbook's name with the time of the save, instead of again in the status bar.

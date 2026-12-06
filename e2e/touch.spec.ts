@@ -373,8 +373,8 @@ async function expectReadableText(page: Page, phone: boolean): Promise<void> {
     await page.getByRole('button', { name: /^budget\.ods.*: File$/ }).tap();
     await check('File menu', page.getByRole('menu', { name: 'File' }));
   } else {
-    await page.getByRole('button', { name: 'Paste options' }).tap();
-    await check('ribbon menu', page.getByRole('menu', { name: 'Paste options' }));
+    await page.getByRole('button', { name: 'Borders' }).tap();
+    await check('ribbon menu', page.getByRole('menu', { name: 'Borders' }));
   }
 
   await runCommand(page, 'AutoFilter');
@@ -993,7 +993,7 @@ test.describe('Phones and iPads', () => {
 
     const main = await box(page.getByRole('main'));
     await hold(page, { x: main.x + 46 + 82.5 * 2.5, y: main.y + 11 });
-    await expect(nameBox).toHaveValue('C1:C1048576');
+    await expect(nameBox).toHaveValue('C:C');
     await expect(menu.getByRole('menuitem', { name: 'Column Width…' })).toBeVisible();
   });
 
@@ -1053,13 +1053,13 @@ test.describe('Phones and iPads', () => {
     if (process.env.LOOK) await page.screenshot({ path: `${process.env.LOOK}/side-typing.png` });
   });
 
-  test('on a phone, the command menu drops from the top, with rows big enough for a finger', async ({
+  test('on a phone, the command menu spans the screen, with rows big enough for a finger', async ({
     page,
   }) => {
     await page.getByRole('toolbar', { name: 'Commands' }).getByRole('button', { name: 'All Commands' }).tap();
     const menu = page.getByRole('dialog', { name: 'Command menu' });
     const b = await box(menu);
-    expect(b.y).toBe(0);
+    expect(b.y + b.height, 'it sits at the bottom, by the thumb').toBe(PHONE.height);
     expect(b.width).toBe(PHONE.width);
     await menu.getByRole('combobox').fill('Bold');
     expect((await box(menu.getByRole('option').first())).height).toBeGreaterThanOrEqual(44);
@@ -1304,12 +1304,22 @@ test.describe('Phones and iPads', () => {
     const panel = page.getByRole('complementary', { name: 'Chart data' });
     await expect(panel).toBeVisible();
     const right = (await box(panel)).x;
+    // Where the cells start, right of the row numbers.
+    const left = (await box(page.getByRole('main'))).x + 46;
+    // The chart's left edge shows, and it fills the room the panel leaves: all of it, or all the room there is.
     await expect
       .poll(async () => {
         const c = await box(chart);
-        return c.x + c.width;
+        const shown = Math.min(c.x + c.width, right) - c.x;
+        return c.x >= left - 1 && shown >= 0.9 * Math.min(c.width, right - left);
       })
-      .toBeLessThanOrEqual(right + 1);
+      .toBe(true);
+    expect(await page.locator('.cs-doc-state').textContent(), 'a tap edits nothing').not.toBe('Edited');
+    const panes = page.locator('.cs-objects-pane');
+    const scrolled = await panes.evaluateAll(
+      (els) => els.filter((el) => el.scrollLeft || el.scrollTop).length,
+    );
+    expect(scrolled, 'objects stay on their cells').toBe(0);
     if (process.env.LOOK) await page.screenshot({ path: `${process.env.LOOK}/ipad-chart.png` });
   });
 

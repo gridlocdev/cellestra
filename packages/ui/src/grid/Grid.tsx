@@ -156,6 +156,8 @@ const EDITOR_BORDER = 2;
 
 const EDITOR_LINE_HEIGHT = 1.2;
 const RESIZE_GRAB = 4;
+/** How long after an object is revealed a change in the grid's size reveals it again (a panel opening). */
+const REVEAL_SETTLE_MS = 600;
 /** How near a finger must land to a touch handle to grab it, in px: the nearest one wins. */
 const TOUCH_GRAB = 22;
 /** How near a finger must land to a header's border to resize it. */
@@ -297,6 +299,21 @@ export function Grid({
     placeEditor(state.current.viewport);
   }, [size.h]);
 
+  // An object scrolls into view against the grid's size, which a chart panel opening beside it may not have
+  // changed yet (PRD §6.9). For a moment after, a new size reveals it again, so it ends up clear of the panel.
+  const pendingFrame = useRef<{ readonly frame: ObjectFrame; readonly stop: () => void } | null>(null);
+  const revealWhole = (frame: ObjectFrame) => {
+    const v = currentViewport();
+    const right = v.columns.indexAt(v.columns.offset(frame.column) + frame.x + frame.width - 1);
+    const bottom = v.rows.indexAt(v.rows.offset(frame.row) + frame.y + frame.height - 1);
+    reveal(bottom, right);
+    reveal(frame.row, frame.column);
+  };
+  useLayoutEffect(() => {
+    const pending = pendingFrame.current;
+    if (pending && size.w > 0) revealWhole(pending.frame);
+  }, [size.w, size.h]);
+
   const measureCtx = useRef<CanvasRenderingContext2D | null>(null);
 
   /** Recompute the rows content makes taller; true when that changed. */
@@ -326,6 +343,16 @@ export function Grid({
     if (prev.size !== next.size) return true;
     for (const [k, h] of next) if (prev.get(k) !== h) return true;
     return false;
+  };
+
+  /**
+   * The viewport as last drawn, or a fresh one when the grid has been resized since and not drawn yet: a chart
+   * panel opening beside it narrows it a frame before the next draw, and a reveal measured against the old
+   * width would leave the chart under the panel (PRD §6.9).
+   */
+  const currentViewport = (): Viewport => {
+    const v = state.current.viewport;
+    return v && v.width === size.w && v.height === size.h ? v : viewport();
   };
 
   const viewport = (): Viewport => {
@@ -497,7 +524,7 @@ export function Grid({
 
   /** Scroll so the cell shows; `axes` limits it to one direction (a whole-row selection's far end). */
   const reveal = (row: number, column: number, axes = { x: true, y: true }) => {
-    const v = state.current.viewport ?? viewport();
+    const v = currentViewport();
     const x = axes.x ? v.scrollToReveal('x', column) : state.current.scrollX;
     const y = axes.y ? v.scrollToReveal('y', row) : state.current.scrollY;
     if (x !== state.current.scrollX || y !== state.current.scrollY) {
@@ -529,7 +556,7 @@ export function Grid({
       // Show and focus synchronously, inside the key event: the next keystrokes (and an IME
       // composition) must land in the editor, not the grid.
       reveal(row, column);
-      placeEditor(state.current.viewport ?? viewport());
+      placeEditor(currentViewport());
       editorRef.current!.focus();
     });
   };
@@ -624,7 +651,7 @@ export function Grid({
 
   const moveActive = (dr: number, dc: number, extend: boolean, cycleInRange = false, jump = false) => {
     const skipCell = (row: number, column: number) => {
-      const v = state.current.viewport ?? viewport();
+      const v = currentViewport();
       if (v.rows.isHidden(row) || v.columns.isHidden(column)) return true;
       const m = host.sheet.value.findMerge(row, column);
       return !!m && (m.range.top !== row || m.range.left !== column);
@@ -634,7 +661,7 @@ export function Grid({
       reveal(a.row, a.column);
       return;
     }
-    const v = state.current.viewport ?? viewport();
+    const v = currentViewport();
     const sheet = host.sheet.value;
     const active = selection.active.value;
     const from = extend ? selection.extentCorner : active;
@@ -655,7 +682,7 @@ export function Grid({
    * the same cell and view even when rows differ in height.
    */
   const page = (down: boolean, extend: boolean) => {
-    const v = state.current.viewport ?? viewport();
+    const v = currentViewport();
     const last = state.current.lastPage;
     const size =
       last && last.at === selection.state.value && Math.abs(last.scrollY - state.current.scrollY) < 1
@@ -716,7 +743,7 @@ export function Grid({
         return;
       case 'home': {
         // The first visible column (and row, with ⌘), not a hidden A or 1.
-        const v = state.current.viewport ?? viewport();
+        const v = currentViewport();
         const row = action.top ? firstVisible(v.rows) : selection.active.value.row;
         const column = firstVisible(v.columns);
         selection.select(row, column, { extend: action.extend });
@@ -750,7 +777,7 @@ export function Grid({
       e.preventDefault();
       return;
     }
-    const action = edit.key(e, () => state.current.viewport ?? viewport());
+    const action = edit.key(e, () => currentViewport());
     if (!action) return;
     e.preventDefault();
     if (action.kind === 'end') endEdit(action.commit, action.move, true, action.cycle);
@@ -1342,11 +1369,11 @@ export function Grid({
         return true;
       },
       topLeft: () => {
-        const v = state.current.viewport ?? viewport();
+        const v = currentViewport();
         return { row: v.rowAt(v.paneY), column: v.columnAt(v.paneX) };
       },
       paneSize: () => {
-        const v = state.current.viewport ?? viewport();
+        const v = currentViewport();
         return {
           width: Math.max(0, (v.width - v.paneX) / v.zoom),
           height: Math.max(0, (v.height - v.paneY) / v.zoom),
@@ -1354,11 +1381,12 @@ export function Grid({
       },
       revealCell: (row, column) => reveal(row, column),
       revealFrame: (frame) => {
-        const v = state.current.viewport ?? viewport();
-        const right = v.columns.indexAt(v.columns.offset(frame.column) + frame.x + frame.width - 1);
-        const bottom = v.rows.indexAt(v.rows.offset(frame.row) + frame.y + frame.height - 1);
-        reveal(bottom, right);
-        reveal(frame.row, frame.column);
+        revealWhole(frame);
+        pendingFrame.current?.stop();
+        const stop = after(REVEAL_SETTLE_MS, () => {
+          if (pendingFrame.current?.frame === frame) pendingFrame.current = null;
+        });
+        pendingFrame.current = { frame, stop };
       },
     };
 

@@ -7,7 +7,9 @@
 }
 .cs-objects-pane {
   position: absolute;
-  overflow: hidden;
+  /* Clipped, not hidden: a hidden overflow can still be scrolled by the browser to show a focused object,
+     which would draw every object off its cells. */
+  overflow: clip;
   pointer-events: none;
 }
 .cs-object {

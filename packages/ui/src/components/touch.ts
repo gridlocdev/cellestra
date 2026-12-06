@@ -127,6 +127,27 @@ export function followKeyboard(): () => void {
   };
 }
 
+/** How long after a finger lifts its tap's click can still arrive. */
+const TAP_CLICK_MS = 400;
+
+/**
+ * Swallow the click a finger's tap sends after it lifts. A tap that opens something under the finger (a
+ * chart's panel) would otherwise have that click land on it, as if the new thing had been tapped too.
+ */
+export function swallowTapClick(): void {
+  const stop = () => {
+    removeEventListener('click', swallow, true);
+    cancel();
+  };
+  const swallow = (e: MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    stop();
+  };
+  addEventListener('click', swallow, true);
+  const cancel = after(TAP_CLICK_MS, stop);
+}
+
 /** Whether a finger that started at (x0, y0) and is now at (x, y) has moved too far to be held still. */
 export const movedTooFar = (x0: number, y0: number, x: number, y: number): boolean =>
   Math.hypot(x - x0, y - y0) >= SLOP_PX;

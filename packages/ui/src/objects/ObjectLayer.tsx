@@ -5,7 +5,7 @@ import type { ChartAggregate } from '@cellestra/charts';
 import type { ChartObject, ObjectFrame, ResolvedChart, SheetObject } from '@cellestra/core';
 import { ChartSvg } from '../charts/ChartSvg.tsx';
 import { Icon } from '../components/Icon.tsx';
-import { coarse, LongPress, movedTooFar } from '../components/touch.ts';
+import { coarse, LongPress, movedTooFar, swallowTapClick } from '../components/touch.ts';
 import { every } from '../schedule.ts';
 import type { Rect, Viewport } from '../grid/viewport.ts';
 import type { TextBoxEditor, TextBoxEditStart } from './textBoxEditor.ts';
@@ -319,7 +319,10 @@ export function ObjectLayer({ host, viewport, scrollBy }: ObjectLayerProps) {
     const p = pan.current;
     if (p && p.pointerId === e.pointerId) {
       pan.current = null;
-      if (!p.moved && !cancelled) host.select([p.name]);
+      if (p.moved || cancelled) return;
+      // Its panel can open under the finger: the tap's click must not land on it (PRD §6.9).
+      swallowTapClick();
+      host.select([p.name]);
       return;
     }
     const d = drag.current;
