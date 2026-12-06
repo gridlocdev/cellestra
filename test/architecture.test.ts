@@ -145,7 +145,17 @@ const FIX: Record<Rule, string> = {
 // ── Scanning ──────────────────────────────────────────────────────────────
 
 // Build output, and the iOS app's built web content (`www`) and Xcode project (`ios`), which holds a copy of it.
-const SKIP_DIRS = new Set(['node_modules', 'dist', 'out', 'release', '.types', 'demo', 'www', 'ios']);
+const SKIP_DIRS = new Set([
+  'node_modules',
+  'dist',
+  'dist-nas',
+  'out',
+  'release',
+  '.types',
+  'demo',
+  'www',
+  'ios',
+]);
 const SOURCE = /\.(ts|tsx|mts|cts)$/;
 /** A fetch passed in for tests (`this.fetchImpl(…)`) sends requests all the same, so it needs a timeout too. */
 const FETCH_NAMES = ['fetchImpl'];

@@ -1,4 +1,5 @@
 dist
+dist-nas
 out
 release
 pnpm-lock.yaml
