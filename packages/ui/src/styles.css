@@ -244,13 +244,16 @@ input[type='number']::-webkit-inner-spin-button {
   font: 0.75rem var(--cs-font);
   box-shadow: var(--cs-shadow);
   overflow: hidden;
+  /* As wide as its text, but never wider than the grid: a long signature on a phone wraps. */
+  width: max-content;
+  max-width: calc(100% - 8px);
 }
 .cs-grid-hint {
   /* Plain text flow, not flex: flex items would trim the space after each comma. */
   display: block;
   padding: 4px 8px;
   pointer-events: none;
-  white-space: pre;
+  white-space: pre-wrap;
 }
 .cs-grid-hint b {
   color: var(--cs-accent);

@@ -1007,6 +1007,21 @@ test.describe('Phones and iPads', () => {
     );
   });
 
+  test('on a phone, a long function hint wraps inside the screen instead of running off it', async ({
+    page,
+  }) => {
+    const b6 = await cellAt(page, 1, 5);
+    await page.touchscreen.tap(b6.x, b6.y);
+    await page.keyboard.type('=XLOOKUP("a",');
+    const hint = page.locator('.cs-grid-hint');
+    await expect(hint).toContainText('[search_mode]');
+    const b = await box(hint);
+    expect(b.x).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.width).toBeLessThanOrEqual(PHONE.width);
+    // None of it is cut off by the hint's own box.
+    expect(await hint.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  });
+
   test('on a phone, the recovery question after a crash docks to the bottom with finger-sized buttons', async ({
     page,
     context,

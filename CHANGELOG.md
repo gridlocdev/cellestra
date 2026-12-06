@@ -17,6 +17,7 @@
 
 ### Bugs fixed
 
+- On a phone, the hint that lists a function's arguments as you type a formula wraps onto more lines instead of running off the screen, so long ones such as XLOOKUP's show every argument.
 - In dark mode the black swatch under **Text color**, and the black Text color well in **Format Cells…**, have a clear edge instead of fading into the dark background.
 - Editing a time or a date and time, such as one from a LibreOffice file, and pressing Enter keeps it a time instead of turning it into text.
 - Editing a duration of a day or more, such as `27:15`, and pressing Enter no longer drops the whole days.
