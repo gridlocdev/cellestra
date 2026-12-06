@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { localTimestamp } from '../src/app/localTime.ts';
+import { localTimestamp } from '../../src/editing/localTimestamp.ts';
 
 describe('a comment’s date', () => {
   it('is the local wall-clock time, which reads back as the same time', () => {

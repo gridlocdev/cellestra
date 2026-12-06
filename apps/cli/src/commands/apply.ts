@@ -20,6 +20,7 @@ import {
   Fills,
   type HorizontalAlignment,
   InputParser,
+  localTimestamp,
   moveSheet,
   namedRangeError,
   planCellEntry,
@@ -423,7 +424,7 @@ function run(session: EditSession, op: Op, kind: string): void {
           throw new CliError("a fill's source must be on the same sheet as the range.");
         source = from.range;
       }
-      fill(session, sheet, range, source);
+      fill(session, sheet, range, source, op.bool('copy') ?? false);
       return;
     }
     case 'paint': {
@@ -523,6 +524,13 @@ function run(session: EditSession, op: Op, kind: string): void {
       return;
     case 'hyperlink':
       return hyperlink(session, op);
+    case 'comment':
+      return comment(session, op);
+    case 'comment-remove': {
+      const { sheet, range } = rangeOf(session, op, 'range');
+      session.apply(EditCommands.deleteComments(sheet.name, range));
+      return;
+    }
     case 'chart':
       addChart(
         session,
@@ -1192,6 +1200,14 @@ function hyperlink(session: EditSession, op: Op): void {
   const url = op.string('url');
   const link = url === null ? null : { target: url, tooltip: op.string('tooltip') };
   session.apply(EditCommands.setHyperlink(session.workbook, sheet.name, at.row, at.column, link));
+}
+
+/** A cell's comment, as the app's Comment… writes it: dated now, in local time; empty text removes it. */
+function comment(session: EditSession, op: Op): void {
+  const { sheet, address: at } = cellOf(session, op, 'cell');
+  if (!op.present('text')) throw new CliError('needs "text" (the comment, or null to remove it).');
+  const text = op.string('text') ?? '';
+  session.apply(EditCommands.setComment(sheet.name, at.row, at.column, text, localTimestamp(new Date())));
 }
 
 // ---- Address helpers ---------------------------------------------------------

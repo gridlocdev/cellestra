@@ -64,6 +64,7 @@ export function fill(
   sheet: Worksheet,
   range: CellRange,
   source: CellRange | null,
+  copy = false,
 ): void {
   const seed =
     source ??
@@ -75,7 +76,8 @@ export function fill(
       `the source ${seed.toString()} must lie inside the range ${range.toString()} being filled.`,
     );
   }
-  const command = new FillCommand(sheet.name, seed, range);
+  // As the fill handle: a source that starts a series (1, 2; Jan; Item 1) runs on, unless `copy`.
+  const command = new FillCommand(sheet.name, seed, range, copy ? null : { locale: session.locale });
   preflight(session, sheet, command.projectWrites(session.workbook));
   session.apply(command);
 }

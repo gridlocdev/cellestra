@@ -9,6 +9,7 @@ import {
   NumberFormatter,
   SheetDimensions,
   type BorderEdge,
+  type CellComment,
   type CellRef,
   type CellStyle,
   type DataValidation,
@@ -34,6 +35,12 @@ export interface CellReport {
   readonly error: string | null;
   readonly format: string | null;
   readonly style?: Record<string, unknown> | null;
+  readonly comment?: Record<string, unknown> | null;
+}
+
+/** A cell's comment: its text (lines joined by `\\n`), and its author and date when the file has them. */
+export function commentReport(comment: CellComment): Record<string, unknown> {
+  return { text: comment.text, author: comment.author, date: comment.date };
 }
 
 export type StyleReport = Record<string, unknown>;
@@ -79,6 +86,7 @@ export function cellReport(
     error: value.kind === 'error' ? value.error.token : null,
     format,
     style: styleReport(style),
+    comment: cell.comment ? commentReport(cell.comment) : null,
   };
 }
 

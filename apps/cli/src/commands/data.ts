@@ -3,7 +3,7 @@ import { pickSheet } from '../infra/cells.ts';
 import { EditSession } from '../infra/editSession.ts';
 import { CliError } from '../infra/errors.ts';
 import { resolveLocale } from '../infra/locale.ts';
-import { namedRangeReport, writeReport } from '../infra/report.ts';
+import { address, commentReport, namedRangeReport, writeReport } from '../infra/report.ts';
 import { load } from '../infra/workspace.ts';
 import type { CommandSpec, OptionSpec } from '../spec.ts';
 import { dispatch, REMOVE } from './apply.ts';
@@ -335,6 +335,67 @@ export const hyperlink: CommandSpec = {
     }
     return dispatch(p, con, 'hyperlink', { cell: p.arg('cell'), url, tooltip: p.str('--tooltip') });
   },
+};
+
+// ---- Comments ----------------------------------------------------------------
+
+export const comment: CommandSpec = {
+  name: 'comment',
+  description: "List, add, change, or remove cells' comments",
+  subcommands: [
+    {
+      name: 'list',
+      description: 'List the comments: cell, author, date, text',
+      args: [fileArg()],
+      options: [sheetOpt, jsonOpt],
+      run(p, con) {
+        const loaded = load(con, p.arg('file'), 'ods', null);
+        const only = p.str('--sheet');
+        const sheets = only === null ? loaded.workbook.worksheets : [pickSheet(loaded.workbook, only)];
+        const found: Record<string, unknown>[] = [];
+        for (const sheet of sheets) {
+          const cells = [...sheet.enumerateCells()].filter(([, , c]) => c.comment);
+          cells.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+          for (const [row, column, cell] of cells)
+            found.push({ cell: address(sheet.name, row, column), ...commentReport(cell.comment!) });
+        }
+        if (p.flag('--json')) {
+          writeReport(con, found);
+          return 0;
+        }
+        for (const c of found) {
+          // One line each: the text's line breaks as \n, so a script can split on tabs and lines.
+          const text = String(c['text']).replaceAll('\\', '\\\\').replaceAll('\n', '\\n');
+          con.outLine(
+            `${String(c['cell'])}\t${String(c['author'] ?? '')}\t${String(c['date'] ?? '')}\t${text}`,
+          );
+        }
+        return 0;
+      },
+    },
+    {
+      name: 'set',
+      description: 'Give a cell a comment, or replace its text (it keeps its author; the date becomes now)',
+      args: [
+        fileArg(),
+        { name: 'cell', description: 'Cell to comment on, e.g. Sheet1.B2' },
+        { name: 'text', description: 'The comment; \\n starts a new line' },
+      ],
+      options: [inPlaceOpt, outputOpt, jsonOpt],
+      run(p, con) {
+        const text = p.arg('text').replaceAll('\\n', '\n');
+        if (text.trim() === '') throw new CliError('Give the comment text, or use `comment remove`.');
+        return dispatch(p, con, 'comment', { cell: p.arg('cell'), text });
+      },
+    },
+    {
+      name: 'remove',
+      description: 'Remove the comments in a cell or range',
+      args: [fileArg(), { name: 'range', description: 'Cell or range, e.g. B2 or Sheet1.A1:D20' }],
+      options: [inPlaceOpt, outputOpt, jsonOpt],
+      run: (p, con) => dispatch(p, con, 'comment-remove', { range: p.arg('range') }),
+    },
+  ],
 };
 
 // ---- Insert / delete rows & columns ------------------------------------------

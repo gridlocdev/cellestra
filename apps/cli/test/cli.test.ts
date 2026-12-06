@@ -414,6 +414,30 @@ describe('--json reports', () => {
     expect(doc.display).toBe('3');
   });
 
+  it('fill continues a series as the fill handle does, and --copy repeats it', () => {
+    const ods = path2('book.ods');
+    run('new', ods);
+    run('set', ods, 'A1=1', 'A2=2', 'B1=Jan', 'C1=Item 1', 'D1=6/1/2026', 'E1=Jan', '--in-place');
+    expect(run('fill', ods, 'A1:A5', '--from', 'A1:A2', '--in-place').exit).toBe(0);
+    expect(run('get', ods, 'A5').out.trim()).toBe('5');
+    expect(run('fill', ods, 'B1:B3', '--in-place').exit).toBe(0);
+    expect(run('get', ods, 'B3').out.trim()).toBe('Mar');
+    expect(run('fill', ods, 'C1:C3', '--in-place').exit).toBe(0);
+    expect(run('get', ods, 'C3').out.trim()).toBe('Item 3');
+    expect(run('fill', ods, 'D1:D3', '--in-place').exit).toBe(0);
+    expect(run('get', ods, 'D3').out.trim()).toBe('6/3/2026');
+    expect(run('fill', ods, 'E1:E3', '--copy', '--in-place').exit).toBe(0);
+    expect(run('get', ods, 'E3').out.trim()).toBe('Jan');
+    // The same through apply.
+    const ops = path2('ops.json');
+    writeFileSync(ops, '[{"op":"fill","range":"F1:F3"},{"op":"fill","range":"G1:G3","copy":true}]');
+    run('copy', ods, 'B1', 'F1', '--in-place');
+    run('copy', ods, 'B1', 'G1', '--in-place');
+    expect(run('apply', ods, ops, '--in-place').exit).toBe(0);
+    expect(run('get', ods, 'F3').out.trim()).toBe('Mar');
+    expect(run('get', ods, 'G3').out.trim()).toBe('Jan');
+  });
+
   it('filter hides rows and --clear shows them again', () => {
     const ods = path2('book.ods');
     run('new', ods);
@@ -1139,6 +1163,45 @@ describe('data, structural, and layout edits', () => {
     expect(sheet1(ods).find(0, 0)!.hyperlink!.target).toBe('https://example.com');
     run('hyperlink', ods, 'A1', '--remove', '--in-place');
     expect(sheet1(ods).find(0, 0)!.hyperlink).toBeNull();
+  });
+
+  it('comment sets, lists, reports, diffs and removes comments, keeping the cell', () => {
+    const ods = path2('notes.ods');
+    run('new', ods);
+    run('set', ods, 'A1=5', '--in-place');
+    expect(run('comment', 'set', ods, 'A1', 'Check this\\ntwice', '--in-place').exit).toBe(0);
+    const before = path2('before.ods');
+    writeFileSync(before, readFileSync(ods));
+    // The same through apply: a comment-only cell, and a date in local time as the app writes it.
+    const ops = path2('ops.json');
+    writeFileSync(ops, '[{"op":"comment","cell":"B3","text":"Only a note"}]');
+    expect(run('apply', ods, ops, '--in-place').exit).toBe(0);
+    const comment = sheet1(ods).find(0, 0)!.comment!;
+    expect(comment.text).toBe('Check this\ntwice');
+    expect(comment.date).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/);
+    expect(Math.abs(new Date(comment.date!).getTime() - Date.now())).toBeLessThan(60_000);
+
+    expect(json(run('get', ods, 'A1', '--json').out)).toMatchObject({
+      value: 5,
+      comment: { text: 'Check this\ntwice' },
+    });
+    expect(json(run('get', ods, 'C1', '--json').out)).not.toHaveProperty('comment');
+    const list = json(run('comment', 'list', ods, '--json').out) as { cell: string; text: string }[];
+    expect(list.map((c) => [c.cell, c.text])).toEqual([
+      ['Sheet1.A1', 'Check this\ntwice'],
+      ['Sheet1.B3', 'Only a note'],
+    ]);
+    expect(run('comment', 'list', ods).out).toContain('Sheet1.A1\t\t');
+    expect(run('comment', 'list', ods).out).toContain('\tCheck this\\ntwice\n');
+
+    const changed = run('diff', before, ods, '--json');
+    expect(changed.exit).toBe(1);
+    expect(json(changed.out).cells).toEqual([{ cell: 'Sheet1.B3', commentAfter: 'Only a note' }]);
+
+    expect(run('comment', 'remove', ods, 'A1:B3', '--in-place').exit).toBe(0);
+    expect(json(run('comment', 'list', ods, '--json').out)).toEqual([]);
+    expect(run('get', ods, 'A1').out.trim()).toBe('5');
+    expect(run('comment', 'set', ods, 'A1', '  ', '--in-place').exit).toBe(1);
   });
 
   it('insert and delete rows shift data', () => {

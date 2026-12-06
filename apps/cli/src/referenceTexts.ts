@@ -59,7 +59,7 @@ Structure
 Blocks
   {"op":"copy", "from":"A1:B3", "to":"Sheet2.D1", "mode":"all|values|formats|formulas"}   relative refs shift, like paste
   {"op":"move", "from":"A1:B3", "to":"D1"}                                              formulas travel unchanged; source cleared
-  {"op":"fill", "range":"D2:D20", "from":"D2"}       repeat a source block down/across (default: the range's first row or column)
+  {"op":"fill", "range":"D2:D20", "from":"D2"}       the fill handle: a series (1, 2; Jan; Item 1; dates) runs on, anything else repeats; "copy": true always repeats (default source: the range's first row or column)
   {"op":"paint", "from":"A1:D1", "to":"A10:D20"}     format painter: copy formatting only, tiling the pattern
   {"op":"filter", "range":"A1:D100", "header":true, "columns": {"B": {"condition":">5"}, "C": {"values":["Red","Blue"]}}}
   {"op":"filter", "range":"A1:D100", "clear":true}   conditions are SUMIF-style (">5", "<>0", "*ink*"); rows are hidden, never deleted
@@ -78,6 +78,8 @@ Data
   {"op":"name", "name":"TaxRate", "range":"Config.B1"}   {"op":"unname", "name":"TaxRate"}
   {"op":"name", "name":"TaxRate", "range":"=0.2"}   a "range" starting with = names a value or formula
   {"op":"hyperlink", "cell":"A2", "url":"https://…", "tooltip":"…"}   "url": null removes it
+  {"op":"comment", "cell":"B2", "text":"Check this\ntwice"}   dated now (local time); a new comment has no author, a changed one keeps its own; "text": null or "" removes it
+  {"op":"comment-remove", "range":"A1:D20"}            removes every comment in the range
   {"op":"chart", "type":"column", "title":"Sales", "from":"A1:C13",          or "values":["B2:B13"], "names":["Q1"], "categories":"A2:A13",
                  "stacking":"none", "aggregate":"sum", "legend":true, "xTitle":"Month", "yTitle":"USD"}   scatter: "xValues"; bubble: + "bubbleSizes"
                  "from" may name a table: the chart is bound to it and follows it as it grows; "aggregate" (sum|average|count|min|max) combines rows that repeat a category

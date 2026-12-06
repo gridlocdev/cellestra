@@ -438,7 +438,7 @@ export const find: CommandSpec = {
 export const diff: CommandSpec = {
   name: 'diff',
   description:
-    'Compare two workbooks: values/formulas, structure (sheets, layout, tables, charts, names), and with --styles formatting (exit 1 if they differ)',
+    'Compare two workbooks: values/formulas, comments, structure (sheets, layout, tables, charts, names), and with --styles formatting (exit 1 if they differ)',
   args: [fileArg('before', 'First workbook'), fileArg('after', 'Second workbook')],
   options: [
     { name: '--format', aliases: ['-f'], description: 'unified (default)', default: 'unified' },
@@ -489,6 +489,13 @@ export const diff: CommandSpec = {
         if (before !== after) {
           cells.push({ cell, before, after });
           line(`${cell}: "${before}" -> "${after}"`);
+        }
+        const noteBefore = sheetA.find(row, column)?.comment?.text ?? null;
+        const noteAfter = sheetB.find(row, column)?.comment?.text ?? null;
+        if (noteBefore !== noteAfter) {
+          cells.push({ cell, commentBefore: noteBefore, commentAfter: noteAfter });
+          const shown = (t: string | null) => (t === null ? '(none)' : JSON.stringify(t));
+          line(`${cell} comment: ${shown(noteBefore)} -> ${shown(noteAfter)}`);
         }
         if (compareStyles) {
           const styleA = styleText(a.workbook, sheetA, row, column);

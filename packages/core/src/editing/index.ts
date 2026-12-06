@@ -55,6 +55,7 @@ export { rewriteFormula } from './formulaRewrite.ts';
 export { HiddenLines, type LineRun } from './hiddenLines.ts';
 export { ImportCsvCommand } from './importCsvCommand.ts';
 export { InputParser, type ParsedInput } from './inputParser.ts';
+export { localTimestamp } from './localTimestamp.ts';
 export { SetPageSetupCommand } from './pageSetupCommand.ts';
 export { PasteBlockCommand, type PasteMode, type ProjectedWrite } from './pasteBlockCommand.ts';
 export { type PastePlan, PastePlanner } from './pastePlanner.ts';

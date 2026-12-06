@@ -1,4 +1,3 @@
-import { localTimestamp } from './localTime.ts';
 import { batch, computed, effect, signal } from '@preact/signals';
 import {
   AutoSumPlanner,
@@ -57,6 +56,7 @@ import {
   CsvOptions,
   ImportCsvCommand,
   clampToContent,
+  localTimestamp,
 } from '@cellestra/core';
 import type { ConflictError, FolderSource } from '@cellestra/ui';
 import {

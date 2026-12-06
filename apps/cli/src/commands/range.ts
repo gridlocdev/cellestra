@@ -47,7 +47,8 @@ export const move = transfer(
 
 export const fill: CommandSpec = {
   name: 'fill',
-  description: 'Fill a range by repeating a source block (formulas shift like the fill handle)',
+  description:
+    'Fill a range like the fill handle: series run on (1, 2 → 3; Jan → Feb), anything else repeats',
   args: [fileArg(), { name: 'range', description: "Range to fill, e.g. D2:D20 — the fill handle's target" }],
   options: [
     {
@@ -55,11 +56,17 @@ export const fill: CommandSpec = {
       description:
         "Source block to repeat (default: the range's first row, or first column when it is wider than tall)",
     },
+    {
+      name: '--copy',
+      description: 'Repeat the source as it is instead of continuing a series',
+      kind: 'flag',
+    },
     inPlaceOpt,
     outputOpt,
     jsonOpt,
   ],
-  run: (p, con) => dispatch(p, con, 'fill', { range: p.arg('range'), from: p.str('--from') }),
+  run: (p, con) =>
+    dispatch(p, con, 'fill', { range: p.arg('range'), from: p.str('--from'), copy: p.flag('--copy') }),
 };
 
 export const paint: CommandSpec = {
