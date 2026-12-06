@@ -260,6 +260,31 @@ test.describe('Phones and iPads', () => {
     await expect(editor).toBeHidden();
     await expect(strip).toBeHidden();
   });
+
+  test('with a hardware keyboard on an iPad, a cell low on the screen stays clear of its shortcut bar', async ({
+    page,
+  }) => {
+    const keyboard = await fakeKeyboard(page);
+    const editor = page.locator('.cs-grid-editor');
+    const strip = page.getByRole('toolbar', { name: 'Formula Keys' });
+    // The lowest row the grid shows in full.
+    const main = await box(page.getByRole('main'));
+    const row = Math.floor((main.height - 22) / 26) - 1;
+    const low = await cellAt(page, 2, row);
+    await page.touchscreen.tap(low.x, low.y);
+    await expect(page.getByRole('textbox', { name: 'Cell reference' })).toHaveValue(`C${row + 1}`);
+    await page.keyboard.type('=');
+    // The bar iOS shows over a hardware keyboard covers too little to count as the keyboard.
+    await keyboard(60);
+    await expect(strip).toHaveClass(/\btop\b/);
+    await expect
+      .poll(async () => {
+        const b = await box(editor);
+        return b.y + b.height;
+      })
+      .toBeLessThanOrEqual(IPAD_MINI.height - 60);
+    await expect(editor).toHaveValue('=');
+  });
 });
 
 /**
