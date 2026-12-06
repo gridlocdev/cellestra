@@ -21,6 +21,8 @@
 }
 .cs-conditional .cs-cf-line {
   display: flex;
+  /* On a phone, a field too narrow to read moves onto a line of its own. */
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin: 4px 0;
@@ -28,10 +30,11 @@
 .cs-conditional .cs-cf-line select {
   flex: 0 1 auto;
   min-width: 0;
+  max-width: 100%;
 }
 .cs-conditional .cs-cf-line input {
-  flex: 1 1 0;
-  min-width: 80px;
+  flex: 1 1 9em;
+  min-width: 9em;
 }
 .cs-conditional .cs-cf-sample {
   padding: 2px 8px;

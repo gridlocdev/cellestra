@@ -1023,6 +1023,30 @@ test.describe('Phones and iPads', () => {
     await expect(page.locator('.cs-grid-editor')).toBeHidden();
   });
 
+  test('on a phone, a conditional formatting rule gives its value box and format list room to read', async ({
+    page,
+  }) => {
+    await runCommand(page, 'Conditional Formatting…');
+    const dialog = page.getByRole('dialog', { name: /Conditional Formatting/ });
+    await dialog.getByRole('button', { name: 'Add rule' }).tap();
+    expect(await smallTargets(dialog)).toEqual([]);
+    const value = await box(dialog.getByRole('textbox', { name: 'Rule 1 value' }));
+    const format = dialog.getByRole('combobox', { name: 'Rule 1 format' });
+    // The value box is wide enough for its hint, and the format list for "Light red fill, dark red text".
+    expect(value.width).toBeGreaterThanOrEqual(150);
+    expect(await format.evaluate((el: HTMLSelectElement) => el.offsetWidth)).toBeGreaterThanOrEqual(220);
+    const condition = dialog.getByRole('combobox', { name: 'Rule 1 condition' });
+    await condition.selectOption({ label: 'Cell value is between' });
+    // Two values share a line, each still wide enough for its hint.
+    for (const name of ['Rule 1 value', 'Rule 1 second value'])
+      expect((await box(dialog.getByRole('textbox', { name }))).width).toBeGreaterThanOrEqual(120);
+    const sheet = await box(dialog);
+    for (const control of await dialog.locator('input, select, button').all()) {
+      const b = await box(control);
+      expect(b.x + b.width).toBeLessThanOrEqual(sheet.x + sheet.width);
+    }
+  });
+
   test('on a phone, a long function hint wraps inside the screen instead of running off it', async ({
     page,
   }) => {
