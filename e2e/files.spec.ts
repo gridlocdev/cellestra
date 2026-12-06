@@ -1,11 +1,13 @@
 // Opening and saving workbooks on the NAS: the disk is checked with the CLI, not just the screen.
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import type { Page } from '@playwright/test';
 import {
   contents,
   DATA,
   enter,
   expect,
+  NOW,
   goTo,
   openApp,
   openFile,
@@ -18,6 +20,8 @@ import {
 
 /** How often the app looks for a change made elsewhere to the open NAS file, plus a little. */
 const CHANGE_CHECK_MS = 31_000;
+/** A recovery copy is taken this long after editing pauses, plus a little. */
+const RECOVERY_IDLE_MS = 4_000;
 /** Auto-save's default delay after the last edit, plus a little. */
 const AUTO_SAVE_MS = 31_000;
 
@@ -205,5 +209,61 @@ test.describe('Files', () => {
     await expect(page).toHaveTitle('• budget.ods — Cellestra');
     await goTo(page, 'B2');
     await expect(contents(page)).toHaveValue('999');
+  });
+});
+
+test.describe('Files', () => {
+  test.beforeEach(({ seed }) => {
+    seed('basic');
+  });
+
+  /** Edit B2 in a tab, let the recovery copy be taken, then end the tab without saving, as a crash would. */
+  async function crashWithEdit(page: Page): Promise<void> {
+    await openApp(page);
+    await openFile(page, 'budget.ods');
+    await enter(page, 'B2', '999');
+    await page.clock.runFor(RECOVERY_IDLE_MS);
+    await page.close({ runBeforeUnload: false });
+  }
+
+  test('after a crash, the next start offers the unsaved work back, and Save writes it to its file', async ({
+    page,
+    context,
+  }) => {
+    await crashWithEdit(page);
+    expect(readCell('budget.ods', 'B2'), 'nothing was saved').not.toBe('999');
+    const next = await context.newPage();
+    await next.clock.install({ time: NOW });
+    await openApp(next);
+    const ask = next.getByRole('dialog', { name: 'Recover unsaved work?' });
+    await expect(ask).toContainText('“budget.ods”');
+    await expect(ask.getByRole('button', { name: 'Recover' })).toBeFocused();
+    await ask.getByRole('button', { name: 'Recover' }).click();
+    await expect(ask).toBeHidden();
+    await expect(next).toHaveTitle('• budget.ods — Cellestra');
+    await goTo(next, 'B2');
+    await expect(contents(next)).toHaveValue('999');
+    await save(next);
+    expect(readCell('budget.ods', 'B2')).toBe('999');
+  });
+
+  test('after a crash, Discard throws the copy away, so the start after it asks nothing', async ({
+    page,
+    context,
+  }) => {
+    await crashWithEdit(page);
+    const next = await context.newPage();
+    await next.clock.install({ time: NOW });
+    await openApp(next);
+    const ask = next.getByRole('dialog', { name: 'Recover unsaved work?' });
+    await ask.getByRole('button', { name: 'Discard' }).click();
+    await expect(next).toHaveTitle(/^Untitled\.ods — Cellestra$/);
+    await next.close();
+    const third = await context.newPage();
+    await third.clock.install({ time: NOW });
+    await openApp(third);
+    await expect(third.getByRole('main')).toBeVisible();
+    await third.clock.runFor(1_000);
+    await expect(third.getByRole('dialog', { name: 'Recover unsaved work?' })).toHaveCount(0);
   });
 });

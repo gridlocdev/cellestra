@@ -472,7 +472,8 @@ below 5 seconds is treated as 5.
 - **A failure stands it down.** A refused write pauses auto-save and reports once, rather than raising the
   same dialog every thirty seconds; the workbook stays modified, ⌘S still works, and a manual save that
   succeeds turns it back on.
-- Still out: crash auto-recovery of *unsaved* work (§9). There is no sidecar snapshot.
+- **Unsaved work survives a crash.** Auto-save can't write a workbook that has never been saved, and nothing writes unsaved edits to the file unasked, so each tab or window also keeps a *recovery copy* of its workbook (as `.ods` bytes, with its name and file) in the page's own storage (IndexedDB). It is taken 3 seconds after editing pauses, every 30 seconds while there are unsaved edits, and when the tab is hidden or closed (on iOS, when the app goes to the background, §6.10). Saving, Revert to Saved, or leaving the workbook for another (New, Open, after the unsaved-changes question) deletes it. A copy belongs to its tab while the tab is open, so another open tab never offers it.
+- **The next start offers it.** A copy no open tab owns is one whose tab ended without saving: a crash, a killed process, a power cut, or a browser closed past the unsaved-changes warning. The next start asks *Recover unsaved work?* naming the workbook, with focus on **Recover**. Recover opens it as it was, still unsaved and still tied to its file, so Save writes it there (with the usual conflict check, §10.2); **Discard** deletes the copy. With several copies the newest is offered first, and the rest wait for the start after one is recovered.
 
 ### 8.8 New-workbook and cell defaults
 - A new workbook has **one worksheet named `Sheet1`**.
@@ -747,7 +748,7 @@ Charts (§8.18) and text boxes (§8.22) are **objects**: they float over a cell 
 Intentional exclusions, not oversights.
 
 - **Printing and page layout / print-to-PDF.** (Why it's called out: users may expect it, and it's why the menu bar has no "Page Layout.")
-- ~~**Autosave / crash auto-recovery.**~~ **Superseded — document auto-save is now in v1** (§8.7a). What remains a non-goal is *crash auto-recovery*: there is no sidecar snapshot of an unsaved workbook, and a workbook that has never been saved is not auto-saved at all, because it has nowhere to be written and asking where is a dialog nobody invited. Manual save plus the unsaved-changes warnings in §8.7 still carry that case.
+- ~~**Autosave / crash auto-recovery.**~~ **Superseded — both are in v1** (§8.7a). A saved workbook is written back after a pause, and every workbook, saved or not, keeps a recovery copy that the next start offers after a crash. A workbook that has never been saved is still not auto-saved to a file, because it has nowhere to be written and asking where is a dialog nobody invited.
 - ~~**Charts and graphs.**~~ **Superseded — charts float on cell sheets** (§8.18). Chart sheets are gone: a file that has one opens as a sheet with the chart at A1, and nothing converts it.
 - **Pivot tables.**
 - **Macros / scripting.**
@@ -775,7 +776,7 @@ Intentional exclusions, not oversights.
 | How tables map to `.ods` | Tables are native **database ranges** (`table:database-range`) with their filters, plus `cellestra:*` foreign attributes for the header-column/banded-rows flags; the table look itself is theme chrome, not saved styling; **no Excel structured references** (§8.10, §9), to protect the LibreOffice round-trip. |
 | Data validation, hide/unhide, hyperlinks, remove-duplicates, text-to-columns | **In v1** (§4 Data, §8.13–§8.14). |
 | Fill-handle behavior | Copy-fill only; **no series extrapolation** in v1 (§8.15). |
-| Autosave | **In v1** (§8.7a): a saved workbook is written back after 30s of no editing, configurable in Preferences (0 = off). Crash auto-recovery is still out (§9). |
+| Autosave | **In v1** (§8.7a): a saved workbook is written back after 30s of no editing, configurable in Preferences (0 = off). Unsaved work, including a never-saved workbook, is offered back after a crash (§8.7a). |
 | CSV specifics | UTF-8, comma default, RFC 4180 quoting, exports computed values (§8.4). |
 
 If a new ambiguity surfaces during build, resolve it here (or in `architecture.md` for technical detail) rather than guessing in code.
@@ -837,4 +838,4 @@ editing match spreadsheet muscle memory (§3 *Feel*). Each is implemented and te
 
 ## 11. Possible later versions (not commitments)
 
-~~Printing/PDF~~ (landed: **Print…** and **Export Sheet as PDF…**), crash auto-recovery of unsaved work (document auto-save itself landed in v1, §8.7a), conditional formatting, ~~charts~~ (landed, §8.18), pictures and shapes on a sheet (today kept objects, §8.21), pivot tables, ~~`.xlsx` import~~ (landed, §8.19), cell comments/notes, Excel-style structured references, fill-handle series, more functions (e.g. `SUBTOTAL`/`SUMIFS`/`XLOOKUP`), and eventually other platforms — once the core is rock-solid.
+~~Printing/PDF~~ (landed: **Print…** and **Export Sheet as PDF…**), ~~crash auto-recovery of unsaved work~~ (landed, §8.7a), conditional formatting, ~~charts~~ (landed, §8.18), pictures and shapes on a sheet (today kept objects, §8.21), pivot tables, ~~`.xlsx` import~~ (landed, §8.19), cell comments/notes, Excel-style structured references, fill-handle series, more functions (e.g. `SUBTOTAL`/`SUMIFS`/`XLOOKUP`), and eventually other platforms — once the core is rock-solid.
