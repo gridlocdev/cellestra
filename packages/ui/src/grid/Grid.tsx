@@ -774,12 +774,13 @@ export function Grid({
   /**
    * On a touch screen, what a finger landing at (x, y) can drag (PRD §6.9): the fill square, a round
    * selection handle (the opposite corner stays put) or a header's border, whichever is nearest. The
-   * drag starts only once the finger moves; a finger that lifts where it landed is still a tap.
+   * drag starts only once the finger moves; a finger that lifts where it landed is still a tap, so a tap
+   * beside a filter arrow opens it, while a drag from beside it (not on it) takes the handle there.
    */
   const touchGrab = (x: number, y: number): Drag | null => {
     const v = state.current.viewport;
     if (!v || edit.at) return null;
-    if (hitChrome(state.current.chrome, x, y, TOUCH_REACH)) return null;
+    if (hitChrome(state.current.chrome, x, y, 0)) return null;
     const sel = selection.state.value;
     const last = sel.ranges[sel.ranges.length - 1];
     const h = touchHandles(v, sel);

@@ -906,6 +906,41 @@ test.describe('Phones and iPads', () => {
     await expect(page.locator('.cs-filter-popup')).toBeVisible();
   });
 
+  test('on a phone, a filter opens as a sheet along the bottom, with rows a finger tall', async ({
+    page,
+  }) => {
+    await runCommand(page, 'AutoFilter');
+    const arrow = await cellAt(page, 0, 0);
+    const main = await box(page.getByRole('main'));
+    await page.touchscreen.tap(main.x + 46 + 82.5 - 10, arrow.y);
+    const sheet = page.locator('.cs-filter-popup');
+    await expect(sheet).toBeVisible();
+    const b = await box(sheet);
+    expect(b.x).toBe(0);
+    expect(b.width).toBe(PHONE.width);
+    expect(Math.round(b.y + b.height)).toBe(PHONE.height);
+    const row = await box(sheet.locator('.cs-filter-list .cs-check').first());
+    expect(row.height).toBeGreaterThanOrEqual(44);
+    expect((await box(sheet.getByPlaceholder('Search values'))).height).toBeGreaterThanOrEqual(44);
+    const apply = await box(sheet.getByRole('button', { name: 'Apply' }));
+    expect(apply.y).toBeGreaterThan(row.y);
+    if (process.env.LOOK) await page.screenshot({ path: `${process.env.LOOK}/phone-filter.png` });
+  });
+
+  test('on a touch screen, a drag from beside a filter arrow takes the selection handle there', async ({
+    page,
+  }) => {
+    test.skip(!isChromium(page), CHROMIUM_TOUCH);
+    const nameBox = page.getByRole('textbox', { name: 'Cell reference' });
+    await runCommand(page, 'AutoFilter');
+    const a1 = await cellAt(page, 0, 0);
+    await page.touchscreen.tap(a1.x - 20, a1.y);
+    await expect(nameBox).toHaveValue('A1');
+    await slide(page, await cornerOf(page, 0, 0), await cornerOf(page, 1, 2));
+    await expect(nameBox).toHaveValue('A1:B3');
+    await expect(page.locator('.cs-filter-popup')).toBeHidden();
+  });
+
   test("on a phone, the formula fields don't autocorrect, capitalise or curl quotes", async ({ page }) => {
     const fields = [
       page.getByLabel('Cell reference'),

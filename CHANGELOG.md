@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Filters fit a finger.** On a phone a column's filter opens as a sheet along the bottom, with rows, boxes and the search field a finger tall and Apply by your thumb; on an iPad its rows grow too. Dragging from beside a filter arrow now drags the selection handle there instead of doing nothing; a tap still opens the filter.
 - **A chart stays in view beside its panel.** Tapping a chart on an iPad scrolls it clear of the Chart data panel instead of leaving it underneath. On a phone the panel takes the lower half with the chart above it (on its side, the right half), and **Done** at its foot puts it away while the chart stays selected; **Chart Data** on the chart's menu brings it back.
 - **More rows on a phone on its side.** The workbook's name now sits beside the formula bar instead of on a row of its own, and while you type in a cell the bottom toolbar and sheet tabs step aside, so you see about twice as many rows. With a split, floating or hardware keyboard on an iPad, the formula keys no longer push the grid down as they appear.
 - **Typing into a cell low on an iPhone screen.** Double-tapping a cell near the bottom sometimes pushed the whole app up behind the status bar and left a blank screen above the keyboard. The app now always fits above the keyboard, and the grid scrolls so the cell you're typing into stays in view. Turning an iPad from landscape to portrait no longer leaves the app at its landscape height with a blank band below it.
