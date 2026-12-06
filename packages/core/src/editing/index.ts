@@ -57,6 +57,7 @@ export { ImportCsvCommand } from './importCsvCommand.ts';
 export { InputParser, type ParsedInput } from './inputParser.ts';
 export { localTimestamp } from './localTimestamp.ts';
 export { typedEntryWidth } from './typedEntryWidth.ts';
+export { formulaResultFormat } from './formulaResultFormat.ts';
 export { SetPageSetupCommand } from './pageSetupCommand.ts';
 export { PasteBlockCommand, type PasteMode, type ProjectedWrite } from './pasteBlockCommand.ts';
 export { type PastePlan, PastePlanner } from './pastePlanner.ts';

@@ -442,6 +442,7 @@ export {
   OVERSIZED_CELL_CAP,
   type ParsedInput,
   typedEntryWidth,
+  formulaResultFormat,
   PasteBlockCommand,
   type PasteMode,
   type PastePlan,

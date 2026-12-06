@@ -17,6 +17,7 @@ import {
   type EditCommand,
   type Position,
 } from './editCommand.ts';
+import { formulaResultFormat } from './formulaResultFormat.ts';
 import { InputParser } from './inputParser.ts';
 
 /**
@@ -99,12 +100,12 @@ export const EditCommands = {
   ): EditCommand {
     const parsed = InputParser.parse(text, locale);
     return new CellSnapshotCommand('Edit Cell', sheet, [[row, column]], (ws) => {
+      let format = parsed.suggestedFormat;
       if (parsed.formula !== null) {
+        // The result takes its inputs' format: a price times a quantity shows as money (PRD §8.3).
+        if (workbook) format = formulaResultFormat(workbook, sheet, parsed.formula, locale);
         ws.setFormula(row, column, parsed.formula, CellValue.empty);
-        return;
-      }
-      ws.setValue(row, column, parsed.value);
-      const format = parsed.suggestedFormat;
+      } else ws.setValue(row, column, parsed.value);
       if (workbook && format) {
         const cell = ws.getOrCreate(row, column);
         const style = workbook.styles.get(cell.styleId);

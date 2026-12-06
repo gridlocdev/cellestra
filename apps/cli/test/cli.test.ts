@@ -204,6 +204,17 @@ describe('basics', () => {
     expect(sheet.getColumnWidth(3)).toBeCloseTo(400, 0); // capped, so one long cell can't take the screen
   });
 
+  it("a formula written by put or set shows its result in its inputs' format", () => {
+    const ods = path2('book.ods');
+    const csv = path2('grid.csv');
+    run('new', ods);
+    writeFileSync(csv, 'Qty,Price,Discount,Total\n12,$1249.50,5%,=A2*B2*(1-C2)\n');
+    expect(run('put', ods, 'A1', '--from', csv, '--in-place').exit).toBe(0);
+    expect(run('get', ods, 'D2').out.trim()).toBe('$14,244.30');
+    expect(run('set', ods, 'D3', '=SUM(B2:B2)', '--in-place').exit).toBe(0);
+    expect(run('get', ods, 'D3').out.trim()).toBe('$1,249.50');
+  });
+
   it('put widens columns to show what it writes, and never narrows one', () => {
     const ods = path2('book.ods');
     const csv = path2('grid.csv');

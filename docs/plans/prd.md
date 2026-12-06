@@ -441,6 +441,16 @@ Number, date, and currency formatting follow the **document's locale** when the 
 
 **Typed percents, money and thousands** are numbers that keep their look, as in Excel and LibreOffice. `5%` is 0.05 formatted `0%`, and `2.5%` is formatted `0.0%` (the decimals typed, at most four). An amount with the locale's currency symbol (`$1249.50` in en-US) is formatted as currency with two decimals, or more if typed. A number written with the locale's thousands separator (`1,234`) is formatted `#,##0`; a space separator, as in fr-FR, doesn't count, since it is too easily typed by accident. As with dates, the format is applied only to a cell whose format is still General. A CSV file's percents and amounts come in the same way (§8.4).
 
+**Formula results take their inputs' format**, as in Excel. A formula entered into a cell whose format is still General gets the format its result has: `=D2*E2` with a currency price shows currency, `=SUM(E2:E9)` of amounts shows currency, `=A2+7` of a date shows a date, and `=TODAY()` shows a date. The format is worked out from the formula, once, when it is entered, and stamped on the cell like a typed date's, so it is saved in the file and can be changed as any other format; a cell with a format of its own keeps it. The rules:
+
+- A reference or range gives its first cell's format, when that is currency, a percent, a date, a time or a date and time; any other format, and a constant, give none. `VLOOKUP` and `HLOOKUP` look at the column or row they return.
+- `+` and `-` give the first side's format that has one, except that a date minus a date is a number of days (no format).
+- `*` and `/` give currency when either side is currency (a price times a quantity or a discount), except currency divided by currency, which is a ratio (no format). Percents and dates give no format there.
+- A unary `-` or `+` keeps its operand's format; `x%` is a percent.
+- `SUM`, `AVERAGE`, `MIN`, `MAX`, `MEDIAN`, `ABS`, `ROUND`, `ROUNDUP`, `ROUNDDOWN`, `SUBTOTAL`, `IFERROR` and `IFNA` give the first format among their values; `IF` among its two results; `SUMIF`, `SUMIFS`, `AVERAGEIF` and `AVERAGEIFS` take their sum or average range's; `INDEX`, `VLOOKUP`, `HLOOKUP`, `XLOOKUP` and `LOOKUP` their result range's.
+- `TODAY`, `DATE`, `EDATE`, `EOMONTH` and `WORKDAY` give a date, `NOW` a date and time and `TIME` a time.
+- Anything else (counts, text, comparisons, other functions) gives no format.
+
 ### 8.4 CSV format
 - **Encoding:** UTF-8. On import, a UTF-8 BOM is detected and stripped; other encodings are read as UTF-8 (best effort).
 - **Delimiter:** comma by default; the Import/Export dialog lets the user pick comma, semicolon, or tab.
