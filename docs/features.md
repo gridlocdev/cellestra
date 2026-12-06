@@ -97,7 +97,7 @@ With a finger, sliding across the grid scrolls it, a tap selects a cell or a hea
 
 On a phone, the ribbon gives way to a header and a toolbar along the bottom. Tap the workbook's name in the header for the File sheet: New, Open…, Save, Download, Export, Close, Settings… and About. The bottom toolbar keeps Undo and Redo at its left end and **⋯** (every command) at its right; between them, a row you slide sideways holds bold, italic, alignment, number formats, AutoSum, sorting, the filter, inserting rows and columns, and Format Cells….
 
-Back (the browser's button, or Android's) closes whatever is open on top, a dialog, the command menu, a menu or a group's list, instead of leaving the app. On a phone the command menu drops from the top of the screen, so the on-screen keyboard doesn't cover what you type.
+Back (the browser's button, or Android's) closes whatever is open on top, a dialog, the command menu, a menu or a group's list, instead of leaving the app. On a phone the command menu is a sheet along the bottom with its search field at the foot, right on the on-screen keyboard and in reach of your thumb.
 
 ## Appearance
 

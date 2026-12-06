@@ -650,6 +650,49 @@ test.describe('Phones and iPads', () => {
     expect(await nameBox.evaluate((el) => getComputedStyle(el).textOverflow)).toBe('ellipsis');
   });
 
+  test('on a phone, menus end with what removes, the command field sits by the thumb, and Settings speaks touch', async ({
+    page,
+  }) => {
+    // What removes or clears is last in a held cell's and a held header's menu.
+    await hold(page, await cellAt(page, 1, 2));
+    const cellMenu = page.getByRole('menu', { name: 'Cell actions' });
+    await expect(cellMenu.getByRole('menuitem').last()).toHaveText(/Clear All/);
+    await page.keyboard.press('Escape');
+    await expect(cellMenu).toBeHidden();
+
+    // The command menu's field is at the foot of its sheet, under the commands, and names no computer.
+    await page.keyboard.press('ControlOrMeta+KeyK');
+    const commands = page.getByRole('dialog', { name: 'Command menu' });
+    const field = commands.getByRole('combobox');
+    await expect(field).toBeFocused();
+    await page.keyboard.type('Open from');
+    await expect(commands.getByRole('option', { name: /Open from This Device/ })).toBeVisible();
+    await expect(commands).not.toContainText('This Computer');
+    const list = await box(commands.getByRole('listbox'));
+    const f = await box(field);
+    expect(f.y).toBeGreaterThanOrEqual(list.y + list.height - 1);
+    expect(f.y + f.height).toBeGreaterThan(PHONE.height - 120);
+    if (process.env.LOOK) await page.screenshot({ path: `${process.env.LOOK}/command-menu.png` });
+    await page.keyboard.press('Escape');
+
+    // Settings offers no layout a phone ignores, and no key to press.
+    await runCommand(page, 'Settings…');
+    const settings = page.getByRole('dialog', { name: 'Settings' });
+    await expect(settings.getByRole('combobox', { name: 'App appearance' })).toBeVisible();
+    await expect(settings.getByRole('combobox', { name: 'Layout' })).toHaveCount(0);
+    await expect(settings).not.toContainText('⌘');
+    await page.keyboard.press('Escape');
+
+    // Replace All is quiet, set apart from Find Next, and waits for something to replace.
+    await runCommand(page, 'Find and Replace…');
+    const find = page.getByRole('dialog', { name: 'Find and Replace' });
+    const replaceAll = find.getByRole('button', { name: 'Replace All' });
+    await expect(replaceAll).toBeDisabled();
+    await expect(replaceAll).toHaveClass(/\bquiet\b/);
+    await page.keyboard.type('Rent');
+    await expect(replaceAll).toBeEnabled();
+  });
+
   test('on a touch screen, ✕ and ✓ end an edit in the cell or the bar, leaving the same cell active', async ({
     page,
   }) => {

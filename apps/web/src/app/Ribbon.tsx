@@ -410,7 +410,7 @@ function FileTab(ctx: Ctx) {
       <Group label="Recent">
         <Col>
           <Small {...ctx} id="file.recent" label="Recent files" />
-          <Small {...ctx} id="file.openLocal" label="Open from computer" />
+          <Small {...ctx} id="file.openLocal" label="Open from device" />
         </Col>
       </Group>
       <Group label="CSV">

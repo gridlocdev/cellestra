@@ -107,8 +107,8 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
     },
     {
       id: 'file.openLocal',
-      title: 'Open from This Computer…',
-      description: 'Upload a file from this computer',
+      title: 'Open from This Device…',
+      description: 'Open a file stored on this device',
       group: 'File',
       icon: 'file-up',
       run: () => app.openLocal(),

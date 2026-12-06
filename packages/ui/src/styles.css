@@ -533,6 +533,17 @@ input[type='number']::-webkit-inner-spin-button {
 .cs-btn.danger {
   color: var(--cs-danger);
 }
+/* A button that acts on many things at once: text only, in the secondary colour, so it doesn't read as the
+   dialog's next step. */
+.cs-btn.quiet {
+  color: var(--cs-text-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* Set apart at the start of a dialog's row of buttons. */
+.cs-dialog .cs-actions .cs-apart {
+  margin-right: auto;
+}
 .cs-icon {
   width: 16px;
   height: 16px;
@@ -1592,15 +1603,15 @@ input[type='number']::-webkit-inner-spin-button {
     flex: 1 1 auto;
     white-space: nowrap;
   }
-  /* The command menu drops from the top, its field clear of the on-screen keyboard that rises below. */
-  .cs-backdrop:has(> .cs-palette) {
-    align-items: flex-start;
-  }
+  /* The command menu is a sheet along the bottom like the other menus, its field at the foot by the thumb: the
+     app sits above the on-screen keyboard, so the field lands right on it and the commands rise above it. */
   .cs-backdrop > .cs-dialog.cs-palette {
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: 0;
-    border-width: 0 0 1px;
-    border-radius: 0 0 14px 14px;
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .cs-palette input {
+    border-top: 1px solid var(--cs-border);
+    border-bottom: 0;
   }
   .cs-palette ul {
     max-height: calc(var(--cs-frame-height, 100dvh) - 120px);

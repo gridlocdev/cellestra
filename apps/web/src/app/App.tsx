@@ -1228,15 +1228,17 @@ function FindDialog({ app }: { readonly app: AppController }) {
       onSubmit={() => next()}
       actions={
         <>
-          <button type="button" class="cs-btn" onClick={close}>
-            Close
-          </button>
+          {/* Every match at once: quiet and set apart at the far end, away from Find Next (PRD §6.9). */}
           <button
             type="button"
-            class="cs-btn"
+            class="cs-btn quiet cs-apart"
+            disabled={matches.length === 0}
             onClick={() => setNote(`Replaced ${app.replaceAll(query, replacement)} cell(s).`)}
           >
             Replace All
+          </button>
+          <button type="button" class="cs-btn" onClick={close}>
+            Close
           </button>
           <button type="button" class="cs-btn" onClick={replaceOne}>
             Replace
@@ -1332,16 +1334,19 @@ function SettingsDialog({ app, onClose }: { readonly app: AppController; readonl
             ))}
           </select>
         </label>
-        <label style={{ display: 'grid', gap: '4px' }}>
-          Layout
-          <select
-            value={app.layout.value}
-            onChange={(e) => (app.layout.value = e.currentTarget.value as Layout)}
-          >
-            <option value="ribbon">Ribbon (tabs)</option>
-            <option value="bar">Compact toolbar</option>
-          </select>
-        </label>
+        {/* A phone always has its bottom toolbar, whichever layout is chosen (PRD §6.9). */}
+        {!phone.value && (
+          <label style={{ display: 'grid', gap: '4px' }}>
+            Layout
+            <select
+              value={app.layout.value}
+              onChange={(e) => (app.layout.value = e.currentTarget.value as Layout)}
+            >
+              <option value="ribbon">Ribbon (tabs)</option>
+              <option value="bar">Compact toolbar</option>
+            </select>
+          </label>
+        )}
         <label class="cs-check">
           <input
             type="checkbox"
@@ -1366,7 +1371,8 @@ function SettingsDialog({ app, onClose }: { readonly app: AppController; readonl
           />
           <span class="cs-muted" style={{ fontSize: '0.75rem' }}>
             Seconds of no editing before the file is saved in place. 0 turns auto-save off; anything below{' '}
-            {AutoSaveSeconds.minimum} counts as {AutoSaveSeconds.minimum}. New and uploaded files wait for ⌘S.
+            {AutoSaveSeconds.minimum} counts as {AutoSaveSeconds.minimum}. A new or uploaded file waits until
+            you save it.
           </span>
         </label>
         {app.nasAvailable.value && (

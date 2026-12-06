@@ -611,7 +611,7 @@ export class AppController {
     return this.lifecycle.open(() => this.stores.primary.pick());
   }
 
-  /** Upload from this computer even when the NAS is the primary store. */
+  /** Upload from this device even when the NAS is the primary store. */
   openLocal(): Promise<void> {
     return this.lifecycle.open(() => this.browser.pick());
   }

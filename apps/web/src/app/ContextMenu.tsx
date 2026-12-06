@@ -12,14 +12,16 @@ import {
 } from '@cellestra/ui';
 import type { AppController, ContextZone } from './controller.ts';
 
-/** What each part of the grid offers on right-click, as command ids (`|` is a separator). */
+/**
+ * What each part of the grid offers on right-click, as command ids (`|` is a separator). What removes or
+ * clears comes last, in `DANGER`, after a separator: away from the items a finger reaches for most (PRD §6.9).
+ */
 const MENUS: Record<ContextZone, readonly string[]> = {
   object: [
     'edit.cut',
     'edit.copy',
     'edit.paste',
     'object.duplicate',
-    'object.delete',
     '|',
     'object.bringToFront',
     'object.bringForward',
@@ -34,10 +36,6 @@ const MENUS: Record<ContextZone, readonly string[]> = {
     'insert.rowsAbove',
     'insert.columnsLeft',
     '|',
-    'edit.delete',
-    'edit.clearFormats',
-    'edit.clearAll',
-    '|',
     'format.merge',
     'format.cells',
   ],
@@ -47,8 +45,6 @@ const MENUS: Record<ContextZone, readonly string[]> = {
     'edit.paste',
     '|',
     'insert.columnsLeft',
-    'edit.deleteColumns',
-    '|',
     'edit.moveColumnsLeft',
     'edit.moveColumnsRight',
     '|',
@@ -56,9 +52,6 @@ const MENUS: Record<ContextZone, readonly string[]> = {
     'data.autofitColumns',
     'format.hideColumns',
     'format.unhideColumns',
-    '|',
-    'edit.delete',
-    'edit.clearFormats',
     '|',
     'format.cells',
   ],
@@ -68,8 +61,6 @@ const MENUS: Record<ContextZone, readonly string[]> = {
     'edit.paste',
     '|',
     'insert.rowsAbove',
-    'edit.deleteRows',
-    '|',
     'edit.moveRowsUp',
     'edit.moveRowsDown',
     '|',
@@ -77,15 +68,20 @@ const MENUS: Record<ContextZone, readonly string[]> = {
     'format.hideRows',
     'format.unhideRows',
     '|',
-    'edit.delete',
-    'edit.clearFormats',
-    '|',
     'format.cells',
   ],
 };
 
+/** The commands that remove or clear, at the foot of each menu. */
+const DANGER: Record<ContextZone, readonly string[]> = {
+  object: ['|', 'object.delete'],
+  cell: ['|', 'edit.clearFormats', 'edit.delete', 'edit.clearAll'],
+  columnHeader: ['|', 'edit.clearFormats', 'edit.delete', 'edit.deleteColumns'],
+  rowHeader: ['|', 'edit.clearFormats', 'edit.delete', 'edit.deleteRows'],
+};
+
 /** Added to the cell menu when the click lands in a table: its own formatting, ticked when on. */
-const TABLE_ITEMS: readonly string[] = ['|', 'data.bandedRows', 'data.headerColumn', 'data.removeTable'];
+const TABLE_ITEMS: readonly string[] = ['|', 'data.bandedRows', 'data.headerColumn'];
 
 /** Added to an object's menu when it is a text box (PRD §8.21): its own commands. */
 const TEXT_BOX_ITEMS: readonly string[] = ['|', 'object.editText', 'object.formatTextBox'];
@@ -168,14 +164,16 @@ export function GridContextMenu({
     menu.zone === 'cell' && app.sheet.findValidation(row, column)?.kind === 'list'
       ? ['data.chooseFromList', '|']
       : [];
-  const items =
+  const extra =
     menu.zone === 'cell' && app.activeTable
-      ? [...list, ...MENUS.cell, ...TABLE_ITEMS]
+      ? TABLE_ITEMS
       : menu.zone === 'object' && app.textBoxes.target.peek()
-        ? [...MENUS.object, ...TEXT_BOX_ITEMS]
+        ? TEXT_BOX_ITEMS
         : menu.zone === 'object' && app.charts.target.peek()
-          ? [...MENUS.object, ...CHART_ITEMS]
-          : [...list, ...MENUS[menu.zone]];
+          ? CHART_ITEMS
+          : [];
+  const table = menu.zone === 'cell' && app.activeTable ? ['data.removeTable'] : [];
+  const items = [...list, ...MENUS[menu.zone], ...extra, ...DANGER[menu.zone], ...table];
   pickable.current = items.filter((id) => {
     const c = id === '|' ? undefined : catalog.get(id);
     return c !== undefined && !c.hidden && catalog.isEnabled(c);
