@@ -724,6 +724,15 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       run: () => app.charts.toggleLegend(),
     },
     {
+      id: 'chart.data',
+      title: 'Chart Data',
+      description: "Show the chart's panel, to change what it plots and how",
+      group: 'Chart',
+      icon: 'chart-column',
+      enabled: () => (s.version.value, app.charts.active !== null),
+      run: () => (app.charts.panelClosed.value = false),
+    },
+    {
       id: 'chart.editDataRange',
       title: 'Edit Data Range…',
       description: 'Pick one block of cells for the chart to plot',

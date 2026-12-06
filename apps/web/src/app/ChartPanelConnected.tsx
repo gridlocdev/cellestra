@@ -8,7 +8,7 @@ import type { AppController } from './controller.ts';
 export function ChartPanelConnected({ app }: { readonly app: AppController }) {
   const s = app.session;
   const target = app.charts.target.value;
-  if (!target) return null;
+  if (!target || app.charts.panelClosed.value) return null;
   return (
     <ChartPanel
       workbook={s.workbook.value}
@@ -20,6 +20,7 @@ export function ChartPanelConnected({ app }: { readonly app: AppController }) {
       onMakeTable={(name) => app.charts.makeTable(name)}
       onEditDataRange={() => app.charts.startDataPick()}
       onEscape={() => (app.charts.pick.peek() ? app.charts.cancelPick() : app.objects.focus())}
+      onDone={() => (app.charts.panelClosed.value = true)}
       onClose={() => {
         app.charts.cancelPick();
         app.objects.clear();

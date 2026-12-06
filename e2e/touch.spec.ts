@@ -692,17 +692,35 @@ test.describe('Phones and iPads', () => {
     await expect(contents).toHaveValue('2*');
   });
 
-  test('on a phone, a new chart’s panel is a sheet along the bottom, and ✕ closes it', async ({ page }) => {
+  test('on a phone, a chart’s panel takes the lower half with the chart above it, and Done puts it away', async ({
+    page,
+  }) => {
     await runCommand(page, 'Chart');
     const panel = page.getByRole('complementary', { name: 'Chart data' });
     await expect(panel).toBeVisible();
     const sheet = await box(panel);
     expect(sheet.width).toBeGreaterThan(PHONE.width - 20);
-    expect(sheet.y + sheet.height).toBeGreaterThan(PHONE.height - 60);
-    const close = panel.getByRole('button', { name: 'Close' });
-    expect((await box(close)).height).toBeGreaterThanOrEqual(44);
-    await close.tap();
+    const chart = page.locator('.cs-object-selected');
+    const main = await box(page.getByRole('main'));
+    await expect
+      .poll(async () => {
+        const c = await box(chart);
+        return c.y >= main.y - 1 && c.y + c.height <= sheet.y + 1;
+      })
+      .toBe(true);
+    const done = page.getByRole('button', { name: 'Done' });
+    expect((await box(done)).height).toBeGreaterThanOrEqual(44);
+    await done.tap();
     await expect(panel).toBeHidden();
+    // The chart stays selected, and Chart Data brings its panel back.
+    await expect(chart).toBeVisible();
+    await runCommand(page, 'Chart Data');
+    await expect(panel).toBeVisible();
+
+    // On its side the panel stands at the grid's right, the chart beside it.
+    await page.setViewportSize({ width: PHONE.height, height: PHONE.width });
+    await expect.poll(async () => (await box(panel)).x).toBeGreaterThan(PHONE.height / 2);
+    if (process.env.LOOK) await page.screenshot({ path: `${process.env.LOOK}/side-chart.png` });
   });
 
   test('on a touch screen, a finger drags the selection’s corner handles, the fill square and a column’s border', async ({
@@ -1027,6 +1045,21 @@ test.describe('Phones and iPads', () => {
     seed('basic');
     await openApp(page);
     await openFile(page, 'objects.ods');
+  });
+
+  test('on an iPad, a tapped chart scrolls clear of the panel that opens beside it', async ({ page }) => {
+    const chart = page.locator('.cs-object[data-object="Sales chart"]');
+    await chart.tap();
+    const panel = page.getByRole('complementary', { name: 'Chart data' });
+    await expect(panel).toBeVisible();
+    const right = (await box(panel)).x;
+    await expect
+      .poll(async () => {
+        const c = await box(chart);
+        return c.x + c.width;
+      })
+      .toBeLessThanOrEqual(right + 1);
+    if (process.env.LOOK) await page.screenshot({ path: `${process.env.LOOK}/ipad-chart.png` });
   });
 
   test('on an iPad, a tap selects a chart and a long press opens its menu', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { computed, signal, type ReadonlySignal } from '@preact/signals';
+import { computed, effect, signal, type ReadonlySignal } from '@preact/signals';
 import { cloneChart, type ChartAggregate, type ChartDefinition, type ChartType } from '@cellestra/charts';
 import {
   ChartChecks,
@@ -47,9 +47,22 @@ export class SheetCharts {
   readonly #app: AppController;
   /** Cells being picked for a chart's field, or null. */
   readonly pick = signal<ChartPick | null>(null);
+  /** Done closed the chart's panel on a phone; the chart stays selected. Selecting a chart opens it again. */
+  readonly panelClosed = signal(false);
 
   constructor(app: AppController) {
     this.#app = app;
+    // As a chart's panel opens, the chart scrolls into what the panel leaves of the grid, so it isn't hidden
+    // under the panel it is being edited in (PRD §6.9). Two frames on, the grid has measured that room.
+    let shown = '';
+    effect(() => {
+      const target = this.target.value;
+      const key = target && !this.pick.value ? `${target.sheet.name}\u0000${target.object.name}` : '';
+      if (key === shown) return;
+      shown = key;
+      this.panelClosed.value = false;
+      if (target) nextFrame(() => nextFrame(() => app.grid.current?.revealFrame(target.object.frame)));
+    });
   }
 
   /** The chart being worked on: the one selected object when it is a chart, or the picked-for one. */
@@ -88,10 +101,8 @@ export class SheetCharts {
     const object = findObject(app.sheet.objects, name);
     if (object?.kind === 'chart' && object.chart.series.length === 0)
       app.info('Pick the data in the chart panel: nothing in the selection could be plotted.');
+    // Selecting it opens its panel, which scrolls it into the room the panel leaves.
     app.objects.select([name]);
-    // Two frames on, the panel has opened beside it (or below, on a phone) and the grid has measured
-    // what is left: scroll the whole chart into that.
-    if (object) nextFrame(() => nextFrame(() => app.grid.current?.revealFrame(object.frame)));
   }
 
   /**

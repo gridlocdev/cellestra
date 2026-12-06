@@ -60,6 +60,8 @@ export interface ChartPanelProps {
   readonly onEditDataRange?: () => void;
   /** The close button: the panel goes away. */
   readonly onClose: () => void;
+  /** Done, at the foot of the phone's sheet: the sheet goes away and the chart stays selected (PRD §6.9). */
+  readonly onDone?: () => void;
   /** Esc inside the panel: back to the chart on the sheet. */
   readonly onEscape: () => void;
 }
@@ -288,15 +290,17 @@ export function ChartPanel(props: ChartPanelProps) {
       <aside class="cs-chart-panel" aria-label="Chart data">
         <div class="cs-chart-panel-head">
           <h2>Chart data</h2>
-          <button
-            type="button"
-            class="cs-btn cs-chart-panel-close"
-            aria-label="Close"
-            title="Close (Esc)"
-            onClick={props.onClose}
-          >
-            <Icon name="x" />
-          </button>
+          {!(phone.value && props.onDone) && (
+            <button
+              type="button"
+              class="cs-btn cs-chart-panel-close"
+              aria-label="Close"
+              title="Close (Esc)"
+              onClick={props.onClose}
+            >
+              <Icon name="x" />
+            </button>
+          )}
         </div>
         <p class="cs-chart-summary" role="status">
           {summary}
@@ -566,6 +570,13 @@ export function ChartPanel(props: ChartPanelProps) {
           </label>
         </details>
       </aside>
+      {phone.value && props.onDone && (
+        <div class="cs-chart-panel-done">
+          <button type="button" class="cs-btn primary" onClick={props.onDone}>
+            Done
+          </button>
+        </div>
+      )}
     </div>
   );
 }

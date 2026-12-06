@@ -164,15 +164,14 @@
   height: 28px;
   padding: 0;
 }
-/* On a phone the panel is a sheet from the bottom, over the lower part of the grid (PRD §6.9). */
+/* On a phone the panel is a sheet across the lower half of the grid, which keeps the upper half to show the chart in
+   (PRD §6.9); on its side, where height is short, it stands at the grid's right instead. Done sits at its foot. */
+.cs-main-row:has(> .cs-chart-panel-phone) {
+  flex-direction: column;
+}
 .cs-chart-panel-phone {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 30;
-  max-height: 55dvh;
-  padding-bottom: var(--cs-safe-bottom, env(safe-area-inset-bottom));
+  flex-direction: column;
+  max-height: 50%;
   background: var(--cs-chrome);
   border-top: 1px solid var(--cs-border);
   border-radius: 12px 12px 0 0;
@@ -181,8 +180,33 @@
 .cs-chart-panel-phone .cs-chart-panel {
   width: auto;
   flex: 1;
+  min-height: 0;
   border-left: 0;
   background: transparent;
+}
+.cs-chart-panel-done {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  padding: 8px 12px;
+  border-top: 1px solid var(--cs-border);
+}
+.cs-chart-panel-done .cs-btn {
+  min-width: 88px;
+  min-height: 44px;
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  .cs-main-row:has(> .cs-chart-panel-phone) {
+    flex-direction: row;
+  }
+  .cs-chart-panel-phone {
+    width: min(320px, 45vw);
+    max-height: none;
+    border-top: 0;
+    border-left: 1px solid var(--cs-border);
+    border-radius: 0;
+    box-shadow: none;
+  }
 }
 @media (pointer: coarse) {
   .cs-chart-mode > button {
