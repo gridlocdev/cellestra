@@ -70,6 +70,10 @@
   background: var(--cs-bg);
   cursor: pointer;
 }
+/* A dark colour, black above all, keeps an edge against the dark dialog. */
+:root[data-theme='dark'] .cs-format-cells .cs-fc-color input[type='color'] {
+  border-color: rgb(255 255 255 / 40%);
+}
 .cs-format-cells .cs-fc-color input[type='color']:disabled {
   opacity: 0.4;
   cursor: default;

@@ -419,7 +419,7 @@ test.describe('Appearance', () => {
     await openFile(page, 'budget.ods');
   });
 
-  test('in dark mode the black text colour swatch keeps a visible edge', async ({ page }) => {
+  test('in dark mode the black text colour swatch and well keep a visible edge', async ({ page }) => {
     await runCommand(page, 'Settings…');
     const settings = page.getByRole('dialog', { name: 'Settings' });
     await settings.getByLabel('App appearance').selectOption('dark');
@@ -430,8 +430,19 @@ test.describe('Appearance', () => {
       .first()
       .evaluate((b) => getComputedStyle(b).borderTopColor);
     // White at 40% over the dark popover; black at 15% was lost against it.
-    const [r, g, b, a = 1] = edge.match(/[\d.]+/g)!.map(Number);
-    expect(Math.min(r!, g!, b!) * a).toBeGreaterThan(80);
+    const visible = (color: string) => {
+      const [r, g, b, a = 1] = color.match(/[\d.]+/g)!.map(Number);
+      return Math.min(r!, g!, b!) * a;
+    };
+    expect(visible(edge)).toBeGreaterThan(80);
+    // The same in Format Cells, whose Text color well starts black.
+    await page.keyboard.press('Escape');
+    await runCommand(page, 'Format Cells…');
+    const well = await page
+      .getByRole('dialog', { name: 'Format Cells' })
+      .getByLabel('Text color')
+      .evaluate((b) => getComputedStyle(b).borderTopColor);
+    expect(visible(well)).toBeGreaterThan(80);
   });
 
   test('the cell grid can stay light while the app around it is dark', async ({ page }) => {
