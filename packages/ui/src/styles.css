@@ -1448,6 +1448,11 @@ input[type='number']::-webkit-inner-spin-button {
   .cs-keyboard .cs-footer {
     display: none;
   }
+  .cs-phone-top {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+  }
   /* The header: the workbook's name, which opens the File sheet. */
   .cs-phone-header {
     display: flex;
@@ -1570,5 +1575,29 @@ input[type='number']::-webkit-inner-spin-button {
   }
   .cs-palette ul {
     max-height: calc(var(--cs-frame-height, 100dvh) - 120px);
+  }
+}
+
+/* A phone on its side has little height (PRD §6.9): the workbook's name sits at the left of the formula bar's row,
+   and while a cell is typed into the bottom toolbar and the sheet tabs give the grid their room. */
+@media (pointer: coarse) and (max-height: 500px) {
+  .cs-phone-top {
+    flex-direction: row;
+    border-bottom: 1px solid var(--cs-border);
+  }
+  .cs-phone-top > .cs-phone-header {
+    flex: 0 1 auto;
+    max-width: 35%;
+    border-bottom: 0;
+    border-right: 1px solid var(--cs-border);
+  }
+  .cs-phone-top > .cs-formula-bar {
+    flex: 1;
+    min-width: 0;
+    border-bottom: 0;
+  }
+  .cs-typing .cs-phone-toolbar,
+  .cs-typing .cs-footer {
+    display: none;
   }
 }

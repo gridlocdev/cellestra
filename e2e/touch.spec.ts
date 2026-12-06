@@ -261,6 +261,23 @@ test.describe('Phones and iPads', () => {
     await expect(strip).toBeHidden();
   });
 
+  test('with no docked keyboard, the formula keys coming in under the formula bar leave the rows where they were', async ({
+    page,
+  }) => {
+    const editor = page.locator('.cs-grid-editor');
+    const strip = page.getByRole('toolbar', { name: 'Formula Keys' });
+    const c10 = await cellAt(page, 2, 9);
+    await page.touchscreen.tap(c10.x, c10.y);
+    await page.keyboard.type('=');
+    await expect(editor).toBeFocused();
+    const before = (await box(editor)).y;
+    await expect(strip).toBeVisible();
+    await expect.poll(async () => Math.round((await box(strip)).height)).toBeGreaterThan(40);
+    expect(Math.abs((await box(editor)).y - before)).toBeLessThanOrEqual(1);
+    await page.getByRole('button', { name: 'Enter', exact: true }).tap();
+    await expect(editor).toBeHidden();
+  });
+
   test('with a hardware keyboard on an iPad, a cell low on the screen stays clear of its shortcut bar', async ({
     page,
   }) => {
@@ -810,6 +827,26 @@ test.describe('Phones and iPads', () => {
       page.getByRole('toolbar', { name: 'Commands' }).getByRole('button', { name: 'Bold' }),
     ).toBeVisible();
     expect((await box(page.getByRole('main'))).height).toBeGreaterThan(PHONE.width / 2);
+  });
+
+  test('on a phone on its side, the name shares the formula bar row, and typing leaves the grid the rest', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: PHONE.height, height: PHONE.width });
+    const header = await box(page.locator('.cs-phone-header'));
+    const bar = await box(page.locator('.cs-formula-bar'));
+    expect(Math.round(header.y)).toBe(Math.round(bar.y));
+    expect(bar.x).toBeGreaterThanOrEqual(header.x + header.width - 1);
+    const rows = (await box(page.getByRole('main'))).height;
+    const c3 = await cellAt(page, 2, 2);
+    await page.touchscreen.tap(c3.x, c3.y);
+    await page.keyboard.type('4');
+    await expect(page.locator('.cs-grid-editor')).toBeFocused();
+    await expect(page.getByRole('toolbar', { name: 'Commands' })).toBeHidden();
+    await expect(page.getByRole('tab', { name: 'Sheet1' })).toBeHidden();
+    // The formula keys take the toolbar's place under the formula bar; the grid gains the sheet tabs' height.
+    await expect.poll(async () => (await box(page.getByRole('main'))).height).toBeGreaterThan(rows);
+    if (process.env.LOOK) await page.screenshot({ path: `${process.env.LOOK}/side-typing.png` });
   });
 
   test('on a phone, the command menu drops from the top, with rows big enough for a finger', async ({

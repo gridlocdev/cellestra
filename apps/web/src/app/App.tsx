@@ -310,10 +310,14 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
   const formulaKeysTop = typing && !keyboardUp.value;
   return (
     <div
-      class={`cs-app${isMacNative ? ' cs-native-mac' : ''}${keyboardUp.value ? ' cs-keyboard' : ''}${keyboardShort.value ? ' cs-short' : ''}`}
+      class={`cs-app${isMacNative ? ' cs-native-mac' : ''}${keyboardUp.value ? ' cs-keyboard' : ''}${keyboardShort.value ? ' cs-short' : ''}${typing ? ' cs-typing' : ''}`}
     >
       {phone.value ? (
-        <PhoneHeader app={app} />
+        // On a phone on its side the two share one row (styles.css), to leave the grid its height.
+        <div class="cs-phone-top">
+          <PhoneHeader app={app} />
+          <FormulaBarConnected app={app} draft={draft} />
+        </div>
       ) : ribbon ? (
         <Ribbon app={app} catalog={catalog} macTitleBar={isMacNative} />
       ) : (
@@ -322,7 +326,7 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
           <Toolbar app={app} catalog={catalog} titleInline={!isMacNative} />
         </>
       )}
-      <FormulaBarConnected app={app} draft={draft} />
+      {!phone.value && <FormulaBarConnected app={app} draft={draft} />}
       {formulaKeysTop && <FormulaKeys top />}
       {app.charts.pick.value && <ChartPickBanner app={app} />}
       <main class="cs-main" {...region('grid')} onPointerUp={() => app.selectionDone()}>

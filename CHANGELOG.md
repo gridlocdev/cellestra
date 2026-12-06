@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **More rows on a phone on its side.** The workbook's name now sits beside the formula bar instead of on a row of its own, and while you type in a cell the bottom toolbar and sheet tabs step aside, so you see about twice as many rows. With a split, floating or hardware keyboard on an iPad, the formula keys no longer push the grid down as they appear.
 - **Typing into a cell low on an iPhone screen.** Double-tapping a cell near the bottom sometimes pushed the whole app up behind the status bar and left a blank screen above the keyboard. The app now always fits above the keyboard, and the grid scrolls so the cell you're typing into stays in view. Turning an iPad from landscape to portrait no longer leaves the app at its landscape height with a blank band below it.
 - **More room above the keyboard on an iPhone.** With the on-screen keyboard up, the app no longer keeps an empty strip for the home indicator the keyboard covers, so the toolbar sits right on the keyboard and the grid gets the space. Save As and Open now fit above the keyboard too: the title stays on screen and the file list shrinks, so the file name you're typing stays in view.
 - **Taps no longer go missing on an iPhone or iPad.** After a tap on the cells, the next tap on a button (the file name at the top on a phone, the toolbar, a menu) sometimes did nothing, and a tap beside an open menu or sheet didn't close it, so the tap after it could pick an item by mistake. Every tap now does what it should the first time, in Safari and in the iOS app.

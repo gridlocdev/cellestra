@@ -157,6 +157,13 @@ const HANDLE_GRAB = 3;
 const TIP_DELAY_MS = 450;
 const MARQUEE_STEP_MS = 90;
 
+/** How far down the page an element is laid out, leaving out transforms (the app's shift to follow the keyboard). */
+function layoutTop(el: HTMLElement): number {
+  let top = 0;
+  for (let at: Element | null = el; at instanceof HTMLElement; at = at.offsetParent) top += at.offsetTop;
+  return top;
+}
+
 /** Whether the system asks for reduced motion (Settings › Accessibility › Display). */
 const reducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -259,13 +266,24 @@ export function Grid({
 
   // The grid got shorter while a cell is typed into (the on-screen keyboard came up): the cell scrolls back into
   // what still shows, and the editor with it, or the text would be typed out of sight (PRD §6.9).
+  // When its top edge moved down (the formula keys came in under the formula bar), it scrolls by as much, so the
+  // rows stay where they were on screen instead of jumping down.
   const lastHeight = useRef(0);
+  const lastTop = useRef(0);
   useLayoutEffect(() => {
     const shrank = size.h < lastHeight.current;
+    const top = layoutTop(rootRef.current!);
+    const moved = top - lastTop.current;
     lastHeight.current = size.h;
+    lastTop.current = top;
     const at = edit.at;
     if (!shrank || !at || size.w === 0) return;
+    if (moved > 0) {
+      state.current.scrollY += moved / zoom.value;
+      scrollerRef.current!.scrollTop = state.current.scrollY * zoom.value;
+    }
     state.current.viewport = viewport();
+    if (moved > 0) draw();
     reveal(at.row, at.column);
     placeEditor(state.current.viewport);
   }, [size.h]);
