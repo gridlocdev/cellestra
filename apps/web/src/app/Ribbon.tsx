@@ -4,6 +4,7 @@ import { useSignal } from '@preact/signals';
 import { Argb, type ArgbColor, type CellStyle } from '@cellestra/core';
 import {
   Icon,
+  coarse,
   keyboardShort,
   keyboardShows,
   NUMBER_FORMAT_PRESETS,
@@ -16,7 +17,7 @@ import {
   type Command,
   type CommandCatalog,
 } from '@cellestra/ui';
-import type { AppController } from './controller.ts';
+import type { AppController, RibbonTab } from './controller.ts';
 import { DocumentName } from './DocumentName.tsx';
 import { FILL_COLORS, TEXT_COLORS } from './swatches.ts';
 import './ribbon.css';
@@ -28,9 +29,7 @@ import './ribbon.css';
  * command, so the ribbon, the compact toolbar, ⌘K and the menus always agree.
  */
 
-type TabId = 'file' | 'home' | 'insert' | 'formulas' | 'data' | 'review' | 'view';
-
-const TABS: readonly { readonly id: TabId; readonly label: string }[] = [
+const TABS: readonly { readonly id: RibbonTab; readonly label: string }[] = [
   { id: 'file', label: 'File' },
   { id: 'home', label: 'Home' },
   { id: 'insert', label: 'Insert' },
@@ -74,7 +73,7 @@ export function Ribbon({
   readonly macTitleBar: boolean;
 }) {
   const s = app.session;
-  const tab = useSignal<TabId>('home');
+  const tab = app.ribbonTab;
   // Re-render with anything the enabled/active checks and the style boxes read.
   void s.version.value;
   void app.selection.state.value;
@@ -199,16 +198,33 @@ function HomeTab(ctx: Ctx) {
   const fontOff = off && !textBox;
   return (
     <>
-      <Group label="Clipboard">
-        <div class="rb-row">
-          <Big {...ctx} id="edit.paste" label="Paste" menu={['edit.paste', 'edit.pasteSpecial']} />
-          <Col>
-            <Small {...ctx} id="edit.cut" label="Cut" />
-            <Small {...ctx} id="edit.copy" label="Copy" />
-            <Small {...ctx} id="edit.formatPainter" label="Format painter" />
-          </Col>
-        </div>
-      </Group>
+      {coarse.value ? (
+        // A finger copies and pastes from the cell's menu too: four icons leave the iPad's narrow ribbon room
+        // for Font and Alignment (PRD §6.9).
+        <Group label="Clipboard">
+          <Stack>
+            <div class="rb-row tight">
+              <Tool {...ctx} id="edit.paste" />
+              <Tool {...ctx} id="edit.cut" />
+            </div>
+            <div class="rb-row tight">
+              <Tool {...ctx} id="edit.copy" />
+              <Tool {...ctx} id="edit.formatPainter" />
+            </div>
+          </Stack>
+        </Group>
+      ) : (
+        <Group label="Clipboard">
+          <div class="rb-row">
+            <Big {...ctx} id="edit.paste" label="Paste" menu={['edit.paste', 'edit.pasteSpecial']} />
+            <Col>
+              <Small {...ctx} id="edit.cut" label="Cut" />
+              <Small {...ctx} id="edit.copy" label="Copy" />
+              <Small {...ctx} id="edit.formatPainter" label="Format painter" />
+            </Col>
+          </div>
+        </Group>
+      )}
 
       <Group label="Font">
         <Stack>

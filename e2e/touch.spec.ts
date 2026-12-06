@@ -191,6 +191,32 @@ test.describe('Phones and iPads', () => {
     await openApp(page);
   });
 
+  test('on an iPad mini, Home shows the clipboard as icons so Bold and Alignment fit, and New goes back to Home', async ({
+    page,
+  }) => {
+    const ribbon = page.getByRole('tabpanel');
+    const clipboard = ribbon.getByRole('group', { name: 'Clipboard' });
+    await expect(clipboard.getByRole('button', { name: /^Paste/ })).toBeVisible();
+    await expect(clipboard).not.toContainText('Paste');
+    // Without scrolling the ribbon, Bold and the whole Alignment group are on screen.
+    for (const target of [
+      ribbon.getByRole('button', { name: /^Bold/ }),
+      ribbon.getByRole('group', { name: 'Alignment' }),
+    ]) {
+      const b = await box(target);
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(IPAD_MINI.width);
+    }
+    if (process.env.LOOK) await page.screenshot({ path: `${process.env.LOOK}/ipad-ribbon.png` });
+    // The File tab's New leaves File for Home, where the new workbook's tools are.
+    await page.getByRole('tab', { name: 'File', exact: true }).tap();
+    await ribbon.getByRole('button', { name: /^New/ }).tap();
+    await expect(page.getByRole('tab', { name: 'Home', exact: true })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
   test('on an iPad, every ribbon control is a finger high, in one row that scrolls sideways', async ({
     page,
   }) => {

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **The iPad ribbon shows more at once.** On an upright iPad the Home tab now fits Clipboard, Font and Alignment without scrolling: Clipboard is four icons, and the font and alignment buttons keep their two rows. After New or Open on the File tab, the ribbon goes back to Home.
+
 - **Plain words for a broken formula.** A formula that can't be read, such as `=1+*2`, no longer goes into the cell with a note in parser jargon ("Unexpected 'star'"). The edit stays open with the caret at the problem, and the note says what's missing ("A value is missing before '*'.") and to fix the formula or cancel. Notices now sit at the foot of the grid, so on a phone they no longer cover the toolbar or the formula keys. On a touch screen, function names come in finger-sized rows that stay on screen, and the hint says to tap a name rather than press Tab.
 
 - **Filters fit a finger.** On a phone a column's filter opens as a sheet along the bottom, with rows, boxes and the search field a finger tall and Apply by your thumb; on an iPad its rows grow too. Dragging from beside a filter arrow now drags the selection handle there instead of doing nothing; a tap still opens the filter.

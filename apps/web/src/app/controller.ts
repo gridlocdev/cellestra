@@ -212,6 +212,9 @@ const THEME_KEY = 'cellestra.theme';
 const GRID_THEME_KEY = 'cellestra.gridTheme';
 const LAYOUT_KEY = 'cellestra.layout';
 const RIBBON_COLLAPSED_KEY = 'cellestra.ribbonCollapsed';
+
+/** The ribbon's tabs. */
+export type RibbonTab = 'file' | 'home' | 'insert' | 'formulas' | 'data' | 'review' | 'view';
 const AUTO_SAVE_KEY = 'cellestra.autoSaveSeconds';
 const ASK_SHEET_NAME_KEY = 'cellestra.askSheetName';
 
@@ -368,6 +371,8 @@ export class AppController {
   /** The row and column headers are part of the window, as in Excel: they follow the app's theme. */
   readonly headerPalette = computed(() => (this.isDark.value ? darkPalette : lightPalette));
   readonly layout = signal<Layout>(stored(LAYOUT_KEY) === 'bar' ? 'bar' : 'ribbon');
+  /** The ribbon's open tab. Opening or starting a workbook leaves File for Home (PRD §6.3). */
+  readonly ribbonTab = signal<RibbonTab>('home');
   /** The ribbon shows only its tabs; clicking one opens it. */
   readonly ribbonCollapsed = signal(stored(RIBBON_COLLAPSED_KEY) === 'true');
   /** Adding a sheet asks for its name first, instead of naming it `SheetN`. */
@@ -417,6 +422,10 @@ export class AppController {
       document.documentElement.dataset.theme = this.isDark.value ? 'dark' : 'light';
     });
     effect(() => store(GRID_THEME_KEY, this.gridTheme.value));
+    effect(() => {
+      void this.session.workbook.value;
+      if (this.ribbonTab.peek() === 'file') this.ribbonTab.value = 'home';
+    });
     effect(() => {
       store(LAYOUT_KEY, this.layout.value);
       store(RIBBON_COLLAPSED_KEY, String(this.ribbonCollapsed.value));

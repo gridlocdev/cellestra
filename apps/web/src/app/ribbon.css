@@ -793,6 +793,15 @@
   }
 }
 
+/* An upright iPad has height to spare and little width: a group's two rows stay two rows of finger-sized
+   buttons, so Home shows Clipboard, Font and Alignment without a scroll on an iPad mini (PRD §6.9). */
+@media (pointer: coarse) and (min-height: 900px) {
+  .rb-stack {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
 /* The keyboard up on an iPad on its side (PRD §6.9): the name, the tabs and the search share one row, and
    the buttons show only when a tab is tapped, so the grid keeps room to show what is typed into. */
 .rb.short .rb-head {
