@@ -965,6 +965,20 @@ test.describe('Phones and iPads', () => {
     await expect(nameBox).toHaveValue('B1');
   });
 
+  test('on a touch screen, a tap, a quick entry and a tap on the same cell is not a double tap', async ({
+    page,
+  }) => {
+    const nameBox = page.getByRole('textbox', { name: 'Cell reference' });
+    const c12 = await cellAt(page, 2, 11);
+    const enter = page.getByRole('button', { name: 'Enter', exact: true });
+    await page.touchscreen.tap(c12.x, c12.y);
+    await page.keyboard.type('J');
+    await enter.tap();
+    await page.touchscreen.tap(c12.x, c12.y);
+    await expect(nameBox).toHaveValue('C12');
+    await expect(page.locator('.cs-grid-editor')).toBeHidden();
+  });
+
   test('on a touch screen, the fill square dragged by a finger continues a series', async ({ page }) => {
     test.skip(!isChromium(page), CHROMIUM_TOUCH);
     const nameBox = page.getByRole('textbox', { name: 'Cell reference' });

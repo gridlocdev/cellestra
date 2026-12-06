@@ -20,6 +20,7 @@
 
 ### Bugs fixed
 
+- On a phone or iPad, tapping a cell, typing a short entry, tapping Enter and quickly tapping the same cell again no longer opens the cell for editing as if it were a double tap, which also kept a finger from dragging the fill square right after.
 - Clicking **Text box** on the ribbon shows that it worked: the button stays pressed and a note on the sheet says to drag out the box or click for the default size. Before, the only sign was a crosshair that showed once the pointer reached the cells.
 - Typing while a dialog such as **New Comment** is open on an iPhone or iPad no longer edits the cell behind it.
 - A **Conditional Formatting** rule gives each field a line of its own when space is short, so the value box shows its hint and the format list shows its whole name, such as _Light red fill, dark red text_, on a phone.

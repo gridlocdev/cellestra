@@ -22,6 +22,13 @@ describe('ClickCounter', () => {
     expect(clicks.press(5000, 300, 20, 1)).toBe(1);
   });
 
+  it('starts over after a reset, so a tap, a quick entry and a tap are not a double tap', () => {
+    const clicks = new ClickCounter();
+    clicks.press(1000, 100, 20, 0, ClickCounter.touchSlop);
+    clicks.reset();
+    expect(clicks.press(1300, 100, 20, 0, ClickCounter.touchSlop)).toBe(1);
+  });
+
   it('lets a finger land a little further off for a double tap', () => {
     const clicks = new ClickCounter();
     clicks.press(1000, 100, 20, 0, ClickCounter.touchSlop);

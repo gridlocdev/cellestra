@@ -550,6 +550,8 @@ export function Grid({
   // --- editing -----------------------------------------------------------------------------------
   const beginEdit = (initial?: string) => {
     const { row, column } = selection.active.value;
+    // A tap before the edit and one after it are two taps, not a double tap (PRD §6.9).
+    clickCounter.current?.reset();
     edit.begin({ row, column }, initial, () => {
       host.clearMarquee?.();
       hideTip();
@@ -580,6 +582,7 @@ export function Grid({
       return false;
     }
     if (result === 'none') return true;
+    clickCounter.current?.reset();
     if (refocus) rootRef.current?.focus();
     if (move[0] || move[1]) moveActive(move[0], move[1], false, cycle);
     return true;

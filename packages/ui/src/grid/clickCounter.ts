@@ -30,4 +30,12 @@ export class ClickCounter {
     this.#last = { time, x, y, count };
     return count;
   }
+
+  /**
+   * Something happened between presses, such as typing into a cell: the next press starts a new
+   * count. A tap, a quick entry and a tap on the same cell is not a double tap.
+   */
+  reset(): void {
+    this.#last = null;
+  }
 }
