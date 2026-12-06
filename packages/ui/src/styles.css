@@ -1462,8 +1462,17 @@ input[type='number']::-webkit-inner-spin-button {
   /* Dialog fields and rows a finger can hit. */
   .cs-dialog :is(input:not([type='checkbox'], [type='radio'], [type='color']), select),
   .cs-dialog .cs-tab-color-option,
+  .cs-dialog .cs-check,
   .cs-file-list li,
   .cs-find-results button {
+    min-height: 44px;
+  }
+  /* A dialog's buttons and colour swatches a finger wide as well as tall: "All", ✕, a short folder name. */
+  .cs-dialog .cs-btn {
+    min-width: 44px;
+  }
+  .cs-dialog input[type='color'] {
+    min-width: 44px;
     min-height: 44px;
   }
   .cs-group-row,

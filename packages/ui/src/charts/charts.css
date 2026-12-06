@@ -215,11 +215,15 @@
   .cs-chart-panel :is(input:not([type='checkbox'], [type='radio'], [type='color']), select) {
     min-height: 44px;
   }
-  .cs-chart-pick,
+  .cs-chart-panel .cs-chart-pick,
   .cs-chart-series > legend .cs-btn.cs-chart-series-remove {
     flex: none;
     min-width: 44px;
     min-height: 44px;
+  }
+  /* Taller by its line, not by flex, which would drop the disclosure triangle. */
+  .cs-chart-more > summary {
+    line-height: 44px;
   }
   .cs-chart-panel-close {
     width: 44px;

@@ -1268,7 +1268,9 @@ test.describe('Phones and iPads', () => {
     await openFile(page, 'objects.ods');
   });
 
-  test('on an iPad, every target in the dialogs and the chart panel is a finger tall', async ({ page }) => {
+  test('on an iPad, every target in the dialogs and the chart panel is a finger wide and tall', async ({
+    page,
+  }) => {
     const found: string[] = [];
     const look = async (what: string, layer: Locator) => {
       await expect(layer).toBeVisible();
@@ -1290,6 +1292,15 @@ test.describe('Phones and iPads', () => {
     await page.keyboard.type('a');
     await page.keyboard.press('Enter');
     await look('Find', find);
+    await page.keyboard.press('Escape');
+    await runCommand(page, 'Settings…');
+    await look('Settings', page.getByRole('dialog', { name: 'Settings' }));
+    await page.keyboard.press('Escape');
+    await runCommand(page, 'Format Cells…');
+    await look('Format Cells', page.getByRole('dialog', { name: 'Format Cells' }));
+    await page.keyboard.press('Escape');
+    await runCommand(page, 'Sort…');
+    await look('Custom Sort', page.getByRole('dialog', { name: 'Custom Sort' }));
     await page.keyboard.press('Escape');
     await page.locator('.cs-object[data-object="Sales chart"]').tap();
     const panel = page.getByRole('complementary', { name: 'Chart data' });

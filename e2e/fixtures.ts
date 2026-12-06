@@ -176,20 +176,19 @@ export async function save(page: Page): Promise<void> {
 }
 
 /**
- * Controls in `layer` a finger can't reliably hit: buttons, fields, list rows and options under 44 px tall,
- * and icon buttons under 44 px wide (PRD §6.9). A checkbox or radio inside a label counts as its label.
+ * Controls in `layer` a finger can't reliably hit: buttons, fields, list rows and options under 44 px tall or
+ * wide (PRD §6.9). A checkbox or radio inside a label counts as its label.
  */
 export async function smallTargets(layer: Locator): Promise<string[]> {
   return layer.evaluate((root) => {
     const TARGETS =
-      'button, input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea, [role="option"], [role="row"], [role="menuitem"], [role="tab"], label:has(> input[type="checkbox"], > input[type="radio"])';
+      'button, input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea, summary, [role="option"], [role="row"], [role="menuitem"], [role="tab"], label:has(> input[type="checkbox"], > input[type="radio"])';
     const found: string[] = [];
     for (const el of root.querySelectorAll<HTMLElement>(TARGETS)) {
       if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
       const box = el.getBoundingClientRect();
       if (box.width === 0 || box.height === 0) continue;
-      const iconOnly = el.tagName === 'BUTTON' && !el.textContent?.trim();
-      if (box.height >= 43.5 && (!iconOnly || box.width >= 43.5)) continue;
+      if (box.height >= 43.5 && box.width >= 43.5) continue;
       const name = el.getAttribute('aria-label') ?? el.textContent?.trim().slice(0, 24) ?? '';
       const cls = el.className ? `.${String(el.className).trim().split(/\s+/).join('.')}` : '';
       found.push(

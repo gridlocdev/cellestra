@@ -98,3 +98,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* With a finger (PRD §6.9): each checkbox row and colour swatch is a finger tall. */
+@media (pointer: coarse) {
+  .cs-format-cells label.cs-fc-check {
+    min-height: 44px;
+  }
+  .cs-format-cells .cs-fc-color input[type='color'] {
+    width: 44px;
+    height: 44px;
+  }
+}

@@ -24,6 +24,7 @@ import {
 import {
   chipColors,
   Dialog,
+  Icon,
   QuickPick,
   ROVING_GROUP,
   rovingItem,
@@ -338,9 +339,10 @@ export function SortFilterDialog(props: { app: AppController; target: DataTarget
             type="button"
             class="cs-btn"
             aria-label="Remove level"
+            title="Remove level"
             onClick={() => setLevels(levels.filter((_, j) => j !== i))}
           >
-            ×
+            <Icon name="x" />
           </button>
         </div>
       ))}
