@@ -31,7 +31,7 @@ run-desktop: build-web
 [group('run')]
 preview-web: build-web-nas
     mkdir -p "{{ nas_data }}"
-    CELLESTRA_HOST=127.0.0.1 CELLESTRA_ROOTS="Sample={{ nas_data }}" CELLESTRA_STATIC="{{ justfile_directory() }}/apps/web/dist" node apps/server/src/main.ts
+    CELLESTRA_HOST=127.0.0.1 CELLESTRA_ROOTS="Sample={{ nas_data }}" CELLESTRA_STATIC="{{ justfile_directory() }}/apps/web/dist-nas" node apps/server/src/main.ts
 
 # Run the cellestra CLI from source (paths resolve from where you run it; quoting is kept).
 [group('run')]
@@ -52,10 +52,11 @@ build:
 build-web:
     pnpm --filter @cellestra/web build
 
-# Build the web client for the NAS server (shows NAS open/save; `build-web` leaves it out).
+# Build the web client for the NAS server into apps/web/dist-nas (shows NAS open/save; `build-web` leaves it out).
+# Its own folder, so `build-web` and `build-ios` can run while the browser checks serve this one.
 [group('build')]
 build-web-nas:
-    VITE_CELLESTRA_NAS=1 pnpm --filter @cellestra/web build
+    VITE_CELLESTRA_NAS=1 pnpm --filter @cellestra/web exec vite build --outDir dist-nas
 
 # Regenerate the app icons from assets/icon.svg: apps/desktop/build and the iOS app's (needs Inkscape; .icns needs macOS).
 [group('build')]
@@ -276,7 +277,7 @@ setup:
 # Remove build output.
 [group('housekeeping')]
 clean:
-    rm -rf apps/web/dist apps/ios/dist apps/ios/www apps/desktop/out "{{ release }}" apps/desktop/node_modules/.cache/cellestra-dev .types-test .e2e-data .e2e-results .e2e-report .e2e-soak .types-e2e
+    rm -rf apps/web/dist apps/web/dist-nas apps/ios/dist apps/ios/www apps/desktop/out "{{ release }}" apps/desktop/node_modules/.cache/cellestra-dev .types-test .e2e-data .e2e-results .e2e-report .e2e-soak .types-e2e
     find . -name '*.tsbuildinfo' -not -path '*/node_modules/*' -delete
 
 # Remove build output and every node_modules (run `just setup` after).

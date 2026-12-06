@@ -18,7 +18,7 @@ export const SERVER_ENV: Record<string, string> = {
   CELLESTRA_PORT: String(PORT),
   CELLESTRA_HOST: '127.0.0.1',
   CELLESTRA_ROOTS: `E2E=${DATA}`,
-  CELLESTRA_STATIC: `${ROOT}apps/web/dist`,
+  CELLESTRA_STATIC: `${ROOT}apps/web/dist-nas`,
 };
 
 /** Replace .e2e-data with a fresh copy of e2e/fixtures/<fixture>. Never point this at real data. */

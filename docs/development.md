@@ -79,7 +79,7 @@ The server is configured only through environment variables, listed in [Getting 
 ```bash
 just build                # the web client and the desktop app
 just build-web            # the web client only, into apps/web/dist
-just build-web-nas        # the web client with NAS open and save
+just build-web-nas        # the web client with NAS open and save, into apps/web/dist-nas
 just build-desktop        # the desktop app only, into apps/desktop/out
 just package-desktop      # a .dmg and .zip (macOS), AppImage (Linux) or installer (Windows) in apps/desktop/release
 just package-desktop-dir  # an unpacked app only, faster for local testing
