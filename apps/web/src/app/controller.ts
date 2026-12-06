@@ -1278,10 +1278,14 @@ export class AppController {
     );
   }
 
+  /** Whether a cell in the selection has a comment, so Delete Comment has something to do. */
+  hasComments(): boolean {
+    return this.ranges.some((r) => this.sheet.cellsIn(r).some(([, , cell]) => cell.comment));
+  }
+
   /** Removes the comments in the selection. */
   deleteComments(): void {
-    const has = this.ranges.some((r) => this.sheet.cellsIn(r).some(([, , cell]) => cell.comment));
-    if (!has) return;
+    if (!this.hasComments()) return;
     this.run(
       each(
         'Delete Comment',

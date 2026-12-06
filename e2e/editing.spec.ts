@@ -172,6 +172,10 @@ test.describe('Comments', () => {
     await runCommand(page, 'New');
     await expect(page).toHaveTitle(/^Untitled/);
     await goTo(page, 'B2');
+    // Delete Comment greys out while the selection has no comment to delete.
+    await page.getByRole('tab', { name: 'Review', exact: true }).click();
+    const remove = page.getByRole('tabpanel').getByRole('button', { name: /^Delete comment/i });
+    await expect(remove).toBeDisabled();
     await runCommand(page, 'Comment…');
     const dialog = page.getByRole('dialog', { name: 'New Comment' });
     await dialog.getByRole('textbox').fill('Ask before changing');
@@ -181,6 +185,8 @@ test.describe('Comments', () => {
     const grid = (await page.getByRole('main').boundingBox())!;
     await page.mouse.move(grid.x + 46 + 82.5 * 1.5, grid.y + 22 + 26 * 1.5, { steps: 3 });
     await expect(page.getByRole('tooltip')).toHaveText('Ask before changing');
+    await goTo(page, 'B2');
+    await expect(remove).toBeEnabled();
     await page.mouse.move(grid.x + 46 + 82.5 * 3.5, grid.y + 22 + 26 * 3.5, { steps: 3 });
     await expect(page.getByRole('tooltip')).toBeHidden();
     await page.keyboard.press('ControlOrMeta+KeyZ');

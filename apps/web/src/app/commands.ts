@@ -328,6 +328,7 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       group: 'Edit',
       icon: 'message-square-x',
       keywords: 'note annotation remove',
+      enabled: () => (s.version.value, app.selection.range.value, app.hasComments()),
       run: () => app.deleteComments(),
     },
     {
