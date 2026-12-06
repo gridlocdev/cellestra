@@ -223,6 +223,118 @@ function evaluateIndexIn(
   return indexReference(range, rowArg, colArg);
 }
 
+/**
+ * Where XLOOKUP finds `lookup` among `count` values (PRD §8.2), or -1. Mode 0 is plain equality (text
+ * ignoring case, no wildcards), 2 reads wildcards, and -1 / 1 fall back to the largest smaller or
+ * smallest larger value of the same type, in an unsorted range. `order` lists the positions to try.
+ */
+function xlookupPosition(
+  read: (i: number) => CellValue,
+  order: readonly number[],
+  lookup: CellValue,
+  matchMode: number,
+): number | CellValue {
+  const equal =
+    matchMode === 2 && lookup.kind === 'text'
+      ? exactMatcher(lookup)
+      : (v: CellValue) =>
+          lookup.kind === 'empty'
+            ? v.kind === 'empty'
+            : v.kind === lookup.kind && ValueComparer.compare(v, lookup) === 0;
+  let best = -1;
+  let bestValue: CellValue | null = null;
+  for (const i of order) {
+    const v = read(i);
+    if (v.kind === 'error') continue;
+    if (equal(v)) return i;
+    if (matchMode !== -1 && matchMode !== 1) continue;
+    if (v.kind !== lookup.kind || (v.kind !== 'number' && v.kind !== 'text')) continue;
+    const cmp = ValueComparer.compare(v, lookup);
+    if (cmp instanceof CellError) return CellValue.error(cmp);
+    if (matchMode === -1 ? cmp >= 0 : cmp <= 0) continue;
+    const better = bestValue === null ? 0 : ValueComparer.compare(v, bestValue);
+    if (better instanceof CellError) return CellValue.error(better);
+    if (bestValue === null || (matchMode === -1 ? better > 0 : better < 0)) {
+      best = i;
+      bestValue = v;
+    }
+  }
+  return best;
+}
+
+/** What XLOOKUP gives: the row or column of the return range it found, or the value to show instead. */
+function xlookupTarget(
+  args: readonly Expr[],
+  ev: FunctionEvaluator,
+): { readonly source: RangeValues; readonly target: CellRange } | CellValue {
+  const lookup = ev.evaluate(args[0]!);
+  if (lookup.kind === 'error') return lookup;
+  const keys = ev.tryEvaluateRange(args[1]!);
+  const values = ev.tryEvaluateRange(args[2]!);
+  if (!keys || !values)
+    return CellValue.error(CellError.value('XLOOKUP searches a range and returns from a range.'));
+  if (keys.rowCount !== 1 && keys.columnCount !== 1)
+    return CellValue.error(CellError.value('XLOOKUP searches a single row or column.'));
+  const vertical = keys.columnCount === 1 && !(keys.rowCount === 1 && values.rowCount === 1);
+  const length = vertical ? keys.rowCount : keys.columnCount;
+  if ((vertical ? values.rowCount : values.columnCount) !== length)
+    return CellValue.error(
+      CellError.value('XLOOKUP’s return range must be as long as the range it searches.'),
+    );
+  const mode = (at: number, fallback: number): number | CellValue => {
+    if (args.length <= at) return fallback;
+    const n = readInt(ev, args[at]!);
+    return isFailure(n) ? n.failed : n;
+  };
+  const matchMode = mode(4, 0);
+  if (typeof matchMode !== 'number') return matchMode;
+  const searchMode = mode(5, 1);
+  if (typeof searchMode !== 'number') return searchMode;
+  if (![0, -1, 1, 2].includes(matchMode))
+    return CellValue.error(CellError.value(`XLOOKUP has no match mode ${matchMode}.`));
+  if (![1, -1, 2, -2].includes(searchMode))
+    return CellValue.error(CellError.value(`XLOOKUP has no search mode ${searchMode}.`));
+  // Past the range's data every cell is empty: search the used part, and the first empty cell after it.
+  const used = Math.min(length, (vertical ? keys.usedRowCount : keys.usedColumnCount) + 1);
+  const order = Array.from({ length: used }, (_, i) => i);
+  if (searchMode < 0) order.reverse();
+  const position = xlookupPosition(
+    (i) => (vertical ? keys.get(i, 0) : keys.get(0, i)),
+    order,
+    lookup,
+    matchMode,
+  );
+  if (typeof position !== 'number') return position;
+  if (position < 0) {
+    if (args.length > 3) return ev.evaluate(args[3]!);
+    return CellValue.error(CellError.notAvailable('No match found.'));
+  }
+  const r = values.range;
+  const target = vertical
+    ? CellRange.fromBounds(r.top + position, r.left, r.top + position, r.right, r.sheet)
+    : CellRange.fromBounds(r.top, r.left + position, r.bottom, r.left + position, r.sheet);
+  return { source: values, target };
+}
+
+/** XLOOKUP as a reference, so SUM(XLOOKUP(…)) adds the whole row it found. */
+function xlookupReference(args: readonly Expr[], ev: FunctionEvaluator): CellRange | CellValue {
+  const found = xlookupTarget(args, ev);
+  if (!('target' in found)) return found;
+  if (found.source.isArray) return CellValue.error(CellError.value('An inline array is not a reference.'));
+  return found.target;
+}
+
+/** XLOOKUP where one value is needed: one cell found is its value; a row or column meets the formula's cell. */
+function xlookupValue(args: readonly Expr[], ev: FunctionEvaluator): CellValue {
+  const found = xlookupTarget(args, ev);
+  if (!('target' in found)) return found;
+  const { source, target } = found;
+  if (!source.isArray) return ev.intersect(target);
+  if (!target.isSingleCell)
+    return CellValue.error(CellError.value('XLOOKUP of an inline array must find one element here.'));
+  return source.get(target.top - source.range.top, target.left - source.range.left);
+}
+
 /** The lookup & reference functions. */
 export function lookupFunctions(): FormulaFunction[] {
   return [
@@ -307,6 +419,23 @@ export function lookupFunctions(): FormulaFunction[] {
       ),
       evaluateIndex,
       indexValue,
+    ),
+    defineReferenceFunction(
+      createMetadata(
+        'XLOOKUP',
+        'lookup',
+        'Finds a value in a row or column and returns what is in the same place in another range.',
+        'any',
+        'XLOOKUP(A2, D2:D20, E2:E20, "Not found")',
+        Arg.any('lookup'),
+        Arg.range('lookup_range'),
+        Arg.range('return_range'),
+        Arg.any('if_not_found', { optional: true }),
+        Arg.number('match_mode', { optional: true }),
+        Arg.number('search_mode', { optional: true }),
+      ),
+      xlookupReference,
+      xlookupValue,
     ),
   ];
 }

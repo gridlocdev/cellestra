@@ -221,6 +221,70 @@ function sumOrCountIf(args: readonly Expr[], ev: FunctionEvaluator, sum: boolean
 }
 
 /**
+ * SUMIFS, COUNTIFS and AVERAGEIFS (PRD §8.2): a cell counts when every criteria pair matches it. The
+ * ranges are read cell for cell, so each must be the size of the first; `target` is the range whose
+ * numbers SUMIFS and AVERAGEIFS add (absent for COUNTIFS).
+ */
+function multiIf(args: readonly Expr[], ev: FunctionEvaluator, mode: 'sum' | 'count' | 'average'): CellValue {
+  const name = mode === 'sum' ? 'SUMIFS' : mode === 'count' ? 'COUNTIFS' : 'AVERAGEIFS';
+  const first = mode === 'count' ? 0 : 1;
+  if ((args.length - first) % 2 !== 0)
+    return CellValue.error(CellError.value(`${name} needs a criterion after each criteria range.`));
+  let target: RangeValues | null = null;
+  if (mode !== 'count') {
+    target = ev.tryEvaluateRange(args[0]!);
+    if (!target) return CellValue.error(CellError.value(`The first argument of ${name} must be a range.`));
+  }
+  const pairs: { range: RangeValues; matcher: CriteriaMatcher }[] = [];
+  for (let i = first; i < args.length; i += 2) {
+    const range = ev.tryEvaluateRange(args[i]!);
+    if (!range) return CellValue.error(CellError.value('Each criteria range must be a range.'));
+    const criteria = ev.evaluate(args[i + 1]!);
+    if (criteria.kind === 'error') return criteria;
+    pairs.push({ range, matcher: CriteriaMatcher.build(criteria, ev.context.locale) });
+  }
+  const shape = target ?? pairs[0]!.range;
+  if (pairs.some((p) => p.range.rowCount !== shape.rowCount || p.range.columnCount !== shape.columnCount))
+    return CellValue.error(CellError.value(`The ranges in ${name} must all be the same size.`));
+  // Past every range's data all cells are empty: read up to there, then settle the empty rest at once.
+  const all = target ? [target, ...pairs.map((p) => p.range)] : pairs.map((p) => p.range);
+  const rows = Math.min(shape.rowCount, Math.max(...all.map((r) => r.reach.rows)));
+  const columns = Math.min(shape.columnCount, Math.max(...all.map((r) => r.reach.columns)));
+  const total = new KahanSum();
+  let count = 0;
+  let numbers = 0;
+  for (let c = 0; c < columns; c++) {
+    for (let r = 0; r < rows; r++) {
+      // An error in a criteria range never matches, as in SUMIF.
+      if (
+        !pairs.every((p) => {
+          const cell = p.range.get(r, c);
+          return cell.kind !== 'error' && p.matcher.matches(cell);
+        })
+      )
+        continue;
+      count++;
+      if (!target) continue;
+      const cell = target.get(r, c);
+      if (cell.kind === 'error') return cell;
+      if (cell.kind === 'number') total.add(cell.value);
+      else if (cell.kind === 'boolean') total.add(cell.value ? 1 : 0);
+      else continue;
+      numbers++;
+    }
+  }
+  if (mode === 'count') {
+    if (pairs.every((p) => p.matcher.matches(CellValue.empty)))
+      count += shape.rowCount * shape.columnCount - rows * columns;
+    return CellValue.number(count);
+  }
+  if (mode === 'sum') return CellValue.number(total.get());
+  if (numbers === 0)
+    return CellValue.error(CellError.divideByZero('AVERAGEIFS found no numbers to average.'));
+  return CellValue.number(total.get() / numbers);
+}
+
+/**
  * SUMPRODUCT over ranges, inline arrays or single values, all the same size (else #VALUE!). As in
  * Calc, text and empty cells are 0, a boolean cell is 1 or 0, and an error anywhere is the result.
  */
@@ -463,6 +527,44 @@ export function mathFunctions(): FormulaFunction[] {
         Arg.any('criteria'),
       ),
       (args, ev) => sumOrCountIf(args, ev, false),
+    ),
+    defineFunction(
+      createMetadata(
+        'SUMIFS',
+        'math',
+        'Adds the cells that meet every condition.',
+        'number',
+        'SUMIFS(C1:C10, A1:A10, "East", B1:B10, ">5")',
+        Arg.range('sum_range'),
+        Arg.range('criteria_range'),
+        Arg.any('criteria', { repeatable: true }),
+      ),
+      (args, ev) => multiIf(args, ev, 'sum'),
+    ),
+    defineFunction(
+      createMetadata(
+        'COUNTIFS',
+        'statistical',
+        'Counts the cells that meet every condition.',
+        'number',
+        'COUNTIFS(A1:A10, "East", B1:B10, ">5")',
+        Arg.range('criteria_range'),
+        Arg.any('criteria', { repeatable: true }),
+      ),
+      (args, ev) => multiIf(args, ev, 'count'),
+    ),
+    defineFunction(
+      createMetadata(
+        'AVERAGEIFS',
+        'statistical',
+        'Averages the cells that meet every condition.',
+        'number',
+        'AVERAGEIFS(C1:C10, A1:A10, "East")',
+        Arg.range('average_range'),
+        Arg.range('criteria_range'),
+        Arg.any('criteria', { repeatable: true }),
+      ),
+      (args, ev) => multiIf(args, ev, 'average'),
     ),
   ];
 }
