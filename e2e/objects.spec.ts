@@ -48,6 +48,24 @@ test.describe('Objects on a sheet', () => {
     await expect(chart(page)).not.toHaveClass(/cs-object-selected/);
   });
 
+  test('the chart panel’s Labels stay open while Show legend is ticked inside them', async ({ page }) => {
+    await chart(page).click();
+    const panel = page.getByRole('complementary', { name: 'Chart data' });
+    // The file's chart hides its legend, so Labels opens to show it.
+    const labels = panel.locator('details.cs-chart-more');
+    await expect(labels).toHaveAttribute('open', '');
+    const legend = panel.getByRole('checkbox', { name: 'Show legend' });
+    await legend.click();
+    await expect(legend).toBeChecked();
+    await expect(labels).toHaveAttribute('open', '');
+    // Folded by hand, it stays folded through an edit.
+    await labels.locator('summary').click();
+    await expect(labels).not.toHaveAttribute('open', '');
+    await panel.getByRole('textbox', { name: 'Title' }).fill('Sales by region');
+    await panel.getByRole('textbox', { name: 'Title' }).press('Enter');
+    await expect(labels).not.toHaveAttribute('open', '');
+  });
+
   test('a click on a cell takes the selection back from an object', async ({ page }) => {
     await chart(page).click();
     const grid = await box(page.getByRole('grid'));

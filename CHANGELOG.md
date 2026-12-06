@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Show legend no longer folds the chart panel's Labels away.** Ticking Show legend on a chart with no axis titles closed the Labels group it sits in, as if the tap had gone elsewhere. Labels now stays open or folded as you leave it.
+
 - **Format Cells checkboxes work with a finger.** On an iPhone or iPad, tapping Bold, Italic, Underline, Strikethrough, Wrap text or Fill in Format Cells left the box empty, so the choice was lost. A tap now ticks and unticks them.
 
 - **Every dialog fits a finger.** On a phone or iPad the checkboxes in Format Cells, Settings and Custom Sort, the colour swatches, short buttons such as the border presets and Custom Sort's ✕, the chart panel's Pick on sheet buttons and its Labels heading are now at least 44 points wide and tall, the size Apple recommends for a fingertip.

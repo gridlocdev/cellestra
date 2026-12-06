@@ -76,6 +76,11 @@ export interface ChartPanelProps {
  * preview while typing and commit on change (blur/Enter); pickers, toggles, and add/remove series
  * commit at once.
  */
+/** Whether a chart has anything set under Labels: an axis title, or its legend hidden. */
+function hasLabels(chart: ChartDefinition): boolean {
+  return chart.xAxisTitle !== null || chart.yAxisTitle !== null || !chart.showLegend;
+}
+
 export function ChartPanel(props: ChartPanelProps) {
   const source = props.chart;
   const [draft, setDraft] = useState<ChartDefinition>(source);
@@ -98,6 +103,9 @@ export function ChartPanel(props: ChartPanelProps) {
     readonly key: string;
   } | null>(null);
   const [offerOpen, setOfferOpen] = useState(false);
+  // Labels opens on a chart that has some set, then stays as the user leaves it: ticking Show legend
+  // inside it doesn't fold it away.
+  const [labelsOpen, setLabelsOpen] = useState(() => hasLabels(source));
   // Another chart starts with no choices made.
   const shownKey = useRef(props.chartKey);
   if (shownKey.current !== props.chartKey) {
@@ -105,6 +113,7 @@ export function ChartPanel(props: ChartPanelProps) {
     setChosenMode(null);
     setModeFailure(null);
     setOfferOpen(false);
+    setLabelsOpen(hasLabels(source));
   }
   const tableMode =
     draft.source !== null ||
@@ -527,7 +536,8 @@ export function ChartPanel(props: ChartPanelProps) {
 
         <details
           class="cs-chart-more"
-          open={draft.xAxisTitle !== null || draft.yAxisTitle !== null || !draft.showLegend}
+          open={labelsOpen}
+          onToggle={(e) => setLabelsOpen((e.currentTarget as HTMLDetailsElement).open)}
         >
           <summary>Labels</summary>
           {(family === 'cartesian' || family === 'xy') && (
