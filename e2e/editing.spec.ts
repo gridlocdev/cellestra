@@ -114,6 +114,55 @@ test.describe('Sheets and the grid', () => {
   });
 });
 
+test.describe('Comments', () => {
+  test('a comment is added with Shift+F2, said by the screen reader, saved, and deleted', async ({
+    page,
+  }) => {
+    const announced = page.locator('.cs-sr-only[aria-live="polite"]').first();
+    await goTo(page, 'H20');
+    await page.keyboard.press('Shift+F2');
+    const dialog = page.getByRole('dialog', { name: 'New Comment' });
+    await dialog.getByRole('textbox').fill('Check this\nwith Ann');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toBeHidden();
+    await goTo(page, 'H21');
+    await goTo(page, 'H20');
+    await expect(announced).toHaveText('H20, blank, has a comment');
+    await save(page);
+
+    await openApp(page);
+    await openFile(page, 'budget.ods');
+    await goTo(page, 'H20');
+    await page.keyboard.press('Shift+F2');
+    const edit = page.getByRole('dialog', { name: 'Edit Comment' });
+    await expect(edit.getByRole('textbox')).toHaveValue('Check this\nwith Ann');
+    await edit.getByRole('button', { name: 'Delete Comment' }).click();
+    await goTo(page, 'H21');
+    await goTo(page, 'H20');
+    await expect(announced).toHaveText('H20, blank');
+  });
+
+  test('hovering a commented cell shows the comment, and undo takes it away', async ({ page }) => {
+    await runCommand(page, 'New');
+    await expect(page).toHaveTitle(/^Untitled/);
+    await goTo(page, 'B2');
+    await runCommand(page, 'Comment…');
+    const dialog = page.getByRole('dialog', { name: 'New Comment' });
+    await dialog.getByRole('textbox').fill('Ask before changing');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await goTo(page, 'D5');
+    // A new sheet's cells are 82.5 × 26 px after the 46 × 22 px headers.
+    const grid = (await page.getByRole('main').boundingBox())!;
+    await page.mouse.move(grid.x + 46 + 82.5 * 1.5, grid.y + 22 + 26 * 1.5, { steps: 3 });
+    await expect(page.getByRole('tooltip')).toHaveText('Ask before changing');
+    await page.mouse.move(grid.x + 46 + 82.5 * 3.5, grid.y + 22 + 26 * 3.5, { steps: 3 });
+    await expect(page.getByRole('tooltip')).toBeHidden();
+    await page.keyboard.press('ControlOrMeta+KeyZ');
+    await goTo(page, 'B2');
+    await expect(page.locator('.cs-sr-only[aria-live="polite"]').first()).toHaveText('B2, blank');
+  });
+});
+
 test.describe('Find and Replace', () => {
   test('Replace All replaces every match and the file has it', async ({ page }) => {
     await page.keyboard.press('ControlOrMeta+KeyH');

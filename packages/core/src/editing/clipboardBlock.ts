@@ -1,4 +1,9 @@
-import type { CellRichText, UnmodeledCellContent, UnparsedFormulaSource } from '../model/cell.ts';
+import type {
+  CellComment,
+  CellRichText,
+  UnmodeledCellContent,
+  UnparsedFormulaSource,
+} from '../model/cell.ts';
 import { CellRange } from '../model/cellRange.ts';
 import type { Hyperlink } from '../model/hyperlink.ts';
 import type { Worksheet } from '../model/worksheet.ts';
@@ -15,6 +20,7 @@ export interface ClipboardCell {
   readonly hyperlink: Hyperlink | null;
   /** What the file gave the cell that the model doesn't model, such as its comment. */
   readonly unmodeled: UnmodeledCellContent | null;
+  readonly comment: CellComment | null;
   /** The cell's text as the file marked it up. */
   readonly richText: CellRichText | null;
 }
@@ -69,6 +75,7 @@ export class ClipboardBlock {
                 styleId: cell.styleId,
                 hyperlink: cell.hyperlink,
                 unmodeled: cell.unmodeled,
+                comment: cell.comment,
                 richText: cell.richText,
               }
             : null,

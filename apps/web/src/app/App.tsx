@@ -43,6 +43,7 @@ import {
   FilterPopup,
   FunctionPicker,
   HyperlinkDialog,
+  CommentDialog,
   NamedRangesDialog,
   SortFilterDialog,
   ValidationDialog,
@@ -416,7 +417,8 @@ function Announcer({ app }: { readonly app: AppController }) {
     if (app.objects.any.value) return app.objects.announcement.value;
     const { row, column } = app.selection.active.value;
     const range = rangeLabel(app.selection.range.value);
-    return cellAnnouncement(cellLabel(row, column), app.shownText(row, column), range);
+    const comment = !!app.sheet.find(row, column)?.comment;
+    return cellAnnouncement(cellLabel(row, column), app.shownText(row, column), range, comment);
   });
   const toast = app.toast.value;
   return (
@@ -1129,6 +1131,7 @@ function Overlays({ app, catalog }: { readonly app: AppController; readonly cata
       {d?.kind === 'sortFilter' && <SortFilterDialog app={app} target={d.target} sortOnly={d.sortOnly} />}
       {d?.kind === 'validation' && <ValidationDialog app={app} range={d.range} existing={d.existing} />}
       {d?.kind === 'hyperlink' && <HyperlinkDialog app={app} row={d.row} column={d.column} />}
+      {d?.kind === 'comment' && <CommentDialog app={app} row={d.row} column={d.column} />}
       {d?.kind === 'namedRanges' && <NamedRangesDialog app={app} />}
       {d?.kind === 'tabColor' && <TabColorDialog app={app} index={d.index} />}
       {d?.kind === 'textBoxFormat' && <TextBoxFormatDialog app={app} />}

@@ -187,7 +187,7 @@ Everything reachable in the command bar is also reachable in the menu bar, the C
 | **Window** | Minimize (⌘M) · Zoom · (standard macOS window items) |
 | **Help** | Cellestra Help · Function Reference… |
 
-(Menus deliberately *absent*: "Page Layout"/print and "Review"/comments — those features are v1 non-goals, §9.)
+(The app's ribbon also has a **Review** tab: Find, Clean Up and Comments, §8.24.)
 
 **Find / Find & Replace** (⌘F / ⌘H) is a dialog: besides Find Next / Replace / Replace All, it lists **every cell whose displayed value contains the query** (address + value, updated as you type); clicking a row jumps the selection there and scrolls it into view. It does **not** stay open while you edit cells: closing it hands focus back to the grid, and the query is kept, so **Find Next** (⌘G / F3) goes on stepping through the matches without reopening it.
 
@@ -755,6 +755,18 @@ Charts (§8.18) and text boxes (§8.22) are **objects**: they float over a cell 
 
 **Saving.** A text box is a `draw:frame` holding a `draw:text-box` whose paragraphs are `text:p` (in a `text:list` for bullet items) with `text:span` runs and `text:line-break`s; run and paragraph formatting go in automatic text and paragraph styles (`fo:font-weight`, `fo:font-style`, `style:text-underline-style`, `style:text-line-through-style`, `style:font-name`, `fo:font-size`, `fo:color`, `fo:text-align`), and the box's fill, border, padding and vertical alignment in its graphic style (`draw:fill`, `draw:fill-color`, `draw:stroke`, `svg:stroke-color`, `fo:padding`, `draw:textarea-vertical-align`). A **text frame** read from a file this way edits as a text box. So does a LibreOffice **rectangle with text** (`draw:custom-shape` of `draw:type="rectangle"`, which Calc's Insert ▸ Text Box makes), saved back as a `draw:custom-shape` with its geometry kept. Formatting the model doesn't hold (a hyperlink, a field, a highlight, a tab stop) is dropped when the box is edited and kept untouched until then.
 
+### 8.23 Conditional formatting
+**Format ▸ Conditional Formatting…** gives the selected cells a list of rules, checked in order; the first that holds gives the cell its format, drawn over the cell's own style (its number format, borders and alignment stay). A rule is *Cell value is* greater than, less than, at least, at most, equal to, not equal to, between or not between one or two values or formulas, or *Formula is true* (relative references are relative to the selection's top-left cell). The format is a preset: light red fill with dark red text, yellow, green, red text, or bold; a format from a file that no preset matches is kept as it is. Rules re-evaluate as the data changes. They are saved as LibreOffice saves them (`style:map` on a cell style, with the format as a named style), so LibreOffice applies them, and they come in from LibreOffice files the same way. The dialog's rules come from the active cell; OK gives them to every selected cell and is one undo step. Removing every rule removes the formatting.
+
+### 8.24 Comments
+A cell can carry a **comment** (LibreOffice's comment, Excel's note): plain text, one or more lines, with the author and date the file gave it. A small red triangle in the cell's top-right corner marks a cell that has one.
+
+- **Reading one.** With a pointer, hovering the cell shows the comment as its tip (`Author: text`, the text alone when it has no author), after a cell error's reason when it has both. On any device, **Comment…** opens it. A screen reader hears "has a comment" with the cell's address and value.
+- **Adding and editing.** **Comment…** (`⇧F2`, on the Review tab, the cell's right-click or long-press menu, and in the command menu) opens a dialog for the active cell: a text box with the comment, the author and date under it when it has them, **Cancel** and **Save**. A new comment has no author; editing one keeps its author and sets its date to now. Saving empty text removes the comment. Each save is one undo step; saving text unchanged changes nothing.
+- **Removing.** **Delete Comment** (on the Review tab, the cell's menu and in the command menu, greyed out when no selected cell has one) removes the comments of every selected cell, as one undo step. **Clear All** removes them too; **Clear Contents** (Delete) keeps them, as in LibreOffice.
+- **They travel with their cells.** Inserting and deleting rows and columns, sorting, moving cells and a full paste carry a cell's comment; Paste Special of values or formulas leaves the target's comment alone. A cell with only a comment is kept, and deleting rows or columns that hold one asks first, as for data.
+- **In the file.** A comment is an `office:annotation` in its cell, before the cell's text, with `dc:creator`, `dc:date` and a `text:p` per line, as LibreOffice writes it. LibreOffice's "show comment" setting (`office:display`) and the box's size and place are kept; a comment Cellestra hasn't changed is written back exactly as it was read. Excel files' notes are still left out (§8.19). CSV and printing leave comments out.
+
 ## 9. Non-goals (deliberately NOT in v1)
 
 Intentional exclusions, not oversights.
@@ -769,10 +781,10 @@ Intentional exclusions, not oversights.
 - **Array / spill formulas** and **iterative calculation** for intentional circular references.
 - **Excel-style structured references** (`Table[Column]` syntax). Tables exist (§8.10), but `.ods` has no equivalent reference syntax, so formulas use ordinary A1/named references; adding structured refs would break the LibreOffice round-trip (§3).
 - ~~**Fill-handle series extrapolation**~~ **Superseded — the fill handle continues series** (§8.15).
-- **Cell comments / notes** (why there's no "Review" menu).
+- ~~**Cell comments / notes**~~ **Superseded — in v1** (§8.24).
 - **Cross-platform builds.** Mac first; the architecture keeps the door open but Windows/Linux are not a v1 promise.
 - **Mobile / web versions.**
-- **Conditional formatting.** (Clean Up, §8.17, infers static formatting from a column's contents once, on request — it is not a rule that re-evaluates as the data changes, and it deliberately draws no banded rows for that reason.)
+- ~~**Conditional formatting.**~~ **Superseded — in v1** (§8.23). Clean Up (§8.17) still infers static formatting once, on request, and draws no banded rows.
 
 ## 10. Decisions (previously open questions, now resolved)
 
@@ -850,4 +862,4 @@ editing match spreadsheet muscle memory (§3 *Feel*). Each is implemented and te
 
 ## 11. Possible later versions (not commitments)
 
-~~Printing/PDF~~ (landed: **Print…** and **Export Sheet as PDF…**), ~~crash auto-recovery of unsaved work~~ (landed, §8.7a), conditional formatting, ~~charts~~ (landed, §8.18), pictures and shapes on a sheet (today kept objects, §8.21), pivot tables, ~~`.xlsx` import~~ (landed, §8.19), cell comments/notes, Excel-style structured references, ~~fill-handle series~~ (landed, §8.15), more functions (~~`SUBTOTAL`/`SUMIFS`/`XLOOKUP`~~ landed, §8.2), and eventually other platforms — once the core is rock-solid.
+~~Printing/PDF~~ (landed: **Print…** and **Export Sheet as PDF…**), ~~crash auto-recovery of unsaved work~~ (landed, §8.7a), ~~conditional formatting~~ (landed, §8.23), ~~charts~~ (landed, §8.18), pictures and shapes on a sheet (today kept objects, §8.21), pivot tables, ~~`.xlsx` import~~ (landed, §8.19), ~~cell comments/notes~~ (landed, §8.24), Excel-style structured references, ~~fill-handle series~~ (landed, §8.15), more functions (~~`SUBTOTAL`/`SUMIFS`/`XLOOKUP`~~ landed, §8.2), and eventually other platforms — once the core is rock-solid.

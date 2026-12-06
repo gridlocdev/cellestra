@@ -32,6 +32,10 @@ Number formats (general, number, currency, percent, date, time, scientific and t
 
 **Clean Up Sheet** and **Clean Up Workbook** read what the sheet holds and format it to match: a styled, frozen header row, a number format per column, alignment by type, columns fitted to their contents, and trimmed whitespace and numbers stored as text. It is one undo step.
 
+## Comments
+
+**Comment…** (`⇧F2`, on the Review tab, the cell's right-click menu or the command menu) adds a note to the active cell, or changes or removes the one it has. A commented cell has a small red triangle in its top right corner, and hovering it shows the comment with its author (on a touch screen, open **Comment…** to read it). **Delete Comment** removes the comments in the selection. **Clear All** removes comments too, but **Clear Contents** keeps them, and comments go with their cells when you copy, cut, paste or insert and delete rows and columns. Comments are saved in the `.ods` file, so LibreOffice shows them, and comments from LibreOffice open with their author and date.
+
 ## Find and Replace
 
 **Find…** (`⌘F`) and **Find and Replace…** (`⌘H`) search the sheet's shown values and formulas, ignoring case. The dialog lists every match with its cell address and text; click one to go there. **Find Next** and **Previous** step through the matches, **Replace** replaces the match at the active cell and moves on to the next, and **Replace All** replaces every match in one undo step. Text stays text when it is replaced, so `007` doesn't turn into `7`.
@@ -109,7 +113,7 @@ Every command can be reached from the keyboard. `⌘K` opens the command menu, w
 
 ## Accessibility
 
-A screen reader such as VoiceOver hears the active cell's address and what it shows each time the selection moves (`B7, 1,234.50`, or `B7, blank`), with the selected range when there is one, and hears each message the app pops up at the bottom. In a dialog, `Tab` and `⇧Tab` cycle through its controls without leaving it, `Esc` closes it, and focus goes back to where it was before the dialog opened. Focus is always drawn in the app's own focus colour, in light and dark. In the sheet tabs, ribbon tabs, toolbar, menus and lists the arrow keys move the current item and the focus with it, and `F6` and `Shift+F6` jump between the ribbon (or toolbar), the grid and the sheet tabs. With **Reduce motion** on in the system settings, the dashed border around copied cells stands still and nothing in the app animates or scrolls smoothly.
+A screen reader such as VoiceOver hears the active cell's address and what it shows each time the selection moves (`B7, 1,234.50`, or `B7, blank`), whether it has a comment, and the selected range when there is one, and hears each message the app pops up at the bottom. In a dialog, `Tab` and `⇧Tab` cycle through its controls without leaving it, `Esc` closes it, and focus goes back to where it was before the dialog opened. Focus is always drawn in the app's own focus colour, in light and dark. In the sheet tabs, ribbon tabs, toolbar, menus and lists the arrow keys move the current item and the focus with it, and `F6` and `Shift+F6` jump between the ribbon (or toolbar), the grid and the sheet tabs. With **Reduce motion** on in the system settings, the dashed border around copied cells stands still and nothing in the app animates or scrolls smoothly.
 
 ## Command line
 

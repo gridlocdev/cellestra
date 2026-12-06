@@ -17,6 +17,7 @@ export { SheetGroup, type SheetGroupRun, sheetGroupProblem, sheetGroupRuns } fro
 export { SheetName } from './model/sheetName.ts';
 export {
   Cell,
+  type CellComment,
   type CellRichText,
   type UnmodeledCellContent,
   type UnparsedFormulaSource,

@@ -21,6 +21,8 @@ const TABLE_OUTLINE_WIDTH = 2;
 const SPILL_SCAN_COLUMNS = 256;
 /** Height of one overflow chevron at 100% zoom, in CSS px. */
 const OVERFLOW_MARKER_SIZE = 6;
+/** The comment triangle's sides at 100% zoom, in CSS px. */
+const COMMENT_MARK_SIZE = 7;
 
 /** Selection as the renderer needs it: the active cell plus inclusive ranges. */
 export interface RenderSelection {
@@ -289,6 +291,27 @@ function drawQuadrant(input: RenderInput, rows: readonly Band[], cols: readonly 
     const rect = v.rangeRect(r.top, r.left, r.bottom, r.right);
     // Centred on the cell edges, like the gridlines it covers.
     ctx.strokeRect(rect.x, rect.y, rect.w, rect.h);
+  }
+
+  // 7. Comment marks: a small triangle in each commented cell's top right corner (PRD §8.24).
+  ctx.fillStyle = palette.commentMark;
+  const mark = COMMENT_MARK_SIZE * Math.min(1.5, Math.max(0.75, v.zoom));
+  for (const rb of rows) {
+    for (const cb of cols) {
+      if (!sheet.find(rb.index, cb.index)?.comment) continue;
+      const merge = merges.find((m) => m.covers(rb.index, cb.index));
+      if (merge && (merge.range.top !== rb.index || merge.range.left !== cb.index)) continue;
+      const rect = merge
+        ? v.rangeRect(merge.range.top, merge.range.left, merge.range.bottom, merge.range.right)
+        : { x: cb.start, y: rb.start, w: cb.size, h: rb.size };
+      const right = rect.x + rect.w;
+      ctx.beginPath();
+      ctx.moveTo(right - mark, rect.y);
+      ctx.lineTo(right, rect.y);
+      ctx.lineTo(right, rect.y + mark);
+      ctx.closePath();
+      ctx.fill();
+    }
   }
 
   // Selection and overlays only for the lines this pane holds: a scrolled cell partly under the

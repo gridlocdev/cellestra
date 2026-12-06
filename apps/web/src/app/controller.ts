@@ -184,6 +184,7 @@ export type DialogState =
   | { readonly kind: 'sortFilter'; readonly target: DataTarget; readonly sortOnly: boolean }
   | { readonly kind: 'validation'; readonly range: CellRange; readonly existing: DataValidation | null }
   | { readonly kind: 'hyperlink'; readonly row: number; readonly column: number }
+  | { readonly kind: 'comment'; readonly row: number; readonly column: number }
   | { readonly kind: 'namedRanges' }
   | { readonly kind: 'tabColor'; readonly index: number }
   | { readonly kind: 'groupSheets'; readonly index: number }
@@ -1249,6 +1250,27 @@ export class AppController {
     );
   }
 
+  /** Sets the comment on one cell; empty text removes it, unchanged text records nothing (PRD §8.24). */
+  setComment(row: number, column: number, text: string): void {
+    const current = this.sheet.find(row, column)?.comment?.text ?? '';
+    if (text.replace(/\s+$/, '') === current) return;
+    this.run(
+      EditCommands.setComment(this.sheetName, row, column, text, new Date().toISOString().slice(0, 19)),
+    );
+  }
+
+  /** Removes the comments in the selection. */
+  deleteComments(): void {
+    const has = this.ranges.some((r) => this.sheet.cellsIn(r).some(([, , cell]) => cell.comment));
+    if (!has) return;
+    this.run(
+      each(
+        'Delete Comment',
+        this.ranges.map((r) => EditCommands.deleteComments(this.sheetName, r)),
+      ),
+    );
+  }
+
   clearFormats(): void {
     const wb = this.session.workbook.peek();
     this.run(
@@ -1382,11 +1404,18 @@ export class AppController {
     this.selection.selectRange(target, { row: source.top, column: source.left });
   }
 
-  /** The grid's hover tip for a cell: an error's reason first, else how to open its link. */
+  /** The grid's hover tip for a cell: an error's reason, then its comment (PRD §8.24), else how to open its link. */
   hoverTip(row: number, column: number): string | null {
     const cell = this.sheet.find(row, column);
     if (!cell) return null;
-    if (cell.value.kind === 'error') return `${cell.value.error.toString()} — ${cell.value.error.reason}`;
+    const comment =
+      cell.comment &&
+      (cell.comment.author ? `${cell.comment.author}: ${cell.comment.text}` : cell.comment.text);
+    if (cell.value.kind === 'error') {
+      const reason = `${cell.value.error.toString()} — ${cell.value.error.reason}`;
+      return comment ? `${reason}\n${comment}` : reason;
+    }
+    if (comment) return comment;
     if (cell.hyperlink)
       return `${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'}-click to open ${cell.hyperlink.target}`;
     return null;

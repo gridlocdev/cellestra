@@ -1,5 +1,10 @@
 import { OpenFormulaTranslator } from '../../formulas/openFormulaTranslator.ts';
-import type { CellRichText, UnmodeledCellContent, UnparsedFormulaSource } from '../../model/cell.ts';
+import type {
+  CellComment,
+  CellRichText,
+  UnmodeledCellContent,
+  UnparsedFormulaSource,
+} from '../../model/cell.ts';
 import type { Hyperlink } from '../../model/hyperlink.ts';
 import type { MergedRegion } from '../../model/mergedRegion.ts';
 import { SheetOutline, type LineGroup, type LineSpan } from '../../model/sheetOutline.ts';
@@ -16,6 +21,7 @@ import {
   withoutCheckboxes,
   type ReadCheckboxes,
 } from './odsCheckboxes.ts';
+import { OdsComments } from './odsComments.ts';
 import { paragraphText } from './odsContentShared.ts';
 import { readColumnLayout, readRowLayout, rowCarriesLayout, rowElementLayout } from './odsLines.ts';
 import { addMerges, readMergeSpans } from './odsMerges.ts';
@@ -342,6 +348,7 @@ interface ParsedCell {
   readonly styleId: number | null;
   readonly hyperlink: Hyperlink | null;
   readonly preserved: UnmodeledCellContent | null;
+  readonly comment: CellComment | null;
   readonly richText: CellRichText | null;
   /** The objects anchored to the cell, taken out of its children. */
   readonly shapes: readonly XmlElement[];
@@ -398,6 +405,7 @@ function readCells(
       parsed.value.kind !== 'empty' ||
       parsed.formula !== null ||
       parsed.hyperlink !== null ||
+      parsed.comment !== null ||
       parsed.preserved !== null;
     const styled = parsed.styleId !== null && parsed.styleId !== StylePool.defaultId;
     const area = repeat * rowCount;
@@ -456,6 +464,7 @@ function storeCell(sheet: Worksheet, row: number, column: number, parsed: Parsed
   cell.hyperlink = parsed.hyperlink;
   if (parsed.styleId !== null) cell.styleId = parsed.styleId;
   if (parsed.preserved) cell.unmodeled = parsed.preserved;
+  if (parsed.comment) cell.comment = parsed.comment;
   if (parsed.richText) cell.richText = parsed.richText;
 }
 
@@ -463,7 +472,12 @@ function parseCell(element: XmlElement, context: ReadContext): ParsedCell {
   const formula = element.attr(Table('formula'));
 
   const shapes: XmlElement[] = [];
+  let comment: CellComment | null = null;
   const { paragraphs, preserved } = splitCellChildren(element, (child) => {
+    if (child.is(Office('annotation')) && comment === null) {
+      comment = OdsComments.read(child);
+      return true;
+    }
     if (isObjectShape(child)) {
       shapes.push(child.clone());
       return true;
@@ -481,6 +495,7 @@ function parseCell(element: XmlElement, context: ReadContext): ParsedCell {
     styleId: cellStyleIdOf(element, context.styles),
     hyperlink,
     preserved,
+    comment,
     richText: value.kind === 'text' ? readRichText(paragraphs, hyperlink) : null,
     shapes,
   };

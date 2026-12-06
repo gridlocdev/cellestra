@@ -309,6 +309,28 @@ export function buildCommands(app: AppController, mac = isMac): CommandCatalog {
       run: () => app.clearAll(),
     },
     {
+      id: 'edit.comment',
+      title: 'Comment…',
+      description: 'Add, change, or remove the comment on the active cell',
+      group: 'Edit',
+      shortcut: 'shift+f2',
+      icon: 'message-square',
+      keywords: 'note annotation',
+      run: () => {
+        const { row, column } = app.selection.active.value;
+        app.dialog.value = { kind: 'comment', row, column };
+      },
+    },
+    {
+      id: 'edit.deleteComment',
+      title: 'Delete Comment',
+      description: 'Remove the comments in the selection',
+      group: 'Edit',
+      icon: 'message-square-x',
+      keywords: 'note annotation remove',
+      run: () => app.deleteComments(),
+    },
+    {
       id: 'edit.clearFormats',
       title: 'Clear Formatting',
       description: 'Reset the selection’s formatting',

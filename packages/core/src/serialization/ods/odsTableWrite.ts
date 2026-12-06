@@ -17,6 +17,7 @@ import { isSpanned, MergeSweep, writeMergeSpans } from './odsMerges.ts';
 import { addLocalNamedExpressions } from './odsNamedExpressions.ts';
 import { objectFrames } from './odsObjects.ts';
 import type { PagePlan } from './odsPageSetup.ts';
+import { OdsComments } from './odsComments.ts';
 import { OdsPreserved, writeCellChildren, writeTableAttributes } from './odsPreserved.ts';
 import { OdsSheetGroups } from './odsSheetGroups.ts';
 import type { StyleRegistry } from './odsStyleRegistry.ts';
@@ -286,6 +287,8 @@ function writeCell(
 
   writeMergeSpans(element, merge, row, column);
 
+  // Schema order: the annotation comes before the cell's text and the shapes anchored to it.
+  if (cell?.comment) element.add(OdsComments.write(cell.comment));
   for (const frame of w.objects.get(cellKey(row, column)) ?? []) element.add(frame);
   if (cell) {
     writeCellChildren(element, cell.unmodeled, () => {

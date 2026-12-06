@@ -4,6 +4,7 @@
 
 ### What's new
 
+- **Comments on cells.** **Comment…** (`⇧F2`) on the Review tab or a cell's right-click menu adds a note to a cell. A red triangle marks the cell and hovering it shows the note. Comments go with their cells when you copy and move them, are kept in the `.ods` file, and comments written in LibreOffice now open instead of being dropped.
 - **Type a time and get a time.** `9:30`, `9:30:15` and `9:30 pm` are times of day, `27:15` is a duration of 27 hours 15 minutes, and a date followed by a time (`2026-06-07 9:30`) is a date and time, each with a matching format. A ratio such as `16:9` stays text. Times in a CSV file come in as times too.
 - **SUMIFS, COUNTIFS, AVERAGEIFS and XLOOKUP.** Add, count or average the rows that meet several conditions at once, and look a value up in one column and return the matching cell, or the whole matching row, from another, with a value to show when nothing matches. Workbooks from Excel and LibreOffice that use them now calculate instead of keeping their last results.
 - **The fill handle continues series.** Drag it down, up or sideways from `1, 2` for `3, 4, 5`, from a date for the days after it (or from two dates a month apart for the months after), from `Item 1` for `Item 2`, or from `Jan` or `Monday` for the months or days that follow. Anything else, a single number included, is copied as before, and **Fill Down** and **Fill Right** still copy.

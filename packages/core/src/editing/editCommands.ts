@@ -129,6 +129,38 @@ export const EditCommands = {
       ws.pruneIfBlank(row, column, cell);
     }),
 
+  /**
+   * Give a cell a comment, or change its text (PRD §8.24): an edited comment keeps its author and
+   * takes `date` (ISO 8601); empty text removes it.
+   */
+  setComment: (sheet: string, row: number, column: number, text: string, date: string): EditCommand =>
+    new CellSnapshotCommand('Comment', sheet, [[row, column]], (ws) => {
+      const cell = ws.getOrCreate(row, column);
+      const trimmed = text.replace(/\s+$/, '');
+      const before = cell.comment;
+      cell.comment = trimmed.trim()
+        ? { text: trimmed, author: before?.author ?? null, date, source: before?.source ?? null }
+        : null;
+      ws.pruneIfBlank(row, column, cell);
+    }),
+
+  /** Remove the comments of the cells in `range`. */
+  deleteComments: (sheet: string, range: CellRange): EditCommand =>
+    CellSnapshotCommand.overRange(
+      'Delete Comment',
+      sheet,
+      (ws) => clampToUsed(ws, range),
+      (ws) => {
+        const clamped = clampToUsed(ws, range);
+        if (!clamped) return;
+        for (const [row, column, cell] of ws.cellsIn(clamped)) {
+          if (!cell.comment) continue;
+          cell.comment = null;
+          ws.pruneIfBlank(row, column, cell);
+        }
+      },
+    ),
+
   /** Drop values and formulas; style and hyperlink stay. */
   clearContents: (sheet: string, range: CellRange): EditCommand =>
     CellSnapshotCommand.overRange(
@@ -160,6 +192,7 @@ export const EditCommands = {
           cell.styleId = StylePool.defaultId;
           cell.hyperlink = null;
           cell.unmodeled = null;
+          cell.comment = null;
           ws.pruneIfBlank(row, column, cell);
         }
       },

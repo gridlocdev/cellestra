@@ -557,6 +557,12 @@ function ReviewTab(ctx: Ctx) {
           </Col>
         </div>
       </Group>
+      <Group label="Comments">
+        <Col>
+          <Small {...ctx} id="edit.comment" label="Comment…" />
+          <Small {...ctx} id="edit.deleteComment" label="Delete comment" />
+        </Col>
+      </Group>
       <Group label="Clean up">
         <div class="rb-row">
           <Big {...ctx} id="format.cleanUpSheet" label="Clean up sheet" />

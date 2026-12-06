@@ -17,6 +17,8 @@ export interface GridPalette {
   readonly activeOutline: string;
   readonly hyperlink: string;
   readonly overflowMarker: string;
+  /** The triangle in the top right corner of a cell with a comment (PRD §8.24). */
+  readonly commentMark: string;
   /** An unticked checkbox's outline. */
   readonly checkboxBorder: string;
   /** A dropdown chip whose item has no colour (PRD §8.13). */
@@ -42,6 +44,7 @@ export const lightPalette: GridPalette = {
   activeOutline: '#2a7de1',
   hyperlink: '#0b5fcc',
   overflowMarker: '#e53935',
+  commentMark: '#d93025',
   checkboxBorder: '#8a8a8a',
   chipFill: '#ececec',
   chipText: '#3c3c3c',
@@ -64,6 +67,7 @@ export const darkPalette: GridPalette = {
   activeOutline: '#4a90e2',
   hyperlink: '#6bb0ff',
   overflowMarker: '#ff5252',
+  commentMark: '#ff6b5f',
   checkboxBorder: '#9a9a9a',
   chipFill: '#3a3a3c',
   chipText: '#e0e0e0',

@@ -121,7 +121,12 @@ export class StructuralEditCommand implements EditCommand {
     if (extent && (rows ? extent.lastRow : extent.lastColumn) >= firstLost) {
       for (const [row, column, cell] of sheet.enumerateCells()) {
         if ((rows ? row : column) < firstLost) continue;
-        if (cell.formula !== null || cell.value.kind !== 'empty' || cell.unmodeled !== null)
+        if (
+          cell.formula !== null ||
+          cell.value.kind !== 'empty' ||
+          cell.unmodeled !== null ||
+          cell.comment !== null
+        )
           throw new EditRefusedError(this.lossMessage);
       }
     }

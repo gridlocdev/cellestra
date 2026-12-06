@@ -718,6 +718,66 @@ export function HyperlinkDialog(props: { app: AppController; row: number; column
   );
 }
 
+// ── Comment ─────────────────────────────────────────────────────────────────
+
+export function CommentDialog(props: { app: AppController; row: number; column: number }) {
+  const { app, row, column } = props;
+  const existing = app.sheet.find(row, column)?.comment ?? null;
+  const [text, setText] = useState(existing?.text ?? '');
+  const done = () => close(app);
+  const submit = () => {
+    app.setComment(row, column, text);
+    done();
+  };
+  const by = [existing?.author, existing?.date ? commentDate(existing.date) : null]
+    .filter(Boolean)
+    .join(', ');
+  return (
+    <Dialog
+      title={existing ? 'Edit Comment' : 'New Comment'}
+      class="cs-data-dialog"
+      onClose={done}
+      onSubmit={submit}
+      actions={
+        <>
+          {existing && (
+            <button
+              type="button"
+              class="cs-btn danger"
+              onClick={() => {
+                app.setComment(row, column, '');
+                done();
+              }}
+            >
+              Delete Comment
+            </button>
+          )}
+          <button type="button" class="cs-btn" onClick={done}>
+            Cancel
+          </button>
+          <button type="submit" class="cs-btn primary">
+            Save
+          </button>
+        </>
+      }
+    >
+      <label>
+        Comment on {CellAddress.of(row, column).toString()}
+        <textarea rows={5} value={text} autofocus onInput={(e) => setText(e.currentTarget.value)} />
+      </label>
+      {by && <p class="cs-muted">{by}</p>}
+    </Dialog>
+  );
+}
+
+/** A comment's saved date as the reader's locale writes it, or as saved if it isn't a date. */
+function commentDate(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? iso
+    : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
 // ── Named ranges ────────────────────────────────────────────────────────────
 
 export function NamedRangesDialog({ app }: { app: AppController }) {

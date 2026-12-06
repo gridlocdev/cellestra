@@ -14,4 +14,9 @@ describe('cell announcements', () => {
   it('adds the selected range when there is one', () => {
     expect(cellAnnouncement('B2', 'x', 'A1:C9')).toBe('B2, x, A1:C9 selected');
   });
+
+  it('says when the cell has a comment, before the range', () => {
+    expect(cellAnnouncement('B2', 'x', null, true)).toBe('B2, x, has a comment');
+    expect(cellAnnouncement('B2', '', 'A1:C9', true)).toBe('B2, blank, has a comment, A1:C9 selected');
+  });
 });

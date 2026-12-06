@@ -94,7 +94,12 @@ export function sheetDeletionImpact(workbook: Workbook, sheetName: string): Shee
   let empty = target.objects.length === 0;
   if (empty)
     for (const [, , cell] of target.enumerateCells()) {
-      if (cell.formula !== null || cell.value.kind !== 'empty' || cell.unmodeled !== null) {
+      if (
+        cell.formula !== null ||
+        cell.value.kind !== 'empty' ||
+        cell.unmodeled !== null ||
+        cell.comment !== null
+      ) {
         empty = false;
         break;
       }

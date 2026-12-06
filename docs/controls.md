@@ -31,6 +31,7 @@
 | Insert chart | `F11`, `⌥F1` | `F11`, `Alt+F1` |
 | Insert function | `⌃⌥F` | `Ctrl+Alt+F` |
 | Hyperlink | `⌥⌘K` | `Ctrl+Alt+K` |
+| Comment | `⇧F2` | `Shift+F2` |
 | Today's date / current time | `⌘;` / `⇧⌘;` | `Ctrl+;` / `Ctrl+Shift+;` |
 | Bold / italic / underline | `⌘B` / `⌘I` / `⌘U` | `Ctrl+B` / `Ctrl+I` / `Ctrl+U` |
 | Strikethrough | `⇧⌘X` | `Ctrl+Shift+X` |

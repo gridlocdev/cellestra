@@ -215,6 +215,7 @@ export class PasteBlockCommand implements EditCommand {
       // The comment (and anything else the file anchored to the cell) and the text's markup go
       // with a full paste or a move, as in Calc; a paste of values or formulas leaves them.
       cell.unmodeled = source.unmodeled;
+      cell.comment = source.comment;
       cell.richText = source.richText;
     }
     dest.putCell(row, column, cell);

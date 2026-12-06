@@ -38,6 +38,8 @@ const MENUS: Record<ContextZone, readonly string[]> = {
     '|',
     'format.merge',
     'format.cells',
+    '|',
+    'edit.comment',
   ],
   columnHeader: [
     'edit.cut',
@@ -173,7 +175,8 @@ export function GridContextMenu({
           ? CHART_ITEMS
           : [];
   const table = menu.zone === 'cell' && app.activeTable ? ['data.removeTable'] : [];
-  const items = [...list, ...MENUS[menu.zone], ...extra, ...DANGER[menu.zone], ...table];
+  const comment = menu.zone === 'cell' && app.sheet.find(row, column)?.comment ? ['edit.deleteComment'] : [];
+  const items = [...list, ...MENUS[menu.zone], ...extra, ...DANGER[menu.zone], ...comment, ...table];
   pickable.current = items.filter((id) => {
     const c = id === '|' ? undefined : catalog.get(id);
     return c !== undefined && !c.hidden && catalog.isEnabled(c);

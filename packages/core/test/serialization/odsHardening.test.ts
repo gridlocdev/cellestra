@@ -400,7 +400,10 @@ describe('ODS unmodeled content', () => {
     expect(content).toContain('Check this');
     // A shape anchored to the page becomes an object anchored to the cell under it (PRD §8.21).
     expect(content).not.toContain('<table:shapes>');
-    expect(content).toMatch(/<table:table-cell [^>]*><draw:rect [^>]*draw:name="Shape 1"/);
+    // The annotation comes first in its cell, before the shape and the text, as the schema orders them.
+    expect(content).toMatch(
+      /<table:table-cell [^>]*><office:annotation>.*?<\/office:annotation><draw:rect [^>]*draw:name="Shape 1"/,
+    );
     expect(content).toContain('calcext:conditional-format ');
     expect(content).toContain('table:protected="true"');
     expect(content).toContain('table:print="false"');
