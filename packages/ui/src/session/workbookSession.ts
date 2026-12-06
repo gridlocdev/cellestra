@@ -30,6 +30,7 @@ import {
   writeCsv,
   type XlsxImportReport,
   XlsxReader,
+  InputParser,
 } from '@cellestra/core';
 import type { TextMeasure } from '../grid/cellText.ts';
 import { canvasMeasure, fitCsvColumns } from '../grid/columnFit.ts';
@@ -778,13 +779,15 @@ export class WorkbookSession {
       case 'error':
         return v.error.toString();
       case 'text':
-        // Text that would re-parse as something else keeps its apostrophe flag.
-        return /^[=+\-']|^(true|false)$/i.test(v.value) || looksNumeric(v.value) ? "'" + v.value : v.value;
+        // Text that would re-parse as something else (a formula, number, date or time) keeps its apostrophe flag.
+        return /^[=+\-']/.test(v.value) || InputParser.parse(v.value, this.locale).value.kind !== 'text'
+          ? "'" + v.value
+          : v.value;
       case 'number': {
         const style = this.#workbook.peek().styles.get(sheet.effectiveStyleId(row, column));
         const kind = NumberFormats.kind(style.numberFormat);
         if (kind === 'date' || kind === 'time' || kind === 'dateTime')
-          return NumberFormatter.format(v, editCodeFor(kind), this.locale);
+          return NumberFormatter.format(v, editCodeFor(kind, v.value), this.locale);
         if (kind === 'percent') return NumberFormatter.formatGeneral(v.value * 100, this.locale) + '%';
         return NumberFormatter.formatGeneral(v.value, this.locale);
       }
@@ -792,14 +795,11 @@ export class WorkbookSession {
   }
 }
 
-function editCodeFor(kind: string): string {
-  if (kind === 'time') return 'HH:MM:SS';
+/** How the formula bar writes a date or time so that it reads back as the same value; a duration keeps its days as hours. */
+function editCodeFor(kind: string, value: number): string {
+  if (kind === 'time') return value >= 1 ? '[HH]:MM:SS' : 'HH:MM:SS';
   if (kind === 'dateTime') return 'YYYY-MM-DD HH:MM:SS';
   return 'YYYY-MM-DD';
-}
-
-function looksNumeric(s: string): boolean {
-  return /^\s*[-+]?(\d[\d,.\s]*|\.\d+)(e[-+]?\d+)?%?\s*$/i.test(s);
 }
 
 /** Whether a file is an Excel workbook Cellestra reads (and never writes): `.xlsx`, `.xlsm`. */

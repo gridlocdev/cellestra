@@ -8,13 +8,14 @@ import { CellValue } from '../values/cellValue.ts';
 export interface ParsedInput {
   readonly formula: string | null;
   readonly value: CellValue;
-  /** A format the entry implies (a typed date) — applied only over a General format. */
+  /** A format the entry implies (a typed date or time) — applied only over a General format. */
   readonly suggestedFormat: NumberFormat | null;
 }
 
 /**
  * Interprets text typed into a cell (PRD §8.3) in the given locale: `'` forces text, `=` starts a
- * formula, TRUE/FALSE are booleans, then a locale number, then an ISO or slash date, else text.
+ * formula, TRUE/FALSE are booleans, then a locale number, then an ISO or slash date, a time, or a date
+ * and time, else text.
  */
 export const InputParser = {
   parse(text: string, locale: string): ParsedInput {
@@ -28,7 +29,7 @@ export const InputParser = {
     if (upper === 'FALSE') return literal(CellValue.boolean(false));
     const number = parseNumberAny(text, localeInfo(locale));
     if (number !== null) return literal(CellValue.number(number));
-    const date = tryParseDate(text, locale);
+    const date = tryParseDate(text, locale) ?? tryParseTime(text) ?? tryParseDateTime(text, locale);
     if (date) return { formula: null, value: CellValue.number(date.serial), suggestedFormat: date.format };
     return literal(CellValue.text(text));
   },
@@ -38,20 +39,73 @@ function literal(value: CellValue): ParsedInput {
   return { formula: null, value, suggestedFormat: null };
 }
 
-function tryParseDate(text: string, locale: string): { serial: number; format: NumberFormat } | null {
-  const trimmed = text.trim();
+interface Dated {
+  readonly serial: number;
+  readonly format: NumberFormat;
+}
+
+function tryParseDate(text: string, locale: string): Dated | null {
+  const date = dateCode(text.trim(), locale);
+  return date && { serial: date.serial, format: NumberFormats.of(date.code) };
+}
+
+/** An ISO or slash date's serial and the format code it implies. */
+function dateCode(trimmed: string, locale: string): { serial: number; code: string } | null {
   if (isIsoDate(trimmed)) {
     const parts = trimmed.split('-');
     if (parts.length === 3) {
       const serial = civilSerial(Number(parts[0]), Number(parts[1]), Number(parts[2]));
-      if (serial !== null) return { serial, format: NumberFormats.of('yyyy-mm-dd') };
+      if (serial !== null) return { serial, code: 'yyyy-mm-dd' };
     }
   }
   if (trimmed.includes('/')) {
     const serial = parseSlashDate(trimmed, locale);
-    if (serial !== null) return { serial, format: NumberFormats.of(shortDateCode(locale)) };
+    if (serial !== null) return { serial, code: shortDateCode(locale) };
   }
   return null;
+}
+
+/** `h:mm`, `h:mm:ss`, either with AM or PM after it (with or without a space). Minutes and seconds take two digits. */
+const TIME = /^(\d{1,4}):(\d{2})(?::(\d{2}))?(?:\s*([ap])m)?$/i;
+const SECONDS_PER_DAY = 86_400;
+
+/** A time of day (a fraction of a day), or a duration past 23 hours; `dayTime` refuses the duration. */
+function timeCode(trimmed: string, dayTime: boolean): { fraction: number; code: string } | null {
+  const m = TIME.exec(trimmed);
+  if (!m) return null;
+  let hours = Number(m[1]);
+  const minutes = Number(m[2]);
+  const seconds = m[3] === undefined ? null : Number(m[3]);
+  const half = m[4]?.toLowerCase();
+  if (minutes > 59 || (seconds ?? 0) > 59) return null;
+  const tail = seconds === null ? ':mm' : ':mm:ss';
+  let code: string;
+  if (half !== undefined) {
+    if (hours < 1 || hours > 12) return null;
+    hours = (hours % 12) + (half === 'p' ? 12 : 0);
+    code = `h${tail} AM/PM`;
+  } else if (hours > 23) {
+    if (dayTime) return null;
+    code = `[h]${tail}`;
+  } else code = `h${tail}`;
+  return { fraction: (hours * 3600 + minutes * 60 + (seconds ?? 0)) / SECONDS_PER_DAY, code };
+}
+
+function tryParseTime(text: string): Dated | null {
+  const time = timeCode(text.trim(), false);
+  return time && { serial: time.fraction, format: NumberFormats.of(time.code) };
+}
+
+/** A date, then a space or `T`, then a time of day: `2026-06-07 9:30`, `6/7/2026 9:30 pm`, `2026-06-07T09:30`. */
+function tryParseDateTime(text: string, locale: string): Dated | null {
+  const m = /^(\S+?)(?:\s+|T)(\d.*)$/.exec(text.trim());
+  if (!m) return null;
+  const date = dateCode(m[1]!, locale);
+  const time = date && timeCode(m[2]!.trim(), true);
+  return (
+    date &&
+    time && { serial: date.serial + time.fraction, format: NumberFormats.of(`${date.code} ${time.code}`) }
+  );
 }
 
 /** yyyy-m-d with 1- or 2-digit month/day: a dash at index 4, another later, digits and dashes only. */

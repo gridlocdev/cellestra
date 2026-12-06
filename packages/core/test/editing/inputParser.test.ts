@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { InputParser } from '../../src/editing/inputParser.ts';
 import { DateConversion } from '../../src/formulas/evaluation/dateConversion.ts';
 import { NumberFormats } from '../../src/styling/cellStyle.ts';
+import { NumberFormatter } from '../../src/styling/numberFormatter.ts';
 import { CellValue } from '../../src/values/cellValue.ts';
 
 const EN_US = 'en-US';
@@ -71,5 +72,65 @@ describe('InputParser', () => {
     expect(InputParser.parse('May', EN_US).value.kind).toBe('text'); // month name alone stays text
     expect(InputParser.parse('part-2', EN_US).value.kind).toBe('text'); // hyphenated token stays text
     expect(InputParser.parse('hello', EN_US).suggestedFormat).toBeNull();
+  });
+});
+
+describe('InputParser: typed times (PRD §8.3)', () => {
+  const day = (h: number, m: number, s = 0) => (h * 3600 + m * 60 + s) / 86_400;
+
+  it.each([
+    ['9:30', day(9, 30), 'h:mm', '9:30'],
+    ['09:30:15', day(9, 30, 15), 'h:mm:ss', '9:30:15'],
+    ['0:05', day(0, 5), 'h:mm', '0:05'],
+    ['9:30 pm', day(21, 30), 'h:mm AM/PM', '9:30 PM'],
+    ['12:15AM', day(0, 15), 'h:mm AM/PM', '12:15 AM'],
+    ['12:00 PM', day(12, 0), 'h:mm AM/PM', '12:00 PM'],
+    ['27:15', day(27, 15), '[h]:mm', '27:15'],
+  ])('%s is a time', (typed, value, code, shown) => {
+    const parsed = InputParser.parse(typed, EN_US);
+    expect(CellValue.asNumber(parsed.value)).toBeCloseTo(value, 12);
+    expect(parsed.suggestedFormat?.code).toBe(code);
+    expect(NumberFormatter.format(parsed.value, code, EN_US)).toBe(shown);
+    expect(NumberFormats.kind(parsed.suggestedFormat!)).toBe('time');
+  });
+
+  it.each([
+    ['2026-06-07 9:30', serial(2026, 6, 7) + day(9, 30), 'yyyy-mm-dd h:mm', '2026-06-07 9:30'],
+    ['2026-06-07T09:30:00', serial(2026, 6, 7) + day(9, 30), 'yyyy-mm-dd h:mm:ss', '2026-06-07 9:30:00'],
+    ['6/7/2026 9:30 pm', serial(2026, 6, 7) + day(21, 30), 'm/d/yyyy h:mm AM/PM', '6/7/2026 9:30 PM'],
+  ])('%s is a date and time', (typed, value, code, shown) => {
+    const parsed = InputParser.parse(typed, EN_US);
+    expect(CellValue.asNumber(parsed.value)).toBeCloseTo(value, 9);
+    expect(parsed.suggestedFormat?.code).toBe(code);
+    expect(NumberFormatter.format(parsed.value, code, EN_US)).toBe(shown);
+    expect(NumberFormats.kind(parsed.suggestedFormat!)).toBe('dateTime');
+  });
+
+  it.each([
+    '16:9',
+    '9:60',
+    '9:30:61',
+    '13:00 pm',
+    '0:30 am',
+    '9:3',
+    ':30',
+    '9:30 xm',
+    '2026-06-07 27:00',
+    'Room 9:30',
+    '1:2:3',
+  ])('%s stays text', (typed) => {
+    const parsed = InputParser.parse(typed, EN_US);
+    expect(parsed.value).toEqual(CellValue.text(typed));
+    expect(parsed.suggestedFormat).toBeNull();
+  });
+
+  it('reads back the text the formula bar shows for a time or date-time cell', () => {
+    for (const [code, value] of [
+      ['HH:MM:SS', day(9, 30, 15)],
+      ['YYYY-MM-DD HH:MM:SS', serial(2026, 6, 7) + day(9, 30, 15)],
+    ] as const) {
+      const text = NumberFormatter.format(CellValue.number(value), code, EN_US);
+      expect(CellValue.asNumber(InputParser.parse(text, EN_US).value), text).toBeCloseTo(value, 9);
+    }
   });
 });

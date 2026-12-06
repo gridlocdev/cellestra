@@ -427,3 +427,31 @@ describe('opening an .xlsx (PRD §8.19)', () => {
     expect(session.importReport).toBeNull();
   });
 });
+
+describe('WorkbookSession.editText for times (PRD §8.3)', () => {
+  const type = (session: WorkbookSession, text: string) => {
+    const sheet = session.activeSheet.peek();
+    session.execute(EditCommands.setInput(sheet.name, 0, 0, text, 'en-US', session.workbook.peek()));
+    return sheet.getValue(0, 0);
+  };
+
+  it.each(['9:30', '27:15', '9:30 pm', '2026-06-07 9:30'])(
+    'a typed %s is still the same value after editing it and pressing Enter',
+    (typed) => {
+      const session = new WorkbookSession();
+      const first = type(session, typed);
+      expect(first.kind).toBe('number');
+      const shown = session.editText(0, 0);
+      expect(type(session, shown), `the formula bar showed ${shown}`).toEqual(first);
+    },
+  );
+
+  it('keeps the apostrophe on text that would read back as a time or date', () => {
+    const session = new WorkbookSession();
+    for (const text of ['9:30', '2026-06-07', '1,5']) {
+      type(session, `'${text}`);
+      expect(session.editText(0, 0)).toBe(`'${text}`);
+      expect(type(session, session.editText(0, 0))).toEqual(CellValue.text(text));
+    }
+  });
+});

@@ -2,9 +2,19 @@
 
 ## Unreleased
 
+### What's new
+
+- **Type a time and get a time.** `9:30`, `9:30:15` and `9:30 pm` are times of day, `27:15` is a duration of 27 hours 15 minutes, and a date followed by a time (`2026-06-07 9:30`) is a date and time, each with a matching format. A ratio such as `16:9` stays text. Times in a CSV file come in as times too.
+
 ### Improvements
 
 - **Open… on iPhone and iPad starts with Cellestra's own folder**, the one the Files app shows under On My iPhone or On My iPad, so a fresh install can save and open files without adding a folder first.
+
+### Bugs fixed
+
+- Editing a time or a date and time, such as one from a LibreOffice file, and pressing Enter keeps it a time instead of turning it into text.
+- Editing a duration of a day or more, such as `27:15`, and pressing Enter no longer drops the whole days.
+- Text that reads like a date or time, such as `'2026-06-07`, keeps its apostrophe in the formula bar, so editing it doesn't turn it into a date.
 
 ## 1.1.0
 
