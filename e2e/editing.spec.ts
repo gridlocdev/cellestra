@@ -69,6 +69,17 @@ test.describe('Formatting', () => {
     await goTo(page, 'A3');
     await expect(bold).toHaveAttribute('aria-pressed', 'false');
   });
+
+  test('a typed time is a time a formula can count with, and editing it keeps it', async ({ page }) => {
+    await enter(page, 'G10', '9:30');
+    await enter(page, 'G11', '=G10*24');
+    await goTo(page, 'G10');
+    await expect(contents(page)).toHaveValue('09:30:00');
+    await page.keyboard.press('F2');
+    await page.keyboard.press('Enter');
+    await save(page);
+    expect(readCell('budget.ods', 'G11')).toBe('9.5');
+  });
 });
 
 test.describe('Find and Replace', () => {
