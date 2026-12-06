@@ -6,6 +6,7 @@ import { CellValue } from '../../values/cellValue.ts';
 import { Expr, type BinaryOperator } from '../ast/expr.ts';
 import { Lexer, type Token, type TokenType } from '../lexing/lexer.ts';
 import { isReferenceExpr, treeDepth } from './exprTree.ts';
+import { expectedMessage, missingValueMessage } from './parseMessages.ts';
 import { FormulaParseException, type ParseError } from './parseError.ts';
 
 export type ParseResult =
@@ -19,21 +20,6 @@ const COMPARISON: Partial<Record<TokenType, BinaryOperator>> = {
   greater: 'greater',
   greaterEqual: 'greaterEqual',
 };
-
-const DESCRIBE: Partial<Record<TokenType, string>> = {
-  endOfInput: 'end of formula',
-  rightParen: "')'",
-  leftParen: "'('",
-  comma: "','",
-  number: 'a number',
-  text: 'a string',
-  name: 'a name',
-  error: 'an error value',
-};
-
-function describe(type: TokenType): string {
-  return DESCRIBE[type] ?? `'${type}'`;
-}
 
 const NUMBER = /^(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 
@@ -120,12 +106,9 @@ export class Parser {
   }
 
   private expect(type: TokenType): Token {
-    if (this.current.type !== type)
-      throw new FormulaParseException(
-        `Expected ${describe(type)} but found ${describe(this.current.type)}.`,
-        this.current.position,
-      );
-    return this.advance();
+    const found = this.current;
+    if (found.type === type) return this.advance();
+    throw new FormulaParseException(expectedMessage(type, found), found.position);
   }
 
   parseExpression(): Expr {
@@ -326,7 +309,7 @@ export class Parser {
       case 'star':
       case 'tilde':
       default:
-        throw new FormulaParseException(`Unexpected ${describe(token.type)}.`, token.position);
+        throw new FormulaParseException(missingValueMessage(token), token.position);
     }
   }
 
@@ -455,7 +438,8 @@ export class Parser {
 
   private parseRangeEnd(start: CellAddress): Expr {
     const end = this.current.type === 'name' ? CellAddress.tryParse(this.current.text) : null;
-    if (!end) throw new FormulaParseException("Expected a cell reference after ':'.", this.current.position);
+    if (!end)
+      throw new FormulaParseException("A cell reference is missing after ':'.", this.current.position);
     if (end.sheet !== null && end.sheet.toLowerCase() !== start.sheet?.toLowerCase()) {
       // Only a range qualified on both corners can span sheets; `A1:Sheet2.B2` has no first sheet.
       if (start.sheet === null)

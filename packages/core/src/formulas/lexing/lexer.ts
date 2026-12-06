@@ -122,7 +122,7 @@ export class Lexer {
     }
     if (isAsciiDigit(c) || (c === '.' && isAsciiDigit(src[this.pos + 1]))) return this.readNumber();
     if (isLetter(c) || c === '_' || c === '$' || c === "'") return this.readName();
-    throw new FormulaParseException(`Unexpected character '${c}'.`, start);
+    throw new FormulaParseException(`'${c}' can’t be used in a formula.`, start);
   }
 
   private lessOrCompound(): Token {
@@ -168,14 +168,14 @@ export class Lexer {
       out += c;
       this.pos++;
     }
-    throw new FormulaParseException('Unterminated string literal.', start);
+    throw new FormulaParseException("A closing '\"' is missing after the text.", start);
   }
 
   private readError(): Token {
     const start = this.pos;
     const rest = this.source.slice(start, start + 8).toUpperCase();
     const literal = ERROR_LITERALS.find((e) => rest.startsWith(e));
-    if (!literal) throw new FormulaParseException("Unexpected character '#'.", start);
+    if (!literal) throw new FormulaParseException("'#' starts no known error value, such as #N/A.", start);
     this.pos += literal.length;
     return { type: 'error', text: literal, position: start };
   }
@@ -228,7 +228,7 @@ export class Lexer {
       }
       this.pos++;
     }
-    throw new FormulaParseException('Unterminated sheet name.', start);
+    throw new FormulaParseException("A closing ' is missing after the sheet name.", start);
   }
 
   private skipWhitespace(): void {

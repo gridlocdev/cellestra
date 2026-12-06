@@ -54,7 +54,7 @@ export interface InlineEditHost {
   /** What the editor starts with (`=SUM(A1:A3)` for formulas, the raw input otherwise). */
   editText(row: number, column: number): string;
   /** Return false to reject the entry (validation): the editor stays open. */
-  commit(row: number, column: number, text: string): boolean | void;
+  commit(row: number, column: number, text: string): CommitResult;
   /** The editor's text as it is typed, and null once the edit ends. */
   draft?(text: string | null): void;
   /** The sheets a 3D range from `first` to `last` spans, in tab order; null when either is missing. */
@@ -106,6 +106,9 @@ export type EditorKeyResult =
 /** How an `end` went: there was no edit, it closed, or the host refused the value. */
 export type EndResult = 'none' | 'closed' | 'refused';
 
+/** What the host says to a committed entry: false or `{ caret }` refuses it (see `GridHost.commit`). */
+export type CommitResult = boolean | void | { readonly caret: number };
+
 const ARROWS: Record<string, readonly [number, number]> = {
   ArrowUp: [-1, 0],
   ArrowDown: [1, 0],
@@ -124,6 +127,8 @@ export class InlineEdit {
   at: CellAt | null = null;
   /** The editor was opened by a dead key or IME and has not received a character yet. */
   composing = false;
+  /** Where the last refused entry's problem is, for the caret; null to select the whole entry. */
+  refusedCaret: number | null = null;
   /** The reference the last click or arrow put in the formula. */
   point: Point | null = null;
   /** The references of the formula being typed, outlined in colour. */
@@ -168,7 +173,11 @@ export class InlineEdit {
     // An edit a dead key or IME opened that never produced a character leaves the cell as it was.
     if (this.composing && text === '') commit = false;
     this.composing = false;
-    if (commit && this.deps.host.commit(at.row, at.column, text) === false) return 'refused';
+    const verdict = commit ? this.deps.host.commit(at.row, at.column, text) : true;
+    if (verdict === false || typeof verdict === 'object') {
+      this.refusedCaret = typeof verdict === 'object' ? verdict.caret : null;
+      return 'refused';
+    }
     this.setAt(null);
     this.deps.host.draft?.(null);
     this.point = null;

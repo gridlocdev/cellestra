@@ -343,6 +343,23 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
           />
           <ChartPanelConnected app={app} />
         </div>
+        {/* At the foot of the grid, so it never covers the toolbar, the formula keys or the sheet tabs below. */}
+        {app.toast.value && (
+          <div
+            class="cs-toast"
+            style={
+              app.toast.value.tone === 'error' ? { background: 'var(--cs-danger)', color: '#fff' } : undefined
+            }
+          >
+            {/* The announcer reads the text; the Undo button is for keyboard and screen-reader users. */}
+            <span aria-hidden="true">{app.toast.value.text}</span>
+            {app.noticeCanUndo && (
+              <button type="button" class="cs-toast-undo" onClick={() => app.undoFromNotice()}>
+                Undo
+              </button>
+            )}
+          </div>
+        )}
       </main>
       {phone.value && !formulaKeys && <PhoneToolbar app={app} catalog={catalog} />}
       <GridContextMenu app={app} catalog={catalog} />
@@ -354,22 +371,6 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
       <Overlays app={app} catalog={catalog} />
       {dragging.value && <div class="cs-drop">Drop a spreadsheet to open it</div>}
       <Announcer app={app} />
-      {app.toast.value && (
-        <div
-          class="cs-toast"
-          style={
-            app.toast.value.tone === 'error' ? { background: 'var(--cs-danger)', color: '#fff' } : undefined
-          }
-        >
-          {/* The announcer reads the text; the Undo button is for keyboard and screen-reader users. */}
-          <span aria-hidden="true">{app.toast.value.text}</span>
-          {app.noticeCanUndo && (
-            <button type="button" class="cs-toast-undo" onClick={() => app.undoFromNotice()}>
-              Undo
-            </button>
-          )}
-        </div>
-      )}
     </div>
   );
 }
@@ -463,8 +464,10 @@ function FormulaBarConnected({
       target={target.value}
       onCommit={(text, stay) => {
         const { row, column } = app.selection.active.peek();
-        if (!app.commit(row, column, text) || stay) return;
+        if (app.commit(row, column, text) !== true) return false;
+        if (stay) return true;
         app.selection.select(Math.min(row + 1, 1_048_575), column);
+        return true;
       }}
       gridEditing={draft.value !== null}
       onGridEdit={(commit) => {

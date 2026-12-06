@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Plain words for a broken formula.** A formula that can't be read, such as `=1+*2`, no longer goes into the cell with a note in parser jargon ("Unexpected 'star'"). The edit stays open with the caret at the problem, and the note says what's missing ("A value is missing before '*'.") and to fix the formula or cancel. Notices now sit at the foot of the grid, so on a phone they no longer cover the toolbar or the formula keys. On a touch screen, function names come in finger-sized rows that stay on screen, and the hint says to tap a name rather than press Tab.
+
 - **Filters fit a finger.** On a phone a column's filter opens as a sheet along the bottom, with rows, boxes and the search field a finger tall and Apply by your thumb; on an iPad its rows grow too. Dragging from beside a filter arrow now drags the selection handle there instead of doing nothing; a tap still opens the filter.
 - **A chart stays in view beside its panel.** Tapping a chart on an iPad scrolls it clear of the Chart data panel instead of leaving it underneath. On a phone the panel takes the lower half with the chart above it (on its side, the right half), and **Done** at its foot puts it away while the chart stays selected; **Chart Data** on the chart's menu brings it back.
 - **More rows on a phone on its side.** The workbook's name now sits beside the formula bar instead of on a row of its own, and while you type in a cell the bottom toolbar and sheet tabs step aside, so you see about twice as many rows. With a split, floating or hardware keyboard on an iPad, the formula keys no longer push the grid down as they appear.

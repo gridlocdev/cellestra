@@ -10,7 +10,13 @@ import {
 } from '@cellestra/core';
 import { chromeButtons, hitChrome, TOUCH_REACH, type ChromeButton } from './chrome.ts';
 import { fillDownTarget, fillTarget } from './formulaEdit.ts';
-import { InlineEdit, type CellAt, type FormulaAssist as Assist, type InlineEditDeps } from './inlineEdit.ts';
+import {
+  InlineEdit,
+  type CellAt,
+  type CommitResult,
+  type FormulaAssist as Assist,
+  type InlineEditDeps,
+} from './inlineEdit.ts';
 import {
   checkboxRect,
   fillHandleRect,
@@ -62,8 +68,11 @@ export interface GridHost {
    * the edit ends.
    */
   draft?(text: string | null): void;
-  /** Return false to reject the entry (validation): the editor stays open. */
-  commit(row: number, column: number, text: string): boolean | void;
+  /**
+   * Return false to reject the entry (validation): the editor stays open with its text selected. Return
+   * `{ caret }` to reject it with the caret put where the problem is (a formula that can't be read).
+   */
+  commit(row: number, column: number, text: string): CommitResult;
   clearSelection(): void;
   /** Edge navigation (⌘-arrow): the cell to jump to. */
   edge(row: number, column: number, rowStep: number, columnStep: number): { row: number; column: number };
@@ -534,7 +543,13 @@ export function Grid({
   ): boolean => {
     const result = edit.end(commit);
     if (result === 'refused') {
-      if (refocus) editorRef.current!.select();
+      const editor = editorRef.current!;
+      const caret = edit.refusedCaret;
+      if (refocus && caret === null) editor.select();
+      else if (refocus) {
+        editor.focus();
+        editor.setSelectionRange(caret, caret);
+      }
       return false;
     }
     if (result === 'none') return true;
@@ -1419,6 +1434,23 @@ export function Grid({
   );
 }
 
+/**
+ * Moves the formula aids inside the grid: left from the right edge, and above the editor when there is no
+ * room under it but more over it (a phone, or a cell low on the screen).
+ */
+function keepOnScreen(el: HTMLElement | null): void {
+  const grid = el?.parentElement;
+  if (!el || !grid) return;
+  const { editorTop, editorBottom, left } = el.dataset;
+  const right = grid.clientWidth - el.offsetWidth - 4;
+  el.style.left = `${Math.max(0, Math.min(Number(left), right))}px`;
+  const height = el.offsetHeight;
+  const below = Number(editorBottom) + 2;
+  const above = Number(editorTop) - 2 - height;
+  const fitsBelow = below + height <= grid.clientHeight;
+  el.style.top = `${fitsBelow || above < 0 ? below : above}px`;
+}
+
 /** Function names matching what is typed, or the argument hint, just under the inline editor. */
 function FormulaAssist(props: {
   assist: Assist;
@@ -1428,12 +1460,14 @@ function FormulaAssist(props: {
   const { assist, editor } = props;
   if (!editor) return null;
   const left = parseFloat(editor.style.left) || 0;
-  const top = (parseFloat(editor.style.top) || 0) + (parseFloat(editor.style.height) || 0) + 2;
-  const style = { left: `${left}px`, top: `${top}px` };
+  const editorTop = parseFloat(editor.style.top) || 0;
+  const editorBottom = editorTop + (parseFloat(editor.style.height) || 0);
+  const style = { left: `${left}px`, top: `${editorBottom + 2}px` };
+  const place = { 'data-left': left, 'data-editor-top': editorTop, 'data-editor-bottom': editorBottom };
   if (assist.suggestions.length > 0) {
     const current = assist.suggestions[assist.index];
     return (
-      <div class="cs-grid-assist" style={style}>
+      <div class="cs-grid-assist" style={style} {...place} ref={(el) => keepOnScreen(el)}>
         <div class="cs-grid-suggest" role="listbox" aria-label="Functions">
           {assist.suggestions.map((m, i) => (
             <div
@@ -1455,7 +1489,9 @@ function FormulaAssist(props: {
           <div class="cs-grid-suggest-about">
             <div class="cs-grid-suggest-sig">{current.signature}</div>
             <div>{current.summary}</div>
-            <div class="cs-grid-suggest-key">Tab to insert</div>
+            <div class="cs-grid-suggest-key">
+              {coarse.value ? 'Tap a name to insert it' : 'Tab to insert'}
+            </div>
           </div>
         )}
       </div>
@@ -1463,7 +1499,13 @@ function FormulaAssist(props: {
   }
   if (!assist.hint) return null;
   return (
-    <div class="cs-grid-assist cs-grid-hint" style={style} role="status">
+    <div
+      class="cs-grid-assist cs-grid-hint"
+      style={style}
+      {...place}
+      role="status"
+      ref={(el) => keepOnScreen(el)}
+    >
       {assist.hint.map((p, i) => (p.active ? <b key={i}>{p.text}</b> : <span key={i}>{p.text}</span>))}
     </div>
   );

@@ -256,6 +256,7 @@ test.describe('Phones and iPads', () => {
     expect(Math.round(b.y + b.height)).toBe(IPAD_MINI.height - 300);
 
     await keyboard(0);
+    await page.keyboard.type('A1)');
     await page.getByRole('button', { name: 'Enter', exact: true }).tap();
     await expect(editor).toBeHidden();
     await expect(strip).toBeHidden();
@@ -648,6 +649,78 @@ test.describe('Phones and iPads', () => {
     await expect(nameBox).toHaveValue('C5');
     await expect(contents).toHaveValue('44');
     await expect(cancel).toBeHidden();
+  });
+
+  test('on a phone, ✓ on a formula that can’t be read keeps the edit open, says what’s missing, and the notice clears the keys', async ({
+    page,
+  }) => {
+    const editor = page.locator('.cs-grid-editor');
+    const contents = page.getByRole('textbox', { name: 'Cell contents' });
+    const enter = page.getByRole('button', { name: 'Enter', exact: true });
+    const notice = page.locator('.cs-toast');
+    const overlaps = async (a: Locator, b: Locator) => {
+      const [p, q] = [await box(a), await box(b)];
+      return p.y < q.y + q.height && q.y < p.y + p.height && p.x < q.x + q.width && q.x < p.x + p.width;
+    };
+    const keyboard = await fakeKeyboard(page);
+    // With no keyboard (a hardware one), then with one docked.
+    for (const [row, covered] of [
+      [4, 0],
+      [5, 300],
+    ] as const) {
+      const cell = await cellAt(page, 2, row);
+      await page.touchscreen.tap(cell.x, cell.y);
+      await expect(page.getByRole('textbox', { name: 'Cell reference' })).toHaveValue(`C${row + 1}`);
+      await keyboard(covered);
+      await page.keyboard.type('=1+*2');
+      await enter.tap();
+      await expect(editor).toBeFocused();
+      await expect(editor).toHaveValue('=1+*2');
+      // The caret waits where the value is missing, before the '*'.
+      expect(await editor.evaluate((el: HTMLTextAreaElement) => el.selectionStart)).toBe(3);
+      await expect(page.getByRole('alert')).toContainText("A value is missing before '*'.");
+      await expect(page.getByRole('alert')).not.toContainText(/Unexpected|star/);
+      await expect(notice).toBeVisible();
+      if (process.env.LOOK)
+        await page.screenshot({ path: `${process.env.LOOK}/formula-trouble-${covered}.png` });
+      for (const chrome of [
+        page.locator('.cs-phone-toolbar'),
+        page.locator('.cs-formula-keys'),
+        enter,
+        editor,
+      ])
+        if (await chrome.isVisible()) expect(await overlaps(notice, chrome)).toBe(false);
+      // Fixed, it goes in.
+      await page.keyboard.press('Delete');
+      await enter.tap();
+      await expect(editor).toBeHidden();
+      await expect(contents).toHaveValue('=1+2');
+      await keyboard(0);
+    }
+  });
+
+  test('on a phone, function names come in finger-sized rows that stay on screen, and a tap inserts one', async ({
+    page,
+  }) => {
+    const editor = page.locator('.cs-grid-editor');
+    const list = page.getByRole('listbox', { name: 'Functions' });
+    const assist = page.locator('.cs-grid-assist');
+    // Column D, the last that shows, where the names would spill off the right edge.
+    const d6 = await cellAt(page, 3, 5);
+    await page.touchscreen.tap(d6.x, d6.y);
+    await page.keyboard.type('=SU');
+    await expect(list).toBeVisible();
+    if (process.env.LOOK) await page.screenshot({ path: `${process.env.LOOK}/suggest.png` });
+    const shown = await box(assist);
+    expect(shown.x).toBeGreaterThanOrEqual(0);
+    expect(shown.x + shown.width).toBeLessThanOrEqual(PHONE.width);
+    expect(shown.y + shown.height).toBeLessThanOrEqual(PHONE.height);
+    expect((await box(list.getByRole('option').first())).height).toBeGreaterThanOrEqual(44);
+    await expect(assist).toContainText('Tap a name to insert it');
+    await expect(assist).not.toContainText('Tab to insert');
+    await list.getByRole('option', { name: 'SUM', exact: true }).tap();
+    await expect(editor).toHaveValue('=SUM(');
+    await expect(editor).toBeFocused();
   });
 
   test('on a touch screen, formula keys above the keyboard type into the cell and move the caret', async ({

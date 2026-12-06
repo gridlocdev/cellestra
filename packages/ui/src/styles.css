@@ -176,6 +176,7 @@ input[type='number']::-webkit-inner-spin-button {
   touch-action: pan-x pan-y;
 }
 .cs-main {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -274,6 +275,7 @@ input[type='number']::-webkit-inner-spin-button {
   color: var(--cs-accent-text);
 }
 .cs-grid-suggest-about {
+  align-self: stretch;
   width: 240px;
   padding: 6px 10px;
   border-left: 1px solid var(--cs-border);
@@ -289,6 +291,23 @@ input[type='number']::-webkit-inner-spin-button {
   margin-top: 6px;
   color: var(--cs-text-2);
   font-size: 0.6875rem;
+}
+/* A finger gets rows it can hit, five at a time with the rest a scroll away. */
+@media (pointer: coarse) {
+  .cs-grid-suggest {
+    max-height: 228px;
+    overflow-y: auto;
+  }
+  .cs-grid-suggest > div {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+@media (max-width: 600px) {
+  .cs-grid-suggest-about {
+    width: 180px;
+  }
 }
 .cs-grid-spacer {
   width: 1px;
@@ -970,8 +989,8 @@ input[type='number']::-webkit-inner-spin-button {
   flex-wrap: wrap;
 }
 .cs-toast {
-  position: fixed;
-  bottom: 44px;
+  position: absolute;
+  bottom: 12px;
   left: 50%;
   transform: translateX(-50%);
   background: var(--cs-text);
@@ -980,7 +999,8 @@ input[type='number']::-webkit-inner-spin-button {
   border-radius: var(--cs-radius);
   z-index: 200;
   box-shadow: var(--cs-shadow);
-  max-width: 80vw;
+  width: max-content;
+  max-width: min(80vw, calc(100% - 24px));
   display: flex;
   align-items: center;
   gap: 12px;

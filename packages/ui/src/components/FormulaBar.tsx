@@ -18,7 +18,8 @@ export function FormulaBar(props: {
   /** Identifies the active cell in its sheet and document; typing never carries over to another. */
   readonly target: string;
   /** The bar's text to put in the active cell; `stay` (✓) keeps the cell active instead of moving down. */
-  readonly onCommit: (text: string, stay?: boolean) => void;
+  /** False refuses the text (a formula that can't be read): the bar keeps it to fix. */
+  readonly onCommit: (text: string, stay?: boolean) => boolean | void;
   readonly onGoTo: (reference: string) => boolean;
   readonly onDone: () => void;
   /** Nothing to show or edit (a chart sheet is active): both fields are blank and disabled. */
@@ -51,10 +52,16 @@ export function FormulaBar(props: {
 
   /** Enter: put the bar's text in the cell; ✓ (`stay`) leaves the same cell active. */
   const accept = (stay: boolean) => {
+    if (put(props.onCommit, stay)) props.onDone();
+  };
+  /** Commits the draft; on a refusal keeps it in the bar and returns false. */
+  const put = (onCommit: typeof props.onCommit, stay?: boolean): boolean => {
     const commit = draft.current!.take(props.content);
     setText(draft.current!.text);
-    if (commit !== null) props.onCommit(commit, stay);
-    props.onDone();
+    if (commit === null || onCommit(commit, stay) !== false) return true;
+    draft.current!.input(commit, props.target);
+    setText(commit);
+    return false;
   };
   /** Escape: the cell keeps what it had. */
   const cancel = () => {
@@ -135,9 +142,7 @@ export function FormulaBar(props: {
           onBlur={() => {
             setFocused(false);
             formulaFieldFocused.value = false;
-            const commit = draft.current!.take(props.content);
-            setText(draft.current!.text);
-            if (commit !== null) props.onCommit(commit);
+            put(props.onCommit);
           }}
           onInput={(e) => {
             draft.current!.input((e.target as HTMLTextAreaElement).value, props.target);

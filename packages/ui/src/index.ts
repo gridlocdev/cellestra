@@ -124,6 +124,7 @@ export {
 export { type ChromeButton, chromeButtons, drawChrome, hitChrome } from './grid/chrome.ts';
 export { canvasRowMeasure, contentRowHeights, type RowMeasure } from './grid/rowHeights.ts';
 export { Grid, type GridHost, type GridController, type GridProps } from './grid/Grid.tsx';
+export type { CommitResult } from './grid/inlineEdit.ts';
 export { Icon } from './components/Icon.tsx';
 export { Dialog } from './components/Dialog.tsx';
 export { onScrim, Scrim } from './components/Scrim.tsx';

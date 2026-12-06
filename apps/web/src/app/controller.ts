@@ -1123,7 +1123,16 @@ export class AppController {
 
   // ── Cell edits ───────────────────────────────────────────────────────────
 
-  commit(row: number, column: number, text: string): boolean {
+  /**
+   * Put typed text in a cell. Refuses a formula that can't be read, with the caret where the problem is,
+   * and a value a stop validation rule turns away (PRD §4 Formulas).
+   */
+  commit(row: number, column: number, text: string): true | false | { readonly caret: number } {
+    const trouble = formulaTrouble(text);
+    if (trouble) {
+      this.error(trouble.message);
+      return { caret: trouble.caret };
+    }
     const s = this.session;
     const entry = planCellEntry(
       s.workbook.peek(),
@@ -2264,16 +2273,28 @@ function normalize(text: string): string {
 }
 
 /**
- * What to tell you after entering a formula that can't work as typed: one that doesn't parse (an
- * unclosed bracket, a trailing operator) or one that shows #NAME? (a misspelt function or name).
- * Other errors, such as #DIV/0!, come from the data and show in the cell alone.
+ * Why typed text that starts a formula can't be read (an unclosed bracket, a trailing operator), and the
+ * offset in the text to put the caret at; null when it reads, or isn't a formula. The cell keeps its
+ * old content until the formula is fixed or the edit is cancelled (PRD §4 Formulas).
+ */
+export function formulaTrouble(text: string): { message: string; caret: number } | null {
+  if (!text.startsWith('=') || text.length < 2) return null;
+  const parsed = Parser.tryParse(text.slice(1));
+  if (parsed.ok) return null;
+  return {
+    message: `${parsed.error.reason} Fix the formula, or cancel the edit.`,
+    caret: Math.min(text.length, parsed.error.position + 1),
+  };
+}
+
+/**
+ * What to tell you after entering a formula that shows #NAME? (a misspelt function or name). Other
+ * errors, such as #DIV/0!, come from the data and show in the cell alone.
  */
 export function formulaProblem(
   cell: { formula: string | null; value: CellValue } | undefined,
 ): string | null {
   if (!cell || cell.formula === null) return null;
-  const parsed = Parser.tryParse(cell.formula);
-  if (!parsed.ok) return `This formula isn’t complete: ${parsed.error.reason}`;
   const v = cell.value;
   if (v.kind === 'error' && v.error.code === 'name') return `#NAME?: ${v.error.reason}`;
   return null;

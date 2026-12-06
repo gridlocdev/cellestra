@@ -25,9 +25,15 @@ test.describe('Formulas', () => {
     expect(readCell('budget.ods', 'D2')).toBe('1310');
   });
 
-  test('an incomplete formula and #NAME? each say what is wrong', async ({ page }) => {
+  test('an incomplete formula stays open to fix, and #NAME? says what is wrong', async ({ page }) => {
     await enter(page, 'H20', '=SUM(A1:');
-    await expect(page.getByRole('status')).toContainText('This formula isn’t complete');
+    await expect(page.getByRole('alert')).toContainText("A cell reference is missing after ':'.");
+    const editor = page.locator('.cs-grid-editor');
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue('=SUM(A1:');
+    await page.keyboard.press('Escape');
+    await expect(editor).toBeHidden();
+    await expect(contents(page)).toHaveValue('');
     await enter(page, 'H21', '=NOPE(1)');
     await expect(page.getByRole('status')).toContainText("#NAME?: Unknown function 'NOPE'");
   });
