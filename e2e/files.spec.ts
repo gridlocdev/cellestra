@@ -113,7 +113,7 @@ test.describe('Files', () => {
     expect(readCell('Budget 2027.ods', 'B2'), 'the edit is not saved by the rename').not.toBe('1300');
     await save(page);
     expect(readCell('Budget 2027.ods', 'B2')).toBe('1300');
-    await expect(state).toHaveText('Saved');
+    await expect(state).toHaveText(/^Saved \d\d:\d\d$/);
     await runCommand(page, 'New');
     await runCommand(page, 'Rename…');
     await page.keyboard.type('Plans');

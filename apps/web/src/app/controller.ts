@@ -1142,6 +1142,9 @@ export class AppController {
       this.error(trouble.message);
       return { caret: trouble.caret };
     }
+    // Clearing a cell that holds nothing changes nothing, so it records no undo step (PRD §8.5).
+    const held = this.sheet.find(row, column);
+    if (text === '' && (!held || (held.formula === null && held.value.kind === 'empty'))) return true;
     const s = this.session;
     const entry = planCellEntry(
       s.workbook.peek(),

@@ -38,6 +38,19 @@ test.describe('Formulas', () => {
     await expect(page.getByRole('status')).toContainText("#NAME?: Unknown function 'NOPE'");
   });
 
+  test('leaving an empty cell empty changes nothing, so nothing is unsaved', async ({ page }) => {
+    await goTo(page, 'H20');
+    await page.keyboard.press('F2');
+    await expect(page.locator('.cs-grid-editor')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.cs-grid-editor')).toBeHidden();
+    await expect(page).toHaveTitle('budget.ods — Cellestra');
+    await goTo(page, 'H21');
+    await contents(page).click();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveTitle('budget.ods — Cellestra');
+  });
+
   test('a new formula shows its source in the formula bar and its result in the file', async ({ page }) => {
     await enter(page, 'B4', '=SUM(B2:B3)');
     await goTo(page, 'B4');

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Enter in an empty cell no longer marks the workbook unsaved.** Opening an empty cell and leaving it with nothing typed, from the cell or the formula bar, used to add an Undo step that changed nothing and a dot beside the name. It now records nothing.
+
 - **Finishing touches for a finger.** While you type in a text box on a phone, a ✓ in the formula bar finishes it and leaves the box selected. A tap on the sheet tab that's already showing opens its menu, so Rename, Colour and Delete are a tap away without knowing to hold. The save state now shows once, beside the workbook's name with the time of the save, instead of again in the status bar.
 
 - **Safer menus, and a command menu by your thumb.** Clear All, Delete Columns, Delete Rows, an object's Delete and Remove Table now come last in their menus, after a separator, and Replace All is a quiet button set apart from Find Next, greyed out until something matches. On a phone the command menu opens along the bottom with its search field at the foot, right on the keyboard. "Open from This Computer…" is now "Open from This Device…", and Settings no longer offers a Layout choice on a phone, where it did nothing, or tells you to press ⌘S.

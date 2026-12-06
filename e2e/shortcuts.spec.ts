@@ -252,9 +252,9 @@ test.describe('The keyboard', () => {
 
   test('Shift+Space and Ctrl+Space select the row and the column', async ({ page }) => {
     await pressOn(page, 'B2', 'Shift+Space');
-    await expect(nameBox(page)).toHaveValue(/^A2:/);
+    await expect(nameBox(page)).toHaveValue('2:2');
     await pressOn(page, 'B2', 'Control+Space');
-    await expect(nameBox(page)).toHaveValue(/^B1:B/);
+    await expect(nameBox(page)).toHaveValue('B:B');
   });
 
   test('Page Down, Page Up, Home and ⌘ or Ctrl + Home', async ({ page }) => {
