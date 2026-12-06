@@ -185,6 +185,33 @@ describe('folders granted on iOS', () => {
     await expect(store.list('/offline/Shared')).rejects.toThrow('can’t be reached');
   });
 
+  it('start with the app’s own folder, listed first and usable on a fresh install', async () => {
+    const files = memoryFiles();
+    files.ownFolder = '/var/mobile/Containers/Data/Application/A/Documents';
+    files.nextPick = ROOT;
+    const store = new NativeStore(bridgeOver(files));
+    expect(await store.roots()).toEqual([{ id: '/Cellestra', name: 'Cellestra' }]);
+    await store.saveNew('/Cellestra', 'Budget.ods', enc('mine'));
+    expect(dec(files.nodes.get(`${files.ownFolder}/Budget.ods`)!.bytes)).toBe('mine');
+    expect((await store.list('/Cellestra')).map((e) => e.path)).toEqual(['Budget.ods']);
+    await store.addRoot!();
+    expect((await store.roots()).map((r) => r.id)).toEqual(['/Cellestra', ROOT]);
+  });
+
+  it('list the app’s own folder once, even when it was also picked in the Files picker', async () => {
+    const files = memoryFiles();
+    const docs = '/var/mobile/Containers/Data/Application/A/Documents';
+    files.ownFolder = docs;
+    files.granted.set(docs, docs); // picked before the app listed its own folder
+    const store = new NativeStore(bridgeOver(files));
+    expect(await store.roots()).toEqual([{ id: '/Cellestra', name: 'Cellestra' }]);
+    files.touch(`${docs}/old.ods`, 'recent');
+    expect(dec((await store.openPath(`${docs}/old.ods`)).bytes)).toBe('recent');
+    files.nextPick = docs;
+    expect((await store.addRoot!())?.id).toBe('/Cellestra');
+    expect(await store.roots()).toHaveLength(1);
+  });
+
   it('add none when the picker is cancelled', async () => {
     const store = new NativeStore(bridgeOver(memoryFiles()));
     expect(await store.addRoot!()).toBeNull();

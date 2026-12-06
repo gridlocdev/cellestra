@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { EXISTS } from '@cellestra/ui';
 import { NOT_FOUND } from '../src/documents.ts';
-import type { FileStat, Files, Folder } from '../src/files.ts';
+import { OWN_FOLDER, type FileStat, type Files, type Folder } from '../src/files.ts';
 
 interface Node {
   kind: 'file' | 'dir';
@@ -17,6 +17,8 @@ export interface MemoryFiles extends Files {
   readonly nodes: Map<string, Node>;
   /** The folder the next pickFolder returns (null: the user cancels). */
   nextPick: string | null;
+  /** Where the app's own folder is (null: the plugin lists none, as before it did). */
+  ownFolder: string | null;
   /** Folders granted, by key, and where each is now (undefined: unreachable). */
   readonly granted: Map<string, string | undefined>;
   failNextRename: boolean;
@@ -46,7 +48,8 @@ export function memoryFiles(): MemoryFiles {
     ino: n.ino,
   });
   const confined = (p: string) => {
-    if (![...granted.values()].some((r) => r !== undefined && inside(r, p))) throw new Error('Forbidden');
+    const roots = [...granted.values(), files.ownFolder ?? undefined];
+    if (!roots.some((r) => r !== undefined && inside(r, p))) throw new Error('Forbidden');
     return p;
   };
   const mkdirs = (p: string) => {
@@ -59,6 +62,7 @@ export function memoryFiles(): MemoryFiles {
     nodes,
     granted,
     nextPick: null,
+    ownFolder: null,
     failNextRename: false,
     watching: null,
     touch(path, text) {
@@ -73,10 +77,17 @@ export function memoryFiles(): MemoryFiles {
       if (p === null) return null;
       mkdirs(p);
       granted.set(p, p);
-      return { key: p, path: p };
+      return { key: p, path: p, own: p === files.ownFolder };
     },
     async folders(): Promise<Folder[]> {
-      return [...granted].map(([key, path]) => (path === undefined ? { key } : { key, path }));
+      const own = files.ownFolder;
+      const picked = [...granted].map(([key, path]): Folder => {
+        if (path === undefined) return { key };
+        return path === own ? { key, path, own: true } : { key, path };
+      });
+      if (own === null) return picked;
+      mkdirs(own);
+      return [{ key: OWN_FOLDER, path: own, own: true }, ...picked];
     },
     async stat(path) {
       const n = nodes.get(confined(path));

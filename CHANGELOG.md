@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Improvements
+
+- **Open… on iPhone and iPad starts with Cellestra's own folder**, the one the Files app shows under On My iPhone or On My iPad, so a fresh install can save and open files without adding a folder first.
+
 ## 1.1.0
 
 ### Before you update

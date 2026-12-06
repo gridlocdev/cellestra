@@ -18,7 +18,14 @@ export interface FileStat {
 export interface Folder {
   readonly key: string;
   readonly path?: string;
+  /** It is the app's own folder in Files (On My iPhone ▸ Cellestra), which needs no picking. */
+  readonly own?: boolean;
 }
+
+export type PickedFolder = Folder & { readonly path: string };
+
+/** The key of the app's own folder, which the plugin lists first. */
+export const OWN_FOLDER = '/Cellestra';
 
 /** Bytes as written or read, with their stat and version (a hash of the contents, as the desktop app's). */
 export interface FileData {
@@ -29,8 +36,8 @@ export interface FileData {
 
 export interface Files {
   /** Ask the user for a folder; null when they cancel. */
-  pickFolder(): Promise<Required<Folder> | null>;
-  /** Every folder granted so far. */
+  pickFolder(): Promise<PickedFolder | null>;
+  /** The app's own folder first, then every folder granted so far. */
   folders(): Promise<Folder[]>;
   stat(path: string): Promise<FileStat | null>;
   /** The entries in a folder; our own temp files are left out. Throws NOT_FOUND when there is no folder. */
@@ -48,7 +55,7 @@ export interface Files {
 }
 
 interface Plugin {
-  pickFolder(): Promise<Partial<Required<Folder>>>;
+  pickFolder(): Promise<Partial<PickedFolder>>;
   folders(): Promise<{ folders: Folder[] }>;
   stat(o: { path: string }): Promise<{ stat?: FileStat }>;
   list(o: { path: string }): Promise<{ entries: (FileStat & { name: string })[] }>;
@@ -81,8 +88,8 @@ export function pluginFiles(): Files {
   const p = registerPlugin<Plugin>('CellestraFiles');
   return {
     async pickFolder() {
-      const { key, path } = await p.pickFolder();
-      return key && path ? { key, path } : null;
+      const { key, path, own } = await p.pickFolder();
+      return key && path ? { key, path, own: own === true } : null;
     },
     async folders() {
       return (await p.folders()).folders;

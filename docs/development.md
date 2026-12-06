@@ -125,7 +125,7 @@ just check-swift    # compile the app's Swift with warnings as errors
   xcrun simctl io <simulator UDID> screenshot shot.png
   ```
 
-  Read every `warning:` line the build prints. `xcrun simctl list devices` lists the simulators, `xcrun simctl create "iPhone 17" "iPhone 17"` makes one, and `xcrun simctl shutdown <UDID>` stops it. To try files, copy fixtures into `Documents/` under `xcrun simctl get_app_container <UDID> dev.gridloc.cellestra data`, then add that folder (On My iPhone › Cellestra) with **Add Folder…** in the Open dialog. `xcrun simctl launch --console-pty …` shows the page's console.
+  Read every `warning:` line the build prints. `xcrun simctl list devices` lists the simulators, `xcrun simctl create "iPhone 17" "iPhone 17"` makes one, and `xcrun simctl shutdown <UDID>` stops it. To try files, copy fixtures into `Documents/` under `xcrun simctl get_app_container <UDID> dev.gridloc.cellestra data`: the Open dialog lists that folder first as **Cellestra**. `xcrun simctl launch --console-pty …` shows the page's console.
 
 - **The app icon** is rendered by `just icons` into `ios/App/App/Assets.xcassets` (an opaque 1024 px square; iOS rounds the corners) with the launch screen's tile.
 

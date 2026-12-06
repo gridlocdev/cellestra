@@ -4,8 +4,8 @@ import Foundation
 import UIKit
 import UniformTypeIdentifiers
 
-/// Cellestra's folders on iOS: folders the user picks in the Files picker (On My iPhone, iCloud Drive, another
-/// provider), kept as bookmarks so they open again after a relaunch, and the file calls the web client's bridge
+/// Cellestra's folders on iOS: the app's own Documents folder (On My iPhone ▸ Cellestra in Files), always listed
+/// first, and folders the user picks in the Files picker (iCloud Drive, another provider), kept as bookmarks so they open again after a relaunch, and the file calls the web client's bridge
 /// needs inside them. Every path must lie inside a granted folder, after following symlinks. The rules for
 /// versions, conflicts and names live in the bridge script (apps/ios/src/documents.ts).
 @objc(CellestraFilesPlugin)
@@ -25,6 +25,8 @@ public class CellestraFilesPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPicker
     ]
 
     private static let bookmarksKey = "cellestra.folderBookmarks"
+    /// The key the page knows the app's own folder by; its path changes when the app is reinstalled or updated.
+    private static let ownKey = "/Cellestra"
     private static let notFound = "CELLESTRA_NOT_FOUND"
     private static let exists = "CELLESTRA_EXISTS"
     /// Our own temp files, as the desktop names them: `.<name>.<16 hex>.tmp`.
@@ -65,7 +67,7 @@ public class CellestraFilesPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPicker
                 saved[key] = data
                 UserDefaults.standard.set(saved, forKey: Self.bookmarksKey)
                 self.roots[key] = url
-                call.resolve(["key": key, "path": url.path])
+                call.resolve(["key": key, "path": url.path, "own": Self.isOwn(url)])
             } catch {
                 call.reject("Cellestra couldn’t keep access to that folder: \(error.localizedDescription)")
             }
@@ -82,7 +84,9 @@ public class CellestraFilesPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPicker
     @objc func folders(_ call: CAPPluginCall) {
         queue.async {
             var saved = self.savedBookmarks()
-            var out: [[String: String]] = []
+            let own = Self.ownFolder()
+            self.roots[Self.ownKey] = own
+            var out: [[String: Any]] = [["key": Self.ownKey, "path": own.path, "own": true]]
             for (key, data) in saved {
                 var stale = false
                 guard let url = try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil,
@@ -97,11 +101,20 @@ public class CellestraFilesPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPicker
                     saved[key] = fresh
                 }
                 self.roots[key] = url
-                out.append(["key": key, "path": url.path])
+                out.append(["key": key, "path": url.path, "own": Self.isOwn(url)])
             }
             UserDefaults.standard.set(saved, forKey: Self.bookmarksKey)
             call.resolve(["folders": out])
         }
+    }
+
+    /// The app's Documents folder, which Files shows as On My iPhone (or iPad) ▸ Cellestra.
+    private static func ownFolder() -> URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    }
+
+    private static func isOwn(_ url: URL) -> Bool {
+        realPath(url.standardizedFileURL) == realPath(ownFolder().standardizedFileURL)
     }
 
     private func savedBookmarks() -> [String: Data] {

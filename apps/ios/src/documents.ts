@@ -4,7 +4,8 @@
  * mismatch; writes are atomic; a rename never replaces another file or one LibreOffice has open; Excel workbooks
  * are only read.
  *
- * The user grants folders in the Files picker, and the app's own Open dialog lists them. A folder's path inside an
+ * The app's own folder in Files (On My iPhone ▸ Cellestra) is always there, and the user grants more in the Files
+ * picker; the app's own Open dialog lists them, its own first. A folder's path inside an
  * iOS app's container changes when the app is reinstalled or updated, so the page knows each folder by the path it
  * had when it was picked (its key), which recent files keep, and the bridge maps keys to where the folders are now.
  */
@@ -19,7 +20,7 @@ import {
   type NativeFolder,
   type SavedFile,
 } from '@cellestra/ui';
-import type { Files, Folder } from './files.ts';
+import { OWN_FOLDER, type Files, type Folder } from './files.ts';
 
 /** The plugin's code for a file or folder that isn't there. */
 export const NOT_FOUND = 'CELLESTRA_NOT_FOUND';
@@ -68,10 +69,13 @@ function renamed(path: string, name: string): string {
 export function documentsData(files: Files): DocumentsData {
   /** Granted folders: key → where it is now (absent when it can't be reached now). */
   let folders = new Map<string, string | undefined>();
+  /** Keys of the app's own folder; a folder picked before it was listed by itself keeps its key for recent files. */
+  let own = new Set<string>();
   let loaded: Promise<void> | null = null;
   const load = (): Promise<void> =>
     (loaded ??= files.folders().then((list: Folder[]) => {
       folders = new Map(list.map((f) => [f.key, f.path]));
+      own = new Set(list.filter((f) => f.own).map((f) => f.key));
     }));
 
   /** The key of the folder holding `p`, the longest first (a folder picked inside another). */
@@ -189,13 +193,24 @@ export function documentsData(files: Files): DocumentsData {
         return { path: target, name: baseName(target), modified: stat.modified, version };
       }),
 
-    folders: () => serial(async () => [...folders.keys()].sort((a, b) => a.localeCompare(b)).map(folderOf)),
+    // The app's own folder first, once, then the folders the user picked.
+    folders: () =>
+      serial(async () => {
+        const first = own.has(OWN_FOLDER) ? [OWN_FOLDER] : [...own].slice(0, 1);
+        const picked = [...folders.keys()].filter((k) => !own.has(k)).sort((a, b) => a.localeCompare(b));
+        return [...first, ...picked].map(folderOf);
+      }),
 
     addFolder: () =>
       serial(async () => {
         const picked = await files.pickFolder();
         if (!picked) return null;
         folders.set(picked.key, picked.path);
+        // The app's own folder is listed already: picking it adds no second entry.
+        if (picked.own) {
+          own.add(picked.key);
+          return folderOf(own.has(OWN_FOLDER) ? OWN_FOLDER : picked.key);
+        }
         return folderOf(picked.key);
       }),
 
