@@ -458,6 +458,19 @@ test.describe('Phones and iPads', () => {
     await openFile(page, 'budget.ods');
   });
 
+  test('on a touch screen, a tap ticks and unticks a Format Cells checkbox', async ({ page }) => {
+    await runCommand(page, 'Format Cells…');
+    const dialog = page.getByRole('dialog', { name: 'Format Cells' });
+    const bold = dialog.getByRole('checkbox', { name: 'Bold' });
+    await bold.tap();
+    await expect(bold).toBeChecked();
+    // Its words tick it too.
+    await dialog.getByText('Italic', { exact: true }).tap();
+    await expect(dialog.getByRole('checkbox', { name: 'Italic' })).toBeChecked();
+    await bold.tap();
+    await expect(bold).not.toBeChecked();
+  });
+
   test('on a touch screen, two fingers spread on the grid zoom the sheet, not the page', async ({ page }) => {
     test.skip(!isChromium(page), CHROMIUM_TOUCH);
     const zoom = page.getByTitle('Zoom');

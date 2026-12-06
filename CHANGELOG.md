@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Format Cells checkboxes work with a finger.** On an iPhone or iPad, tapping Bold, Italic, Underline, Strikethrough, Wrap text or Fill in Format Cells left the box empty, so the choice was lost. A tap now ticks and unticks them.
+
 - **Every dialog fits a finger.** On a phone or iPad the checkboxes in Format Cells, Settings and Custom Sort, the colour swatches, short buttons such as the border presets and Custom Sort's ✕, the chart panel's Pick on sheet buttons and its Labels heading are now at least 44 points wide and tall, the size Apple recommends for a fingertip.
 
 - **Tapping a chart on an iPad no longer changes it.** On an iPad or iPhone the tap that selected a chart could also land on the chart panel opening under the finger, switching the chart's type. The chart could also end up drawn a little to one side of its cells, or stay half under the panel. A tap now only selects the chart, which scrolls into the room beside its panel and stays on its cells.

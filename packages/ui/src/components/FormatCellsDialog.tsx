@@ -321,8 +321,12 @@ function TriCheck(props: {
   readonly onClick: () => void;
 }) {
   const ref = useRef<HTMLInputElement>(null);
+  // The click is cancelled, and WebKit puts a tapped box back after the click's microtasks have run, so after
+  // the render that ticked it: the effect, which runs later, sets the box to the value again.
   useEffect(() => {
-    if (ref.current) ref.current.indeterminate = props.value === null;
+    if (!ref.current) return;
+    ref.current.indeterminate = props.value === null;
+    ref.current.checked = props.value === true;
   }, [props.value]);
   return (
     <label class="cs-fc-check">
