@@ -1,7 +1,21 @@
-import { CellValue, NumberFormatter, OdsWriter, Workbook } from '@cellestra/core';
+import {
+  CellRange,
+  CellValue,
+  Defaults,
+  MergedRegion,
+  NumberFormatter,
+  OdsWriter,
+  Workbook,
+} from '@cellestra/core';
 import { describe, expect, it } from 'vitest';
 import { CELL_PAD_X, type TextMeasure } from '../src/grid/cellText.ts';
-import { CSV_FIT_MAX_WIDTH, CSV_FIT_ROWS, fitCsvColumns, fittedColumnWidths } from '../src/grid/columnFit.ts';
+import {
+  CSV_FIT_MAX_WIDTH,
+  CSV_FIT_ROWS,
+  fitCsvColumns,
+  fittedColumnWidths,
+  widthForTypedEntry,
+} from '../src/grid/columnFit.ts';
 import { WorkbookSession } from '../src/session/workbookSession.ts';
 
 /** A fake canvas: every character is 10px wide. */
@@ -85,5 +99,40 @@ describe('opening a CSV', () => {
     const { workbook } = sheetWith([['a long value here']]);
     session.load(OdsWriter.write(workbook, null), { ...ref, name: 'book.ods' });
     expect(session.activeSheet.peek().columns.get(0)?.width ?? 64).toBe(64);
+  });
+});
+
+describe('widthForTypedEntry (PRD §8.3)', () => {
+  const entry = (text: string, set?: (sheet: Workbook['activeSheet'], workbook: Workbook) => void) => {
+    const workbook = Workbook.createNew();
+    const sheet = workbook.activeSheet;
+    set?.(sheet, workbook);
+    return widthForTypedEntry(measure(), workbook, sheet, 0, 0, text, 'en-US', display('en-US'));
+  };
+
+  it('widens a default-width column for a typed date and time that would show ###', () => {
+    // "6/7/2026 9:30 AM" and more at 10px a character is wider than the default column.
+    const width = entry('2026-06-07 9:30');
+    expect(width).toBeGreaterThan(Defaults.columnWidth);
+  });
+
+  it('leaves the column alone for text, numbers, formulas and entries that fit', () => {
+    for (const text of ['a long piece of text that spills', '1234567', '=NOW()', '9:30'])
+      expect(entry(text)).toBeNull();
+  });
+
+  it('leaves a column with a width of its own, a merged cell and a formatted cell alone', () => {
+    expect(entry('2026-06-07 9:30', (s) => (s.getOrCreateColumn(0).width = 50))).toBeNull();
+    expect(
+      entry('2026-06-07 9:30', (s) => s.addMerge(new MergedRegion(CellRange.parse('A1:B1')))),
+    ).toBeNull();
+    expect(
+      entry('2026-06-07 9:30', (s, wb) => {
+        s.getOrCreate(0, 0).styleId = wb.styles.intern({
+          ...wb.styles.get(0),
+          numberFormat: { code: '0.00' },
+        });
+      }),
+    ).toBeNull();
   });
 });

@@ -1,4 +1,7 @@
 import {
+  Defaults,
+  InputParser,
+  NumberFormats,
   NumberFormatter,
   type CellStyle,
   type CellValue,
@@ -74,4 +77,30 @@ export function fitCsvColumns(ctx: TextMeasure, workbook: Workbook, sheet: Works
 export function canvasMeasure(): TextMeasure | null {
   if (typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
   return document.createElement('canvas').getContext('2d');
+}
+
+/**
+ * The width a column at its default width takes when typed text gives its cell a date or time format
+ * that doesn't fit (PRD §8.3): as in Excel, the column widens rather than showing `###`. Null when the
+ * entry keeps its format, fits, is a formula, or the column or cell has a width or merge of its own.
+ */
+export function widthForTypedEntry(
+  ctx: TextMeasure,
+  workbook: Workbook,
+  sheet: Worksheet,
+  row: number,
+  column: number,
+  text: string,
+  locale: string,
+  display: (value: CellValue, style: CellStyle) => string,
+): number | null {
+  const width = sheet.getColumnWidth(column);
+  if (width !== Defaults.columnWidth || sheet.findMerge(row, column)) return null;
+  const parsed = InputParser.parse(text, locale);
+  if (parsed.formula !== null || parsed.suggestedFormat === null) return null;
+  const style = workbook.styles.get(sheet.effectiveStyleId(row, column));
+  if (!NumberFormats.isGeneral(style.numberFormat)) return null;
+  const shown = { ...style, numberFormat: parsed.suggestedFormat };
+  const needed = Math.ceil(fittedWidth(ctx, display(parsed.value, shown), shown));
+  return needed > width ? needed : null;
 }

@@ -5,11 +5,21 @@ import {
   type BorderEdge,
   type Cell,
   type CellStyle,
-  type CellValue,
+  CellValue,
+  NumberFormats,
   StylePool,
   type Worksheet,
 } from '@cellestra/core';
-import { CELL_PAD_X, CELL_PAD_Y, cellFont, fitText, LINE_FACTOR, PT_TO_PX, rotatedBox } from './cellText.ts';
+import {
+  CELL_PAD_X,
+  CELL_PAD_Y,
+  cellFont,
+  fitText,
+  LINE_FACTOR,
+  PT_TO_PX,
+  rotatedBox,
+  shortGeneralNumber,
+} from './cellText.ts';
 import { drawChip } from './chip.ts';
 import { drawChrome, type ChromeButton } from './chrome.ts';
 import type { GridPalette } from './palette.ts';
@@ -295,7 +305,8 @@ function drawQuadrant(input: RenderInput, rows: readonly Band[], cols: readonly 
 
   // 7. Comment marks: a small triangle in each commented cell's top right corner (PRD §8.24).
   ctx.fillStyle = palette.commentMark;
-  const mark = COMMENT_MARK_SIZE * Math.min(1.5, Math.max(0.75, v.zoom));
+  // A touch screen's is larger, to read at arm's length past the selection's outline.
+  const mark = (input.touch ? 10 : COMMENT_MARK_SIZE) * Math.min(1.5, Math.max(0.75, v.zoom));
   for (const rb of rows) {
     for (const cb of cols) {
       if (!sheet.find(rb.index, cb.index)?.comment) continue;
@@ -588,7 +599,18 @@ function drawCellText(
   let cutAt: 'left' | 'right' | null = null;
   if (!style.alignment.wrapText && lines.length === 1) {
     const width = ctx.measureText(lines[0]!).width;
-    if (isNumberLike && width > rect.w - 2 * pad) {
+    const room = rect.w - 2 * pad;
+    const shorter =
+      isNumberLike && width > room && NumberFormats.isGeneral(style.numberFormat)
+        ? shortGeneralNumber(
+            CellValue.asNumber(cell.value) ?? 0,
+            input.display(CellValue.number(1.5), style).text.charAt(1),
+            (text) => ctx.measureText(text).width <= room,
+          )
+        : null;
+    if (shorter !== null) {
+      lines[0] = shorter;
+    } else if (isNumberLike && width > room) {
       lines[0] = '#'.repeat(
         Math.max(1, Math.floor((rect.w - 2 * pad) / Math.max(1, ctx.measureText('#').width))),
       );

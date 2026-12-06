@@ -83,6 +83,7 @@ import {
   rememberRecent,
   fitCsvColumns,
   fittedColumnWidths,
+  widthForTypedEntry,
   saveRecovery,
   splitFileName,
   phone,
@@ -1163,7 +1164,25 @@ export class AppController {
     }
     if (rule && rule.response !== 'none')
       this.info(rule.errorMessage || 'That value does not match the cell’s validation rule.');
-    this.run(entry.command);
+    // A typed date or time too wide for a default-width column widens it, in the same undo step (PRD §8.3).
+    const width = widthForTypedEntry(
+      document.createElement('canvas').getContext('2d')!,
+      s.workbook.peek(),
+      this.sheet,
+      row,
+      column,
+      text,
+      s.locale,
+      (value, style) => s.display(value, style),
+    );
+    this.run(
+      width === null
+        ? entry.command
+        : new CompositeEditCommand(entry.command.label, [
+            entry.command,
+            EditCommands.setColumnWidth(this.sheetName, column, width),
+          ]),
+    );
     const problem = formulaProblem(this.sheet.find(row, column));
     if (problem) this.info(problem);
     return true;

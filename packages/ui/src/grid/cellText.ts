@@ -94,3 +94,43 @@ export function fitText(ctx: TextMeasure, text: string, width: number): string {
   }
   return lo > 0 ? chars.slice(0, lo).join('') + '…' : '';
 }
+
+/**
+ * A General number too wide for its cell, written shorter as Excel and Calc do (PRD §8.8 table): fewer
+ * decimals first, then scientific notation with fewer digits, e.g. `1.23457E+12`. `decimal` is the
+ * locale's decimal separator. Null when even the shortest form doesn't fit, so the cell shows `###`.
+ */
+export function shortGeneralNumber(
+  value: number,
+  decimal: string,
+  fits: (text: string) => boolean,
+): string | null {
+  if (!Number.isFinite(value)) return null;
+  const local = (text: string) => trimZeros(text).replace('.', decimal);
+  if (Math.abs(value) < 1e11) {
+    for (let digits = 9; digits >= 0; digits--) {
+      const text = value.toFixed(digits);
+      if (value !== 0 && Number(text) === 0) break;
+      // A tiny number that would keep under three significant digits reads better in scientific form.
+      if (Math.abs(value) < 0.001 && Number(text) !== value && significant(text) < 3) break;
+      if (fits(local(text))) return local(text);
+    }
+  }
+  for (let digits = 5; digits >= 0; digits--) {
+    const [mantissa, exponent] = value.toExponential(digits).split('e') as [string, string];
+    const power = Number(exponent);
+    const text = `${local(mantissa)}E${power < 0 ? '-' : '+'}${String(Math.abs(power)).padStart(2, '0')}`;
+    if (fits(text)) return text;
+  }
+  return null;
+}
+
+/** How many significant digits a plain decimal shows: `0.00012` → 2. */
+function significant(text: string): number {
+  return trimZeros(text).replace(/[-.]/g, '').replace(/^0+/, '').length;
+}
+
+/** `1.2300` → `1.23`, `4.000` → `4`. */
+function trimZeros(text: string): string {
+  return text.includes('.') ? text.replace(/0+$/, '').replace(/\.$/, '') : text;
+}

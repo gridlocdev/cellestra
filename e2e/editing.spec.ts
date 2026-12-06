@@ -82,6 +82,32 @@ test.describe('Formatting', () => {
   });
 });
 
+test.describe('Formatting', () => {
+  test('a typed date and time widens a default-width column instead of showing ###, and undo narrows it', async ({
+    page,
+  }) => {
+    await runCommand(page, 'New');
+    await expect(page).toHaveTitle(/^Untitled/);
+    const widthOfA = async () => {
+      await goTo(page, 'A1');
+      await runCommand(page, 'Column Width…');
+      const dialog = page.getByRole('dialog', { name: 'Column Width' });
+      const width = Number(await dialog.getByRole('textbox').inputValue());
+      await page.keyboard.press('Escape');
+      return width;
+    };
+    const before = await widthOfA();
+    await enter(page, 'A1', '2026-06-07 9:30');
+    expect(await widthOfA()).toBeGreaterThan(before);
+    // A text entry as long leaves column B as it was.
+    await enter(page, 'B1', 'a long piece of text');
+    await goTo(page, 'B1');
+    await page.keyboard.press('ControlOrMeta+KeyZ');
+    await page.keyboard.press('ControlOrMeta+KeyZ');
+    expect(await widthOfA()).toBe(before);
+  });
+});
+
 test.describe('Sheets and the grid', () => {
   test('dragging the fill handle down continues a series, and Fill Down copies', async ({ page }) => {
     await runCommand(page, 'New');

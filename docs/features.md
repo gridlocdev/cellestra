@@ -28,7 +28,7 @@ Formulas have 54 functions, among them SUMIFS, COUNTIFS, AVERAGEIFS, XLOOKUP and
 
 ## Formatting
 
-Number formats (general, number, currency, percent, date, time, scientific and text), fonts, fills, borders, alignment, wrapping and merges. **Format Cells…** has every option in one dialog, **Conditional Formatting…** colours cells by their values, and **Format Painter** copies formatting from one cell to others. Typing a date (`6/7/2026`, `2026-06-07`), a time (`9:30`, `9:30 pm`, `27:15` for 27 hours) or both (`2026-06-07 9:30`) stores a date or time and gives a General cell a matching format; start with `'` to keep it as text.
+Number formats (general, number, currency, percent, date, time, scientific and text), fonts, fills, borders, alignment, wrapping and merges. **Format Cells…** has every option in one dialog, **Conditional Formatting…** colours cells by their values, and **Format Painter** copies formatting from one cell to others. Typing a date (`6/7/2026`, `2026-06-07`), a time (`9:30`, `9:30 pm`, `27:15` for 27 hours) or both (`2026-06-07 9:30`) stores a date or time and gives a General cell a matching format; start with `'` to keep it as text. A typed date and time that is too wide for a column at its default width widens the column. A General number too wide for its column shows fewer decimals or scientific notation (`1.23E+12`) before it falls back to `###`.
 
 **Clean Up Sheet** and **Clean Up Workbook** read what the sheet holds and format it to match: a styled, frozen header row, a number format per column, alignment by type, columns fitted to their contents, and trimmed whitespace and numbers stored as text. It is one undo step.
 

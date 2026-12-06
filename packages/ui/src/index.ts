@@ -120,6 +120,7 @@ export {
   CSV_FIT_ROWS,
   fitCsvColumns,
   fittedColumnWidths,
+  widthForTypedEntry,
 } from './grid/columnFit.ts';
 export { type ChromeButton, chromeButtons, drawChrome, hitChrome } from './grid/chrome.ts';
 export { canvasRowMeasure, contentRowHeights, type RowMeasure } from './grid/rowHeights.ts';

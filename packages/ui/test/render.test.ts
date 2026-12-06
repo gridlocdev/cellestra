@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { CellRange, CellStyles, CellValue, DataEditCommands, Workbook, table } from '@cellestra/core';
+import {
+  CellRange,
+  CellStyles,
+  CellValue,
+  DataEditCommands,
+  NumberFormatter,
+  Workbook,
+  table,
+} from '@cellestra/core';
 import { Axis } from '../src/grid/axis.ts';
 import { fitText } from '../src/grid/cellText.ts';
 import { darkPalette, lightPalette } from '../src/grid/palette.ts';
@@ -307,6 +315,54 @@ describe('text spilling in from off screen', () => {
   it('leaves out text that does not reach the screen', () => {
     expect(textsDrawn(64 * 8, long)).not.toContain(long);
     expect(textsDrawn(64 * 2, 'short')).not.toContain('short');
+  });
+});
+
+describe('a number too wide for its cell (PRD §8.8)', () => {
+  function drawn(value: number, format = 'General') {
+    const workbook = Workbook.createNew();
+    const sheet = workbook.worksheets[0]!;
+    sheet.setValue(0, 0, CellValue.number(value));
+    if (format !== 'General')
+      sheet.getOrCreate(0, 0).styleId = workbook.styles.intern({
+        ...workbook.styles.get(0),
+        numberFormat: { code: format },
+      });
+    const texts: string[] = [];
+    const { ctx } = recordingContext();
+    (ctx as unknown as { fillText: (t: string) => void }).fillText = (t: string) => void texts.push(t);
+    renderGrid({
+      ctx,
+      viewport: new Viewport({
+        columns: new Axis(16384, 64, []),
+        rows: new Axis(1048576, 20, []),
+        frozenColumns: 0,
+        frozenRows: 0,
+        scrollX: 0,
+        scrollY: 0,
+        zoom: 1,
+        width: HEADER_WIDTH + 64 * 4,
+        height: HEADER_HEIGHT + 20 * 4,
+      }),
+      sheet,
+      styles: workbook.styles,
+      palette: lightPalette,
+      selection: ONE_CELL,
+      display: (v, style) => ({
+        text: v.kind === 'number' ? NumberFormatter.format(v, style.numberFormat.code, 'en-US') : '',
+      }),
+    });
+    return texts;
+  }
+
+  it('is written shorter in the General format, as in Excel', () => {
+    // 64px at 6px a character, less the padding, holds 9 characters.
+    expect(drawn(1234567890123)).toContain('1.235E+12');
+    expect(drawn(3.14159265358)).toContain('3.1415927');
+  });
+
+  it('shows ### in any other format', () => {
+    expect(drawn(1234567890123, '0.00')[0]).toMatch(/^#+$/);
   });
 });
 
