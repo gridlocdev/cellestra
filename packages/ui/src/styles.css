@@ -555,6 +555,8 @@ input[type='number']::-webkit-inner-spin-button {
 }
 .cs-name-box {
   width: 110px;
+  /* A long name ends in … rather than mid-letter. */
+  text-overflow: ellipsis;
   border: 0;
   border-right: 1px solid var(--cs-border);
   background: transparent;
@@ -1440,6 +1442,13 @@ input[type='number']::-webkit-inner-spin-button {
     min-height: 44px;
   }
   .cs-palette li {
+    min-height: 44px;
+  }
+  /* Dialog fields and rows a finger can hit. */
+  .cs-dialog :is(input:not([type='checkbox'], [type='radio'], [type='color']), select),
+  .cs-dialog .cs-tab-color-option,
+  .cs-file-list li,
+  .cs-find-results button {
     min-height: 44px;
   }
   .cs-group-row,

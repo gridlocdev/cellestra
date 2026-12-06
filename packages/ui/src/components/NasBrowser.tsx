@@ -159,9 +159,12 @@ export function NasBrowser(props: {
           <button type="button" class="cs-btn" onClick={() => props.onDone(null)}>
             Cancel
           </button>
-          <button type="submit" class="cs-btn primary" disabled={mode === 'open' ? !selected : !root}>
-            {mode === 'open' ? 'Open' : 'Save'}
-          </button>
+          {/* A tap on a file opens it, so a finger never leaves one selected for an Open button to act on. */}
+          {(mode === 'save' || !coarse.value) && (
+            <button type="submit" class="cs-btn primary" disabled={mode === 'open' ? !selected : !root}>
+              {mode === 'open' ? 'Open' : 'Save'}
+            </button>
+          )}
         </>
       }
     >

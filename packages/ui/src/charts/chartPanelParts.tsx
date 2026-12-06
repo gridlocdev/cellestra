@@ -400,12 +400,12 @@ export function SeriesRow(props: {
         </button>
         <button
           type="button"
-          class="cs-btn danger"
+          class="cs-btn danger cs-chart-series-remove"
           title="Remove this series from the chart. Undo brings it back."
           aria-label={`Remove ${props.title}`}
           onClick={props.onRemove}
         >
-          ✕
+          <Icon name="x" />
         </button>
       </legend>
       {shown && (

@@ -391,9 +391,17 @@ function TitleBar({ app }: { readonly app: AppController }) {
 
 const cellLabel = (row: number, column: number) => SheetDimensions.columnToLetters(column) + (row + 1);
 
-/** `A1:C9` for a range of more than one cell, null for a single cell. */
+/**
+ * `A1:C9` for a range of more than one cell, null for a single cell. Whole columns read `B:D` and whole
+ * rows `2:5`, so the Name Box shows them in full on a phone.
+ */
 function rangeLabel(r: { top: number; left: number; bottom: number; right: number }): string | null {
   if (r.top === r.bottom && r.left === r.right) return null;
+  const letters = SheetDimensions.columnToLetters;
+  const allRows = r.top === 0 && r.bottom === SheetDimensions.maxRows - 1;
+  const allColumns = r.left === 0 && r.right === SheetDimensions.maxColumns - 1;
+  if (allRows && !allColumns) return `${letters(r.left)}:${letters(r.right)}`;
+  if (allColumns && !allRows) return `${r.top + 1}:${r.bottom + 1}`;
   return `${cellLabel(r.top, r.left)}:${cellLabel(r.bottom, r.right)}`;
 }
 

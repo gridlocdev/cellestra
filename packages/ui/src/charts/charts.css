@@ -209,7 +209,16 @@
   }
 }
 @media (pointer: coarse) {
-  .cs-chart-mode > button {
+  .cs-chart-mode > button,
+  .cs-chart-series-toggle,
+  .cs-chart-check,
+  .cs-chart-panel :is(input:not([type='checkbox'], [type='radio'], [type='color']), select) {
+    min-height: 44px;
+  }
+  .cs-chart-pick,
+  .cs-chart-series > legend .cs-btn.cs-chart-series-remove {
+    flex: none;
+    min-width: 44px;
     min-height: 44px;
   }
   .cs-chart-panel-close {

@@ -2199,7 +2199,8 @@ export class AppController {
     const target = text.slice(bang + 1);
     const range =
       CellRange.tryParse(target) ??
-      (CellAddress.tryParse(target) ? new CellRange(CellAddress.parse(target)) : null);
+      (CellAddress.tryParse(target) ? new CellRange(CellAddress.parse(target)) : null) ??
+      wholeLines(target);
     if (!range) return false;
     // Leave the objects for the cells, and forget them: going to the cells they were picked from (the
     // active cell, or back to it) would otherwise select them again.
@@ -2279,6 +2280,23 @@ function range(from: number, to: number): number[] {
 
 function normalize(text: string): string {
   return text.replace(/\r\n?/g, '\n').replace(/\n$/, '');
+}
+
+/** `B:D` (whole columns) or `2:5` (whole rows), as the Name Box shows them; null for anything else. */
+export function wholeLines(text: string): CellRange | null {
+  const columns = /^\$?([A-Z]+):\$?([A-Z]+)$/i.exec(text);
+  if (columns) {
+    const a = SheetDimensions.lettersToColumn(columns[1]!);
+    const b = SheetDimensions.lettersToColumn(columns[2]!);
+    if (a === null || b === null) return null;
+    return CellRange.fromBounds(0, Math.min(a, b), SheetDimensions.maxRows - 1, Math.max(a, b));
+  }
+  const rows = /^\$?(\d+):\$?(\d+)$/.exec(text);
+  if (!rows) return null;
+  const a = Number(rows[1]) - 1;
+  const b = Number(rows[2]) - 1;
+  if (!SheetDimensions.isValidRow(a) || !SheetDimensions.isValidRow(b)) return null;
+  return CellRange.fromBounds(Math.min(a, b), 0, Math.max(a, b), SheetDimensions.maxColumns - 1);
 }
 
 /**

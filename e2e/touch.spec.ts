@@ -12,6 +12,7 @@ import {
   openApp,
   openFile,
   runCommand,
+  smallTargets,
   smallText,
   test,
 } from './fixtures.ts';
@@ -635,6 +636,20 @@ test.describe('Phones and iPads', () => {
     await expect(nameBox).toHaveValue('B3');
   });
 
+  test('on a phone, the Name Box shows a whole column as B:B, which Go To takes back, and ends a long name in …', async ({
+    page,
+  }) => {
+    const nameBox = page.getByRole('textbox', { name: 'Cell reference' });
+    const main = await box(page.getByRole('main'));
+    await page.touchscreen.tap(main.x + 46 + 82.5 * 1.5, main.y + 11);
+    await expect(nameBox).toHaveValue('B:B');
+    await nameBox.tap();
+    await nameBox.fill('2:3');
+    await page.keyboard.press('Enter');
+    await expect(nameBox).toHaveValue('2:3');
+    expect(await nameBox.evaluate((el) => getComputedStyle(el).textOverflow)).toBe('ellipsis');
+  });
+
   test('on a touch screen, ✕ and ✓ end an edit in the cell or the bar, leaving the same cell active', async ({
     page,
   }) => {
@@ -1179,6 +1194,36 @@ test.describe('Phones and iPads', () => {
     seed('basic');
     await openApp(page);
     await openFile(page, 'objects.ods');
+  });
+
+  test('on an iPad, every target in the dialogs and the chart panel is a finger tall', async ({ page }) => {
+    const found: string[] = [];
+    const look = async (what: string, layer: Locator) => {
+      await expect(layer).toBeVisible();
+      for (const small of await smallTargets(layer)) found.push(`${what}: ${small}`);
+    };
+    await runCommand(page, 'Open…');
+    const open = page.getByRole('dialog', { name: 'Open' });
+    await expect(open.getByText('objects.ods')).toBeVisible();
+    await look('Open', open);
+    // A tap on a file opens it: no Open button waits, greyed out, for a selection a finger never makes.
+    await expect(open.getByRole('button', { name: 'Open', exact: true })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await runCommand(page, 'Tab Colour…');
+    await look('Tab Colour', page.getByRole('dialog', { name: /Tab Colou?r/ }));
+    await page.keyboard.press('Escape');
+    await runCommand(page, 'Find and Replace…');
+    const find = page.getByRole('dialog', { name: /Find/ });
+    await expect(find).toBeVisible();
+    await page.keyboard.type('a');
+    await page.keyboard.press('Enter');
+    await look('Find', find);
+    await page.keyboard.press('Escape');
+    await page.locator('.cs-object[data-object="Sales chart"]').tap();
+    const panel = page.getByRole('complementary', { name: 'Chart data' });
+    await panel.locator('.cs-chart-series-toggle').first().tap();
+    await look('Chart data', panel);
+    expect(found).toEqual([]);
   });
 
   test('on an iPad, a tapped chart scrolls clear of the panel that opens beside it', async ({ page }) => {

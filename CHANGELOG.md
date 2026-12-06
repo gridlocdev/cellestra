@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Dialogs fit a finger.** On a touch screen the rows in Open, Find and Tab Colour, every dialog field, and the chart panel's series, Pick on sheet and remove buttons are now a finger tall. Open drops its Open button there, which a tap on a file made pointless and which was always greyed out. The Name Box shows a whole column as `B:B` and a whole row as `2:2` instead of a cut-off `B1:B104`, Go To accepts them too, and a long object name ends in `…`.
+
 - **The iPad ribbon shows more at once.** On an upright iPad the Home tab now fits Clipboard, Font and Alignment without scrolling: Clipboard is four icons, and the font and alignment buttons keep their two rows. After New or Open on the File tab, the ribbon goes back to Home.
 
 - **Plain words for a broken formula.** A formula that can't be read, such as `=1+*2`, no longer goes into the cell with a note in parser jargon ("Unexpected 'star'"). The edit stays open with the caret at the problem, and the note says what's missing ("A value is missing before '*'.") and to fix the formula or cancel. Notices now sit at the foot of the grid, so on a phone they no longer cover the toolbar or the formula keys. On a touch screen, function names come in finger-sized rows that stay on screen, and the hint says to tap a name rather than press Tab.
