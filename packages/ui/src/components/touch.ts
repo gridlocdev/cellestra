@@ -64,7 +64,10 @@ export interface Frame {
   readonly short: boolean;
 }
 
-/** The frame, from the window's height and the visual viewport (null where there is none). */
+/**
+ * The frame, from the layout viewport's height (which the keyboard doesn't change) and the visual viewport (null
+ * where there is none).
+ */
 export function frameOf(
   windowHeight: number,
   viewport: { readonly height: number; readonly pageTop: number } | null,
@@ -99,7 +102,9 @@ export function followKeyboard(): () => void {
   if (!viewport) return () => undefined;
   const root = document.documentElement;
   const update = () => {
-    const frame = frameOf(innerHeight, viewport);
+    // The layout viewport's height, which the keyboard leaves alone. iOS shrinks `innerHeight` with the keyboard,
+    // part of the way and not always before this runs, so measured from it the keyboard could seem down.
+    const frame = frameOf(root.clientHeight, viewport);
     root.style.setProperty('--cs-frame-height', `${frame.height}px`);
     root.style.setProperty('--cs-frame-top', `${frame.top}px`);
     if (frame.keyboard && !up.peek()) shows.value++;
@@ -109,9 +114,12 @@ export function followKeyboard(): () => void {
   update();
   viewport.addEventListener('resize', update);
   viewport.addEventListener('scroll', update);
+  // Turning an iPad or a phone resizes the window, and iOS doesn't always tell the visual viewport.
+  addEventListener('resize', update);
   return () => {
     viewport.removeEventListener('resize', update);
     viewport.removeEventListener('scroll', update);
+    removeEventListener('resize', update);
     root.style.removeProperty('--cs-frame-height');
     root.style.removeProperty('--cs-frame-top');
     up.value = false;

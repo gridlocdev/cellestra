@@ -873,6 +873,25 @@ test.describe('Phones and iPads', () => {
     await expect(tabs).toBeVisible();
   });
 
+  test('the keyboard is seen when iOS shrinks the window with it, and the app follows the page iOS scrolls', async ({
+    page,
+  }) => {
+    // As an iPhone does when a cell low on the screen is double-tapped: the keyboard covers 369 px, `innerHeight`
+    // shrinks by only 299 of them, and the page scrolls 299 px to bring the cell editor into view.
+    await page.evaluate(() => {
+      const viewport = window.visualViewport!;
+      const full = innerHeight;
+      Object.defineProperty(viewport, 'height', { get: () => full - 369 });
+      Object.defineProperty(viewport, 'pageTop', { get: () => 299 });
+      Object.defineProperty(window, 'innerHeight', { get: () => full - 299 });
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    await expect(page.getByRole('tab', { name: 'Sheet1' })).toBeHidden();
+    const app = page.locator('.cs-app');
+    await expect.poll(async () => (await box(app)).y).toBe(299);
+    expect((await box(app)).height).toBe(PHONE.height - 369);
+  });
+
   test('while the on-screen keyboard is up, no gap is kept for the home indicator it covers', async ({
     page,
   }) => {
@@ -903,6 +922,39 @@ test.describe('Phones and iPads', () => {
     const body = await box(dialog.locator('.cs-body'));
     expect(field.y).toBeGreaterThanOrEqual(body.y);
     expect(field.y + field.height).toBeLessThanOrEqual(body.y + body.height + 1);
+  });
+
+  test('turning the device resizes the app even when iOS tells only the window', async ({ page }) => {
+    const app = page.locator('.cs-app');
+    expect((await box(app)).height).toBe(PHONE.height);
+    // On an iPad turned upright, iOS fires the window's resize and not always the visual viewport's.
+    await page.evaluate(() => {
+      Object.defineProperty(window.visualViewport!, 'height', { get: () => 600 });
+      dispatchEvent(new Event('resize'));
+    });
+    await expect.poll(async () => (await box(app)).height).toBe(600);
+  });
+
+  test('while a cell low on the screen is typed into, the keyboard coming up keeps the cell in view', async ({
+    page,
+  }) => {
+    const keyboard = await fakeKeyboard(page);
+    const editor = page.locator('.cs-grid-editor');
+    const c15 = await cellAt(page, 2, 14);
+    await page.touchscreen.tap(c15.x, c15.y);
+    await expect(page.getByRole('textbox', { name: 'Cell reference' })).toHaveValue('C15');
+    await page.keyboard.type('7');
+    await expect(editor).toBeFocused();
+    await keyboard(380);
+    await expect
+      .poll(async () => {
+        const b = await box(editor);
+        return b.y + b.height;
+      })
+      .toBeLessThanOrEqual(PHONE.height - 380);
+    const b = await box(editor);
+    expect(b.y).toBeGreaterThanOrEqual((await box(page.getByRole('main'))).y);
+    await expect(editor).toHaveValue('7');
   });
 });
 

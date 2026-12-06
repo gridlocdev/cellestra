@@ -257,6 +257,19 @@ export function Grid({
     return () => ro.disconnect();
   }, []);
 
+  // The grid got shorter while a cell is typed into (the on-screen keyboard came up): the cell scrolls back into
+  // what still shows, and the editor with it, or the text would be typed out of sight (PRD §6.9).
+  const lastHeight = useRef(0);
+  useLayoutEffect(() => {
+    const shrank = size.h < lastHeight.current;
+    lastHeight.current = size.h;
+    const at = edit.at;
+    if (!shrank || !at || size.w === 0) return;
+    state.current.viewport = viewport();
+    reveal(at.row, at.column);
+    placeEditor(state.current.viewport);
+  }, [size.h]);
+
   const measureCtx = useRef<CanvasRenderingContext2D | null>(null);
 
   /** Recompute the rows content makes taller; true when that changed. */
