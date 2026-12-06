@@ -1,3 +1,4 @@
+import { localTimestamp } from './localTime.ts';
 import { batch, computed, effect, signal } from '@preact/signals';
 import {
   AutoSumPlanner,
@@ -1273,9 +1274,7 @@ export class AppController {
   setComment(row: number, column: number, text: string): void {
     const current = this.sheet.find(row, column)?.comment?.text ?? '';
     if (text.replace(/\s+$/, '') === current) return;
-    this.run(
-      EditCommands.setComment(this.sheetName, row, column, text, new Date().toISOString().slice(0, 19)),
-    );
+    this.run(EditCommands.setComment(this.sheetName, row, column, text, localTimestamp(new Date())));
   }
 
   /** Whether a cell in the selection has a comment, so Delete Comment has something to do. */

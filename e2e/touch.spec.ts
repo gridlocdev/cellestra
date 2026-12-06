@@ -1007,6 +1007,22 @@ test.describe('Phones and iPads', () => {
     );
   });
 
+  test('on a phone, keys typed while a dialog is open never edit the cell behind it', async ({ page }) => {
+    await hold(page, await cellAt(page, 1, 14));
+    await page.getByRole('menu').getByRole('menuitem', { name: 'Comment…' }).tap();
+    const dialog = page.getByRole('dialog', { name: 'New Comment' });
+    await expect(dialog).toBeVisible();
+    // iOS can leave the focus behind the dialog (it ignores a field's autofocus, and dismissing the
+    // keyboard drops it): the dialog takes it back.
+    await page.getByRole('grid', { name: 'Spreadsheet' }).evaluate((el: HTMLElement) => el.focus());
+    await page.keyboard.type('Ann');
+    await expect(page.locator('.cs-grid-editor')).toBeHidden();
+    expect(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'))).toBe(true);
+    await dialog.getByRole('button', { name: 'Cancel' }).tap();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('.cs-grid-editor')).toBeHidden();
+  });
+
   test('on a phone, a long function hint wraps inside the screen instead of running off it', async ({
     page,
   }) => {

@@ -17,6 +17,8 @@
 
 ### Bugs fixed
 
+- Typing while a dialog such as **New Comment** is open on an iPhone or iPad no longer edits the cell behind it.
+- A new comment shows the time you wrote it in your own time zone, not hours off.
 - On a phone, the hint that lists a function's arguments as you type a formula wraps onto more lines instead of running off the screen, so long ones such as XLOOKUP's show every argument.
 - In dark mode the black swatch under **Text color**, and the black Text color well in **Format Cells…**, have a clear edge instead of fading into the dark background.
 - Editing a time or a date and time, such as one from a LibreOffice file, and pressing Enter keeps it a time instead of turning it into text.

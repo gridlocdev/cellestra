@@ -31,7 +31,16 @@ export function Dialog(props: {
       form?.querySelector<HTMLElement>('[data-focused]') ??
       (touch ? box.current : form?.querySelector<HTMLElement>('input, select, button'));
     first?.focus();
+    // Focus that lands behind the dialog (iOS drops it when its keyboard goes away, or skips a
+    // field's autofocus) comes back to it, so keys never edit the sheet under a modal.
+    const keep = (e: FocusEvent) => {
+      const target = e.target as Element | null;
+      if (target?.closest?.('[role="dialog"], [role="menu"], [role="listbox"]')) return;
+      box.current?.focus();
+    };
+    document.addEventListener('focusin', keep, true);
     return () => {
+      document.removeEventListener('focusin', keep, true);
       if (previous?.isConnected && previous !== document.body) previous.focus();
     };
   }, []);
