@@ -191,7 +191,7 @@ export function NasBrowser(props: {
         )}
         {roots && roots.length === 1 && (
           <button type="button" class="cs-btn" onClick={() => setPath('')}>
-            {roots[0]!.name}
+            <Icon name="folder" /> {roots[0]!.name}
           </button>
         )}
         {crumbs.map((c, i) => (

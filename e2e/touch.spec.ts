@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import {
   DATA,
+  NOW,
   expect,
   hold,
   isChromium,
@@ -964,6 +965,71 @@ test.describe('Phones and iPads', () => {
     await expect(nameBox).toHaveValue('B1');
   });
 
+  test('on a touch screen, the fill square dragged by a finger continues a series', async ({ page }) => {
+    test.skip(!isChromium(page), CHROMIUM_TOUCH);
+    const nameBox = page.getByRole('textbox', { name: 'Cell reference' });
+    const contents = page.getByRole('textbox', { name: 'Cell contents' });
+    const c12 = await cellAt(page, 2, 11);
+    await page.touchscreen.tap(c12.x, c12.y);
+    await page.keyboard.type('Jan');
+    await page.getByRole('button', { name: 'Enter', exact: true }).tap();
+    await page.touchscreen.tap(c12.x, c12.y);
+    await expect(nameBox).toHaveValue('C12');
+    const corner = await cornerOf(page, 2, 11);
+    await slide(page, { x: corner.x + 22, y: corner.y + 22 }, { x: corner.x + 22, y: corner.y + 22 + 52 });
+    const c14 = await cellAt(page, 2, 13);
+    await page.touchscreen.tap(c14.x, c14.y);
+    await expect(nameBox).toHaveValue('C14');
+    await expect(contents).toHaveValue('Mar');
+  });
+
+  test('on a phone, a held cell offers Comment…, whose sheet has finger-sized controls and a 16 px box', async ({
+    page,
+  }) => {
+    await hold(page, await cellAt(page, 1, 14));
+    const menu = page.getByRole('menu');
+    await expectSheet(page, menu);
+    await menu.getByRole('menuitem', { name: 'Comment…' }).tap();
+    const dialog = page.getByRole('dialog', { name: 'New Comment' });
+    await expectSheet(page, dialog);
+    expect(await smallTargets(dialog)).toEqual([]);
+    expect(await dialog.getByRole('textbox').evaluate((el) => getComputedStyle(el).fontSize)).toBe('16px');
+    await dialog.getByRole('textbox').fill('Ask Ann');
+    await dialog.getByRole('button', { name: 'Save' }).tap();
+    await expect(dialog).toBeHidden();
+    if (process.env.LOOK) await page.screenshot({ path: `${process.env.LOOK}/phone-comment.png` });
+    // With no hover on a phone, the held cell's menu reads it back and deletes it.
+    await hold(page, await cellAt(page, 1, 14));
+    await expect(menu.getByRole('menuitem', { name: 'Delete Comment' })).toBeVisible();
+    await menu.getByRole('menuitem', { name: 'Comment…' }).tap();
+    await expect(page.getByRole('dialog', { name: 'Edit Comment' }).getByRole('textbox')).toHaveValue(
+      'Ask Ann',
+    );
+  });
+
+  test('on a phone, the recovery question after a crash docks to the bottom with finger-sized buttons', async ({
+    page,
+    context,
+  }) => {
+    const b2 = await cellAt(page, 1, 1);
+    await page.touchscreen.tap(b2.x, b2.y);
+    await page.keyboard.type('999');
+    await page.getByRole('button', { name: 'Enter', exact: true }).tap();
+    await page.clock.runFor(4_000);
+    await page.close({ runBeforeUnload: false });
+    const next = await context.newPage();
+    await next.clock.install({ time: NOW });
+    await openApp(next);
+    const ask = next.getByRole('dialog', { name: 'Recover unsaved work?' });
+    await expect(ask).toBeVisible();
+    await expectSheet(next, ask);
+    expect(await smallTargets(ask)).toEqual([]);
+    expect(await smallText(next)).toEqual([]);
+    if (process.env.LOOK) await next.screenshot({ path: `${process.env.LOOK}/phone-recover.png` });
+    await ask.getByRole('button', { name: 'Recover' }).tap();
+    await expect(ask).toBeHidden();
+  });
+
   test('on a touch screen, a finger that lifts where it landed on a handle is still a tap', async ({
     page,
   }) => {
@@ -1314,6 +1380,15 @@ test.describe('Phones and iPads', () => {
     await page.keyboard.press('Escape');
     await runCommand(page, 'Sort…');
     await look('Custom Sort', page.getByRole('dialog', { name: 'Custom Sort' }));
+    await page.keyboard.press('Escape');
+    await runCommand(page, 'Comment…');
+    await look('Comment', page.getByRole('dialog', { name: 'New Comment' }));
+    await page.keyboard.press('Escape');
+    await runCommand(page, 'Conditional Formatting…');
+    await look('Conditional Formatting', page.getByRole('dialog', { name: /Conditional Formatting/ }));
+    await page.keyboard.press('Escape');
+    await runCommand(page, 'Insert Function…');
+    await look('Insert Function', page.getByRole('dialog', { name: /function/i }));
     await page.keyboard.press('Escape');
     await page.locator('.cs-object[data-object="Sales chart"]').tap();
     const panel = page.getByRole('complementary', { name: 'Chart data' });
