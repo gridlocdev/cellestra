@@ -24,7 +24,6 @@ import {
   SheetTabs,
   after,
   calculationBadge,
-  saveStateText,
   type CommandCatalog,
   type GridHost,
   type ObjectLayerHost,
@@ -478,6 +477,7 @@ function FormulaBarConnected({
         return true;
       }}
       gridEditing={draft.value !== null}
+      onTextDone={app.textBoxes.editing.value ? () => app.textBoxes.end('escape') : null}
       onGridEdit={(commit) => {
         if (commit) app.grid.current?.commitEdit();
         else app.grid.current?.cancelEdit();
@@ -512,9 +512,6 @@ function Footer({ app }: { readonly app: AppController }) {
     const { row, column } = app.selection.active.value;
     return s.activeSheet.value.findValidation(row, column)?.inputMessage ?? '';
   });
-  const saveState = useComputed(() =>
-    saveStateText(s.modified.value, s.document.value !== null, s.savedAt.value),
-  );
   return (
     <div class="cs-footer">
       <SheetTabs
@@ -586,7 +583,6 @@ function Footer({ app }: { readonly app: AppController }) {
       <span class="cs-status" title="Zoom">
         {Math.round(app.zoom.value * 100)}%
       </span>
-      {saveState.value && <span class="cs-status">{saveState.value}</span>}
       {menu && (
         <SheetMenu
           x={menu.x}

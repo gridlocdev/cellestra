@@ -133,15 +133,6 @@ export function saveStateText(modified: boolean, hasFile: boolean, savedAt: Date
   return savedAt ? `Saved ${clockTime(savedAt)}` : 'Saved';
 }
 
-/**
- * The short save state beside the workbook's name: "Not saved" while it has no file (new, or named
- * but never saved), "Edited" for changes to a file, "Saved" for a file with none.
- */
-export function titleSaveState(modified: boolean, hasFile: boolean): string {
-  if (!hasFile) return 'Not saved';
-  return modified ? 'Edited' : 'Saved';
-}
-
 /** The calculation-mode badge. */
 export function calculationBadge(mode: CalculationMode): string {
   return mode === 'manual' ? 'Manual' : 'Auto';

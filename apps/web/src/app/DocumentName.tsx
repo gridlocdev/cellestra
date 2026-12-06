@@ -1,10 +1,10 @@
 import { useRef, useState } from 'preact/hooks';
-import { splitFileName, titleSaveState } from '@cellestra/ui';
+import { saveStateText, splitFileName } from '@cellestra/ui';
 import type { AppController } from './controller.ts';
 
 /**
  * The workbook's name where the layout shows it, with its save state muted beside it ("Not saved",
- * "Edited", "Saved"), so a name is never taken for a save. Clicking the name, or Rename…, edits it
+ * "Edited", "Saved 10:42"), so a name is never taken for a save. It is the one place the state shows. Clicking the name, or Rename…, edits it
  * in place (PRD §6.1): Enter or leaving the field renames, Escape keeps the old name.
  */
 export function DocumentName({
@@ -16,7 +16,7 @@ export function DocumentName({
 }) {
   const s = app.session;
   const title = s.title.value;
-  const state = titleSaveState(s.modified.value, s.document.value !== null);
+  const state = saveStateText(s.modified.value, s.document.value !== null, s.savedAt.value);
   return (
     <>
       {app.renamingDocument.value ? (

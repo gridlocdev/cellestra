@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { FormulaBarDraft } from './formulaBarDraft.ts';
+import { Icon } from './Icon.tsx';
 import { formulaFieldFocused } from './formulaKeyPress.ts';
 import { insertLineBreak } from './lineBreak.ts';
 import { coarse, PLAIN_FIELD } from './touch.ts';
@@ -31,6 +32,8 @@ export function FormulaBar(props: {
   /** The grid's own cell editor is open; ✓ and ✕ then end that edit through `onGridEdit`. */
   readonly gridEditing?: boolean;
   readonly onGridEdit?: (commit: boolean) => void;
+  /** A text box is being typed into: on a touch screen ✓ (Done) ends it, as Esc does (PRD §6.9). */
+  readonly onTextDone?: (() => void) | null;
 }) {
   const draft = useRef<FormulaBarDraft | null>(null);
   draft.current ??= new FormulaBarDraft(props.content);
@@ -112,10 +115,12 @@ export function FormulaBar(props: {
           }
         }}
       />
-      {editing ? (
+      {coarse.value && props.onTextDone ? (
+        <EditButton label="Done" icon="check" onPress={props.onTextDone} />
+      ) : editing ? (
         <>
-          <EditButton label="Cancel Edit" glyph="✕" onPress={() => end(false)} />
-          <EditButton label="Enter" glyph="✓" onPress={() => end(true)} />
+          <EditButton label="Cancel Edit" icon="x" onPress={() => end(false)} />
+          <EditButton label="Enter" icon="check" onPress={() => end(true)} />
         </>
       ) : (
         <span class="cs-fx" aria-hidden="true">
@@ -170,7 +175,7 @@ export function FormulaBar(props: {
 }
 
 /** ✕ or ✓ beside the field. It takes no focus, so the editor and its on-screen keyboard stay put until it acts. */
-function EditButton(props: { readonly label: string; readonly glyph: string; readonly onPress: () => void }) {
+function EditButton(props: { readonly label: string; readonly icon: string; readonly onPress: () => void }) {
   return (
     <button
       type="button"
@@ -180,7 +185,7 @@ function EditButton(props: { readonly label: string; readonly glyph: string; rea
       onMouseDown={(e) => e.preventDefault()}
       onClick={props.onPress}
     >
-      <span aria-hidden="true">{props.glyph}</span>
+      <Icon name={props.icon} />
     </button>
   );
 }

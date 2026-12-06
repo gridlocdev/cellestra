@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gapBefore, stripDrop, stripItems } from '../src/components/SheetTabs.tsx';
+import { gapBefore, stripDrop, stripItems } from '../src/components/sheetStrip.ts';
 
 const groups = [
   { name: 'Q1', color: null, first: 1, last: 3 },

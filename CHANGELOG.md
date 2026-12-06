@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Finishing touches for a finger.** While you type in a text box on a phone, a ✓ in the formula bar finishes it and leaves the box selected. A tap on the sheet tab that's already showing opens its menu, so Rename, Colour and Delete are a tap away without knowing to hold. The save state now shows once, beside the workbook's name with the time of the save, instead of again in the status bar.
+
 - **Safer menus, and a command menu by your thumb.** Clear All, Delete Columns, Delete Rows, an object's Delete and Remove Table now come last in their menus, after a separator, and Replace All is a quiet button set apart from Find Next, greyed out until something matches. On a phone the command menu opens along the bottom with its search field at the foot, right on the keyboard. "Open from This Computer…" is now "Open from This Device…", and Settings no longer offers a Layout choice on a phone, where it did nothing, or tells you to press ⌘S.
 
 - **Dialogs fit a finger.** On a touch screen the rows in Open, Find and Tab Colour, every dialog field, and the chart panel's series, Pick on sheet and remove buttons are now a finger tall. Open drops its Open button there, which a tap on a file made pointless and which was always greyed out. The Name Box shows a whole column as `B:B` and a whole row as `2:2` instead of a cut-off `B1:B104`, Go To accepts them too, and a long object name ends in `…`.

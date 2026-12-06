@@ -602,6 +602,10 @@ input[type='number']::-webkit-inner-spin-button {
 .cs-edit-button:active {
   background: var(--cs-hover);
 }
+.cs-edit-button .cs-icon {
+  width: 20px;
+  height: 20px;
+}
 /* The formula keys above the on-screen keyboard (FormulaKeys.tsx): characters that scroll sideways, then
    the caret arrows, always in reach. */
 .cs-formula-keys {

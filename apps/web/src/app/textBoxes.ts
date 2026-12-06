@@ -209,7 +209,8 @@ export class SheetTextBoxes {
     // A press on the sheet, its tabs or the formula bar ends the edit (the ribbon and menus don't).
     const away = (e: PointerEvent) => {
       const target = e.target as Element | null;
-      if (!target || editor.element?.contains(target)) return;
+      // The formula bar's Done ends the edit itself, keeping the box selected.
+      if (!target || editor.element?.contains(target) || target.closest('.cs-edit-button')) return;
       if (target.closest(ENDS_EDITING)) this.end('away');
     };
     document.addEventListener('pointerdown', away, true);

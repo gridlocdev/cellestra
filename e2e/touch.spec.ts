@@ -192,6 +192,10 @@ test.describe('Phones and iPads', () => {
     await openApp(page);
   });
 
+  test('on an iPad, the save state shows once, beside the name', async ({ page }) => {
+    await expect(page.getByText('Not saved', { exact: true })).toHaveCount(1);
+  });
+
   test('on an iPad mini, Home shows the clipboard as icons so Bold and Alignment fit, and New goes back to Home', async ({
     page,
   }) => {
@@ -691,6 +695,31 @@ test.describe('Phones and iPads', () => {
     await expect(replaceAll).toHaveClass(/\bquiet\b/);
     await page.keyboard.type('Rent');
     await expect(replaceAll).toBeEnabled();
+  });
+
+  test('on a phone, ✓ in the formula bar finishes typing in a text box and keeps the box selected', async ({
+    page,
+  }) => {
+    await runCommand(page, 'Text Box');
+    const text = page.getByRole('textbox', { name: 'Text box text' });
+    await expect(text).toBeFocused();
+    await page.keyboard.type('Note');
+    const done = page.getByRole('button', { name: 'Done', exact: true });
+    expect((await box(done)).width).toBeGreaterThanOrEqual(44);
+    await done.tap();
+    await expect(text).toBeHidden();
+    await expect(done).toBeHidden();
+    await expect(page.locator('.cs-object[data-object="Text Box 1"]')).toHaveClass(/cs-object-selected/);
+    await expect(page.locator('.cs-object[data-object="Text Box 1"]')).toContainText('Note');
+  });
+
+  test('on a touch screen, a tap on the sheet tab already showing opens its menu', async ({ page }) => {
+    const tab = page.getByRole('tab', { name: 'Sheet1' });
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    await tab.tap();
+    const menu = page.getByRole('menu', { name: 'Sheet actions' });
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: /Rename/ })).toBeVisible();
   });
 
   test('on a touch screen, ✕ and ✓ end an edit in the cell or the bar, leaving the same cell active', async ({

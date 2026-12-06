@@ -83,7 +83,7 @@ Charts, text boxes, pictures and shapes sit over the grid as **objects**, each t
 
 A workbook has any number of sheets: **New Sheet**, **Rename Sheet…**, **Duplicate Sheet** and **Delete Sheet** manage them, **Tab Colour…** marks a sheet's tab with one of nine colours (kept in the file, and read from LibreOffice and Excel files), and **Go to Sheet…** jumps to one by name. With **Ask for a name for each new sheet** on in **Settings…**, a new sheet asks for its name first instead of being called `Sheet5`. **Freeze Panes** keeps header rows and columns in view, **Freeze First Column** keeps column A in view and leaves any frozen rows frozen, rows and columns can be hidden, resized and fitted with **Autofit Columns**, and **Zoom In** and **Zoom Out** change the view. Scrolled down inside a table, the column headers show the table's column titles in place of A, B, C. Text cut off by a filled neighbour (or its own merged cell) shows a small red chevron at the edge where it is cut.
 
-The status bar under the grid narrates the last edit ("Pasted A1:C4", "Inserted rows", "Undid Sort"), sums the selection, and shows the calculation mode (Auto or Manual), the zoom, and when the file was last saved ("Saved 14:05", or "Edited" once it has changed since).
+The status bar under the grid narrates the last edit ("Pasted A1:C4", "Inserted rows", "Undid Sort"), sums the selection, and shows the calculation mode (Auto or Manual) and the zoom. Beside the workbook's name, its save state says when the file was last saved ("Saved 14:05", or "Edited" once it has changed since).
 
 ## Sheet groups
 
