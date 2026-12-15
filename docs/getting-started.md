@@ -13,6 +13,8 @@ Get the desktop app from the [Releases page](https://github.com/gridlocdev/celle
 | Windows               | `Cellestra-…-win-x64.exe`   |
 | Linux                 | `Cellestra-….AppImage`      |
 
+The Mac app needs macOS 13 or later.
+
 The apps aren't signed by Apple or Microsoft yet, so the first launch needs one extra step:
 
 - **macOS** says Cellestra "can't be opened" or "is damaged". Open **System Settings > Privacy & Security**, scroll down, and click **Open Anyway** next to Cellestra. Or run this once after moving the app to Applications:

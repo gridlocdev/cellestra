@@ -30,7 +30,7 @@ void app.start();
 // Dev-only handle for poking at the app from the console.
 if (import.meta.env.DEV) Object.assign(globalThis, { cellestra: { app, catalog } });
 
-// ── Electron ────────────────────────────────────────────────────────────
+// ── The desktop app ─────────────────────────────────────────────────────
 const native = app.native;
 if (native) {
   // Menu accelerators fire before the page sees the key. In a text field, grid commands give the

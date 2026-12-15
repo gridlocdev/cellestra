@@ -20,3 +20,5 @@ soffice --headless --convert-to xlsx budget.ods   # then rename budget.xlsx to e
 ```
 
 `objects.ods` is the LibreOffice-made file from `scripts/make-libreoffice-objects.py`: a chart beside a small table, a text frame, a picture and a shape anchored to the page.
+
+`electron-profile/` is the part of a profile of Cellestra 1.1, the last version built on Electron, that the desktop app takes over on its first start: Chromium's storage with settings, three recent files and three recovery snapshots (a small one, one Chromium keeps as a separate file and one it compresses). That version made it itself, headless on a throwaway profile, with made-up paths under `/files/`. It can't be made again from this code, so don't edit it.

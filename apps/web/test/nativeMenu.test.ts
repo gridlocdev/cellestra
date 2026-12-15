@@ -20,7 +20,7 @@ describe('the native menu', () => {
     const send = (items: readonly NativeMenuItem[]) => menu.send(items);
 
     expect(send(nativeMenu(catalog))).toBe(true);
-    // The cursor moves but nothing the menu shows changes: Electron isn't asked to rebuild it.
+    // The cursor moves but nothing the menu shows changes: the app isn't asked to rebuild it.
     app.selection.select(3, 2);
     expect(send(nativeMenu(catalog))).toBe(false);
     expect(sent).toHaveLength(1);

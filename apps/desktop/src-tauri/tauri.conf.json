@@ -1,0 +1,44 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Cellestra",
+  "version": "../package.json",
+  "identifier": "dev.gridloc.cellestra",
+  "build": {
+    "frontendDist": "../../web/dist"
+  },
+  "app": {
+    "macOSPrivateApi": true,
+    "windows": []
+  },
+  "bundle": {
+    "active": true,
+    "category": "Productivity",
+    "copyright": "Copyright © 2026 Cellestra",
+    "icon": ["../build/icon.icns", "../build/icon.ico", "../build/icon.png"],
+    "targets": ["app", "dmg", "nsis", "appimage"],
+    "fileAssociations": [
+      {
+        "ext": ["ods"],
+        "name": "OpenDocument Spreadsheet",
+        "mimeType": "application/vnd.oasis.opendocument.spreadsheet",
+        "role": "Editor"
+      },
+      {
+        "ext": ["csv"],
+        "name": "CSV Document",
+        "mimeType": "text/csv",
+        "role": "Editor"
+      },
+      {
+        "ext": ["xlsx"],
+        "name": "Excel Workbook",
+        "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "role": "Viewer"
+      }
+    ],
+    "macOS": {
+      "minimumSystemVersion": "13.0",
+      "signingIdentity": "-"
+    }
+  }
+}

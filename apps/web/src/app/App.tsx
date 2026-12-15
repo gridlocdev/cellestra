@@ -285,7 +285,7 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
       const file = e.dataTransfer?.files[0];
       if (!file) return;
       e.preventDefault();
-      // Chromium can hand over a writable handle, so Save goes back to the dropped file. It must
+      // Chromium can hand over a writable handle, so Save goes back to the dropped file (the Mac app finds its path). It must
       // be asked for now: the DataTransfer is emptied once this handler returns.
       const item = e.dataTransfer.items[0] as
         (DataTransferItem & { getAsFileSystemHandle?: () => Promise<FileSystemHandle | null> }) | undefined;

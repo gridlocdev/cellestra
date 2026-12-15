@@ -63,17 +63,17 @@ build-web-nas:
 icons:
     ./scripts/make-icons.sh
 
-# Build the desktop app's main process and copy the web client into apps/desktop/out.
+# Build the desktop app for testing, with the web client inside (a debug build, not packaged).
 [group('build')]
 build-desktop: build-web
-    pnpm --filter @cellestra/desktop build
+    pnpm --filter @cellestra/desktop build:debug
 
 # Package the desktop app for this OS into apps/desktop/release (.dmg and .zip on macOS).
 [group('build')]
 package-desktop: build-web
     pnpm --filter @cellestra/desktop package
 
-# Package an unpacked app only (faster; for local testing).
+# Package the .app only (macOS, faster; for local testing).
 [group('build')]
 package-desktop-dir: build-web
     pnpm --filter @cellestra/desktop package --dir
@@ -166,7 +166,7 @@ run-docker tag="cellestra:latest":
 
 # ── Quality ───────────────────────────────────────────────────────────────
 
-# Everything CI checks: format, lint, typecheck, tests, build, and on a Mac the iOS app's Swift.
+# Everything CI checks: format, lint, typecheck, tests, build, the desktop app's Rust code, and on a Mac the iOS app's Swift.
 [group('quality')]
 check:
     pnpm check
@@ -220,7 +220,7 @@ soak runs="1000": build-web-nas
     FUZZ_RUNS=25 FUZZ_SEED_BASE=$base pnpm exec playwright test -c e2e/playwright.config.ts --project=web -g random --output=".e2e-soak/$base" || status=1
     exit $status
 
-# Start the built desktop app headless on a throwaway profile and check it shows a fixture workbook.
+# Desktop checks: the built app, headless, on throwaway profiles and fixture workbooks.
 [group('quality')]
 e2e-desktop: build-desktop
     pnpm exec playwright test -c e2e/playwright.config.ts --project=desktop
@@ -244,6 +244,7 @@ typecheck:
 [group('quality')]
 fmt:
     pnpm format
+    cd apps/desktop/src-tauri && cargo fmt
 
 # Check formatting without changing anything.
 [group('quality')]
@@ -277,7 +278,7 @@ setup:
 # Remove build output.
 [group('housekeeping')]
 clean:
-    rm -rf apps/web/dist apps/web/dist-nas apps/ios/dist apps/ios/www apps/desktop/out "{{ release }}" apps/desktop/node_modules/.cache/cellestra-dev .types-test .e2e-data .e2e-results .e2e-report .e2e-soak .types-e2e
+    rm -rf apps/web/dist apps/web/dist-nas apps/ios/dist apps/ios/www apps/desktop/src-tauri/target "{{ release }}" .types-test .e2e-data .e2e-results .e2e-report .e2e-soak .types-e2e
     find . -name '*.tsbuildinfo' -not -path '*/node_modules/*' -delete
 
 # Remove build output and every node_modules (run `just setup` after).

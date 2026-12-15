@@ -351,17 +351,17 @@ input[type='number']::-webkit-inner-spin-button {
   background: var(--cs-chrome);
   border-bottom: 1px solid var(--cs-border);
   min-height: 40px;
-  -webkit-app-region: drag;
+  --app-region: drag;
   user-select: none;
 }
 .cs-toolbar > * {
-  -webkit-app-region: no-drag;
+  --app-region: no-drag;
 }
 .cs-toolbar .cs-title {
   flex: 1;
   font-weight: 600;
   color: var(--cs-text-2);
-  -webkit-app-region: drag;
+  --app-region: drag;
   container-type: inline-size;
 }
 /* Squeezed between the buttons, the name keeps the room: the status bar shows the save state too. */
@@ -392,7 +392,7 @@ input[type='number']::-webkit-inner-spin-button {
   min-width: 0;
   height: 32px;
   overflow: hidden;
-  -webkit-app-region: no-drag;
+  --app-region: no-drag;
 }
 .cs-toolbar-items > * {
   flex: none;
@@ -401,9 +401,9 @@ input[type='number']::-webkit-inner-spin-button {
 .cs-toolbar-fill {
   flex: 1;
   align-self: stretch;
-  -webkit-app-region: drag;
+  --app-region: drag;
 }
-/* macOS (Electron, titleBarStyle 'hidden'): the window controls sit in this 28px row, left. */
+/* The Mac app, whose title bar is the page's own: the window controls sit in this 28px row, left. */
 .cs-titlebar {
   display: flex;
   align-items: center;
@@ -412,7 +412,7 @@ input[type='number']::-webkit-inner-spin-button {
   flex: none;
   padding: 0 78px;
   background: var(--cs-chrome);
-  -webkit-app-region: drag;
+  --app-region: drag;
   user-select: none;
 }
 .cs-titlebar .cs-title {
@@ -439,7 +439,7 @@ input[type='number']::-webkit-inner-spin-button {
   white-space: nowrap;
   vertical-align: middle;
   cursor: text;
-  -webkit-app-region: no-drag;
+  --app-region: no-drag;
 }
 @media (hover: hover) {
   .cs-doc-name:hover {
@@ -456,7 +456,7 @@ input[type='number']::-webkit-inner-spin-button {
   max-width: 100%;
   min-width: 0;
   vertical-align: middle;
-  -webkit-app-region: no-drag;
+  --app-region: no-drag;
 }
 .cs-doc-rename input {
   min-width: 6em;

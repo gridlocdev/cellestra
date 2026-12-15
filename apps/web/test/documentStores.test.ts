@@ -41,7 +41,7 @@ const ref = (store: DocumentRef['store'], extra: Partial<DocumentRef> = {}): Doc
 });
 
 describe('DocumentStores', () => {
-  it('opens and saves new files through Electron first, then the NAS, then this computer', () => {
+  it('opens and saves new files through the desktop app first, then the NAS, then this computer', () => {
     expect(stores({ native: true, nasAvailable: true }).primary).toBeInstanceOf(NativeStore);
     const nas = stores({ nasAvailable: true }).primary;
     expect(nas).not.toBeInstanceOf(NativeStore);

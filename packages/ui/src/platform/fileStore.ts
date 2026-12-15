@@ -3,7 +3,7 @@ import type { NasEntry, NasRoot } from './nasStore.ts';
 
 /**
  * Where a document lives. The UI only ever talks to a FileStore; it never knows whether bytes came
- * from the browser, the NAS server, or Electron's native file system.
+ * from the browser, the NAS server, or the desktop app's native file system.
  */
 export type StoreKind = 'browser' | 'nas' | 'native';
 
@@ -70,7 +70,7 @@ export interface FileStore {
 }
 
 /**
- * How Open and Save As ask the user for a file. The browser and Electron stores have their own
+ * How Open and Save As ask the user for a file. The browser and desktop stores have their own
  * pickers; the NAS has none (the app shows its own folder dialog), so it is not one.
  */
 export interface FilePicker {

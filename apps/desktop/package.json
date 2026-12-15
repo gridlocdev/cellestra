@@ -5,16 +5,16 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "Cellestra desktop app (Electron).",
-  "main": "out/main.js",
+  "description": "Cellestra desktop app (Tauri).",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node scripts/copy-web.mjs",
-    "start": "pnpm build && node scripts/start.mjs",
-    "package": "pnpm build && electron-builder --config electron-builder.yml"
+    "tauri": "tauri",
+    "build:debug": "tauri build --debug --no-bundle",
+    "start": "tauri dev --no-watch",
+    "package": "node scripts/package.mjs",
+    "check": "cd src-tauri && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked"
   },
   "devDependencies": {
     "@cellestra/web": "workspace:*",
-    "electron": "45.2.3",
-    "electron-builder": "26.18.0"
+    "@tauri-apps/cli": "2.13.1"
   }
 }

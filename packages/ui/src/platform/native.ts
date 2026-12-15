@@ -1,4 +1,4 @@
-// Mirrors apps/desktop/src/bridge.ts — the preload exposes this as `window.cellestraNative`. The iOS app's bridge
+// What the desktop app's bridge (apps/desktop/src-tauri/src/bridge.js) puts in the page as `cellestraNative`. The iOS app's bridge
 // script (apps/ios/src/main.ts) puts one in place too, with the folder calls below.
 export interface NativeFile {
   readonly path: string;
@@ -110,6 +110,11 @@ export interface CellestraNative {
    */
   captureKeys?(on: boolean): void;
   onCapturedKey?(cb: (key: CapturedKey) => void): () => void;
+  /**
+   * The path of the file with this name that was just dropped on the page, so Save goes back to it; null when
+   * there is none. Optional: macOS only.
+   */
+  droppedPath?(name: string): Promise<string | null>;
   onCommand(cb: (id: string) => void): () => void;
   onOpenFile(cb: (path: string) => void): () => void;
   onCloseRequested(cb: () => void): () => void;
@@ -127,7 +132,7 @@ export function onIos(native: { readonly platform?: string } | null): boolean {
   return native?.platform === 'ios';
 }
 
-/** The Electron (or iOS) bridge, or null in a plain browser. */
+/** The desktop app's (or iOS app's) bridge, or null in a plain browser. */
 export function nativeBridge(): CellestraNative | null {
   return (globalThis as { cellestraNative?: CellestraNative }).cellestraNative ?? null;
 }

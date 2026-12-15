@@ -1,8 +1,10 @@
 node_modules/
 dist/
 dist-nas/
-out/
 release/
+# The desktop app's Rust build, and the schemas Tauri writes.
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
 *.tsbuildinfo
 .DS_Store
 coverage/

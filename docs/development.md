@@ -1,10 +1,10 @@
 # Development
 
-Cellestra is TypeScript in a pnpm workspace: a pure `.ods` and formula engine, Preact and `@preact/signals` for the UI, Vite for the web build, Electron for the desktop app, and a dependency-free Node server and CLI that run straight from source with Node's type stripping. The rules in `AGENTS.md` at the repository root apply to everyone working on it, and the code layout and its layer rules are in [architecture.md](architecture.md). The product spec is [plans/prd.md](plans/prd.md).
+Cellestra is TypeScript in a pnpm workspace: a pure `.ods` and formula engine, Preact and `@preact/signals` for the UI, Vite for the web build, a small Rust program around the system's web view ([Tauri](https://tauri.app)) for the desktop app, and a dependency-free Node server and CLI that run straight from source with Node's type stripping. The rules in `AGENTS.md` at the repository root apply to everyone working on it, and the code layout and its layer rules are in [architecture.md](architecture.md). The product spec is [plans/prd.md](plans/prd.md).
 
 ## Getting set up
 
-You need Node 22.18 or later, pnpm (through `corepack enable`) and [just](https://github.com/casey/just). Run `just` on its own to list every recipe.
+You need Node 22.18 or later, pnpm (through `corepack enable`) and [just](https://github.com/casey/just). Run `just` on its own to list every recipe. The desktop app also needs [Rust](https://rustup.rs) 1.94 or newer and [what Tauri needs on your system](https://tauri.app/start/prerequisites/).
 
 ```bash
 just setup         # corepack enable, then pnpm install
@@ -21,7 +21,7 @@ just cli --help    # the cellestra CLI from source (any arguments)
 ## Checking your work
 
 ```bash
-just check        # everything CI checks: Prettier, ESLint, tsc -b, Vitest, the build, and on a Mac the iOS app's Swift
+just check        # everything CI checks: Prettier, ESLint, tsc -b, Vitest, the build, the desktop app's Rust code, and on a Mac the iOS app's Swift
 just test         # the tests once; narrow with a file or -t "name"
 just test-watch   # the tests in watch mode
 just lint         # ESLint
@@ -77,16 +77,17 @@ The server is configured only through environment variables, listed in [Getting 
 ## Building and packaging the desktop app
 
 ```bash
-just build                # the web client and the desktop app
+just build                # the web client and the iOS app's web content
 just build-web            # the web client only, into apps/web/dist
 just build-web-nas        # the web client with NAS open and save, into apps/web/dist-nas
-just build-desktop        # the desktop app only, into apps/desktop/out
+just build-desktop        # the desktop app for testing (a debug build, not packaged)
 just package-desktop      # a .dmg and .zip (macOS), AppImage (Linux) or installer (Windows) in apps/desktop/release
-just package-desktop-dir  # an unpacked app only, faster for local testing
+just package-desktop-dir  # macOS: the .app only, faster for local testing
 just install-desktop      # macOS: package and install into /Applications
 ```
 
-- The package is signed ad hoc so it runs on Apple silicon. Swap the identity in `apps/desktop/electron-builder.yml` for a Developer ID to distribute it.
+- The package is signed ad hoc so it runs on Apple silicon. Swap `signingIdentity` in `apps/desktop/src-tauri/tauri.conf.json` for a Developer ID to distribute it.
+- The release build has no developer tools, and the channel the checks use (`checks.rs`) is compiled into debug builds only. To check a package, run `codesign --verify --deep --strict` on the app.
 - `just install-desktop` moves an existing copy to the Trash first. If Cellestra is running, a dialog asks to quit it, and it opens again after the install. It registers the installed copy with Launch Services, so it answers **Open With** for `.ods` and `.csv`.
 
 ### The app icon

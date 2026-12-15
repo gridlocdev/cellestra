@@ -27,7 +27,7 @@ export interface FolderDialogs {
 
 export interface DocumentStoresOptions {
   readonly browser: BrowserStore;
-  /** Electron's file system, or the iOS app's granted folders; null in a browser. */
+  /** The desktop app's file system, or the iOS app's granted folders; null in a browser. */
   readonly native: NativeStore | null;
   readonly nas: NasStore;
   /** Whether the NAS server answered, so Open and Save As go there. Read at each call. */
@@ -67,7 +67,7 @@ export class DocumentStores {
     return this.browser;
   }
 
-  /** Where Open and Save As go: Electron's file system (iOS: its folders), else the NAS, else this computer. */
+  /** Where Open and Save As go: the desktop app's file system (iOS: its folders), else the NAS, else this computer. */
   get primary(): FilePicker {
     if (this.native) return this.#nativePicker ?? this.native;
     return this.#nasAvailable() ? this.#nasPicker : this.browser;

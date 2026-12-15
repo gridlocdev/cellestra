@@ -2,7 +2,7 @@
   "name": "cellestra",
   "private": true,
   "type": "module",
-  "description": "Cellestra — an OpenDocument spreadsheet editor for the browser, the desktop (Electron), and a self-hosted NAS.",
+  "description": "Cellestra — an OpenDocument spreadsheet editor for the browser, the desktop (Tauri), and a self-hosted NAS.",
   "license": "MIT",
   "engines": {
     "node": ">=22.18"
@@ -15,7 +15,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "build": "pnpm -r --filter './apps/*' run build",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm --filter @cellestra/ios check:swift"
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm --filter @cellestra/desktop check && pnpm --filter @cellestra/ios check:swift"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

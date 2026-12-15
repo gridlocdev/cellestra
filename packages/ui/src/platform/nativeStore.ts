@@ -12,8 +12,8 @@ import {
 import type { NasEntry, NasRoot } from './nasStore.ts';
 
 /**
- * Files on disk through Electron's main process, or in the folders granted in the iOS app. Version = a hash of
- * the contents, checked again before each save. Electron has system dialogs for Open and Save As; on iOS the
+ * Files on disk through the desktop app, or in the folders granted in the iOS app. Version = a hash of
+ * the contents, checked again before each save. The desktop app has system dialogs for Open and Save As; on iOS the
  * app's own folder dialog lists the granted folders (`capabilities.browse`) and calls `open` or `saveNew`.
  */
 export class NativeStore implements FileStore, FilePicker, FolderStore {

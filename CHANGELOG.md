@@ -11,6 +11,7 @@
 
 ### Improvements
 
+- **A much smaller desktop app that uses less memory.** The Mac app is about 5 MB instead of 262 MB, because it uses the system's web view instead of bringing its own browser. Your settings, recent files and any work waiting to be recovered carry over.
 - **The command line keeps up with the app.** `cellestra fill` continues a series as the fill handle does (`1, 2` → `3`, `Jan` → `Feb`, `Item 1` → `Item 2`, dates by days or months); `--copy` repeats the source as before. `cellestra comment list`, `comment set` and `comment remove`, and the `comment` and `comment-remove` ops in `apply`, read and write comments; `get --json` shows a cell's comment and `diff` reports comments that changed.
 - **Percents and money stay numbers.** Typing `5%` stores 0.05 shown as `5%`, `$1249.50` stores the amount shown as `$1,249.50`, and `1,234` keeps its thousands separator, so formulas can use them; before, they were text and gave `#VALUE!`. CSV files open the same way.
 - **Formulas show their results in the right format.** A price times a quantity shows as money, the sum of a column of amounts shows as money, a date plus a number of days shows as a date, and `=TODAY()` shows a date, instead of a bare number such as `1157.8125`. This applies when a cell's format is still General, from the keyboard, AutoSum and the command line.
@@ -21,6 +22,9 @@
 
 ### Bugs fixed
 
+- **Safari: the keyboard works as in other browsers.** A button you click has the keyboard, Tab stops on buttons, and a sheet dragged within its group's list keeps the keyboard.
+- **Safari: Cut, Copy and Paste in the Edit menu work on cells** and aren't dimmed, and a copied chart's picture reaches the clipboard.
+- **Safari: the last sheet tab is shown whole** instead of cut off at the edge.
 - On a phone or iPad, tapping a cell, typing a short entry, tapping Enter and quickly tapping the same cell again no longer opens the cell for editing as if it were a double tap, which also kept a finger from dragging the fill square right after.
 - Clicking **Text box** on the ribbon shows that it worked: the button stays pressed and a note on the sheet says to drag out the box or click for the default size. Before, the only sign was a crosshair that showed once the pointer reached the cells.
 - Typing while a dialog such as **New Comment** is open on an iPhone or iPad no longer edits the cell behind it.

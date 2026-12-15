@@ -9,7 +9,7 @@ const key = (init: Partial<KeyboardEvent> & { key: string; code?: string }) =>
   ({ metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, code: '', ...init }) as KeyboardEvent;
 
 describe('shortcuts', () => {
-  it('formats per platform and for Electron', () => {
+  it('formats per platform and for the desktop menu bar', () => {
     const s = parseShortcut('mod+shift+k');
     expect(formatShortcut(s, true)).toBe('⇧⌘K');
     expect(formatShortcut(s, false)).toBe('Ctrl+Shift+K');

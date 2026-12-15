@@ -61,7 +61,7 @@ function setup(overrides: Partial<LifecycleHost> = {}) {
     primary: { saveAs: vi.fn(), pick: vi.fn() },
   } as unknown as DocumentStores;
   const native = { watch: vi.fn(), confirmClose: vi.fn(), cancelClose: vi.fn() };
-  /** Set `desktop.on` to run as the Electron app. */
+  /** Set `desktop.on` to run as the desktop app. */
   const desktop = { on: false };
   const errors: string[] = [];
   const host: LifecycleHost = {

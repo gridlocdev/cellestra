@@ -5,7 +5,7 @@ import type { DocumentStores } from './documentStores.ts';
 /** How a save ended: written, handed to the browser as a download, or not done. */
 export type SaveOutcome = 'saved' | 'downloaded' | false;
 
-/** The Electron calls the lifecycle makes: which file to watch, and the answer to a close request. */
+/** The desktop app's calls the lifecycle makes: which file to watch, and the answer to a close request. */
 export interface LifecycleNative {
   /** `ios` for the iOS app, which has no windows to close. */
   readonly platform?: string;
@@ -33,7 +33,7 @@ export interface LifecycleHost {
   readonly stores: DocumentStores;
   /** Seconds between an edit and its auto-save; 0 turns auto-save off. */
   readonly autoSaveSeconds: ReadonlySignal<number>;
-  /** Electron's bridge; null in a browser. Read at each call. */
+  /** The desktop app's bridge; null in a browser. Read at each call. */
   native(): LifecycleNative | null;
   readonly questions: LifecycleQuestions;
   /** Commit the open cell edit. False when the value was refused and the editor stays open. */

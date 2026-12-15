@@ -504,7 +504,7 @@ export class AppController {
     });
   }
 
-  /** Detect the NAS server (NAS builds only), wire Electron, offer crash recovery, open a file passed by the OS. */
+  /** Detect the NAS server (NAS builds only), wire the desktop app, offer crash recovery, open a file passed by the OS. */
   async start(): Promise<void> {
     try {
       if (!this.native) {
@@ -619,9 +619,12 @@ export class AppController {
     return this.lifecycle.open(() => this.browser.pick());
   }
 
-  /** Open a dropped file; with a File System Access handle it can be saved back in place. */
+  /** Open a dropped file; with a File System Access handle, or in the Mac app, it can be saved back in place. */
   openFile(file: File, handle?: Promise<FileSystemHandle | null>): Promise<void> {
+    const dropped = this.native?.droppedPath?.(file.name);
     return this.lifecycle.open(async () => {
+      const path = await dropped?.catch(() => null);
+      if (path && this.stores.native) return this.stores.native.openPath(path);
       const h = await handle?.catch(() => null);
       return this.browser.openFile(file, h?.kind === 'file' ? (h as FileSystemFileHandle) : undefined);
     });
@@ -745,7 +748,7 @@ export class AppController {
     return this.lifecycle.reloadFromStore(force, onlyIfClean);
   }
 
-  /** Electron noticed the file change on disk (see `DocumentLifecycle.externalChange`). */
+  /** The desktop app noticed the file change on disk (see `DocumentLifecycle.externalChange`). */
   externalChange(generation = this.session.generation): Promise<void> {
     return this.lifecycle.externalChange(generation);
   }
@@ -800,7 +803,7 @@ export class AppController {
     return true;
   }
 
-  /** Before closing the window (Electron): save, discard, or stay. */
+  /** Before closing the window (desktop app): save, discard, or stay. */
   requestClose(): Promise<void> {
     return this.lifecycle.requestClose();
   }
@@ -1961,7 +1964,7 @@ export class AppController {
       this.error(`Can’t open “${link.target}”.`);
       return true;
     }
-    // Electron's window-open handler sends web links to the system browser.
+    // The desktop app sends web links to the system browser.
     window.open(link.target, '_blank', 'noopener');
     return true;
   }

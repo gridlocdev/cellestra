@@ -536,7 +536,7 @@ export class DocumentLifecycle {
   }
 
   /**
-   * Electron noticed the file change on disk: reload silently when clean (unless the contents are
+   * The desktop app noticed the file change on disk: reload silently when clean (unless the contents are
    * the same), warn when dirty. While a save, a dialog or a cell edit is open it waits and tries
    * again; repeat events meanwhile fold into one.
    */
@@ -555,7 +555,7 @@ export class DocumentLifecycle {
 
   // ── Closing ───────────────────────────────────────────────────────────────
 
-  /** Before closing the window (Electron): save, discard, or stay. */
+  /** Before closing the window (desktop app): save, discard, or stay. */
   async requestClose(): Promise<void> {
     if (this.#closing) return;
     this.#closing = true;

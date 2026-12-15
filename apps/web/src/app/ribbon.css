@@ -63,7 +63,7 @@
     'top end'
     'tabs tabs';
   background: var(--rb-chrome);
-  -webkit-app-region: drag;
+  --app-region: drag;
 }
 
 .rb-top {
@@ -84,7 +84,7 @@
 .rb-top > *,
 .rb-tab,
 .rb-search {
-  -webkit-app-region: no-drag;
+  --app-region: no-drag;
 }
 
 .rb-end {

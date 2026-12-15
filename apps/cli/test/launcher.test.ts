@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { launchArgs } from '../src/infra/launcher.ts';
 
 describe('launchArgs', () => {
-  it('names the installed app by bundle ID, not by name, so the dev copy of Electron is never picked', () => {
+  it('names the installed app by bundle ID, not by name, which another app may share', () => {
     expect(launchArgs(null)).toEqual(['-b', 'dev.gridloc.cellestra']);
   });
 

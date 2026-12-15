@@ -561,7 +561,7 @@ below 5 seconds is treated as 5.
 
 ### 8.16 Command-line interface (`cellestra`)
 
-A second face on the same brain (`architecture.md` §1): the `cellestra` command makes Cellestra useful in scripts, CI, and build pipelines. It lives in `apps/cli`, uses the same packages as the app, and has **no Electron and no network**. Because it reuses the engine, `convert` shares the serializers, `eval` shares the formula engine, and `functions` reads the same `FunctionRegistry` as the app's autocomplete — so CLI output and GUI behaviour can't drift. Cell addressing matches the app (`Sheet1.B2`, ranges `Sheet1.A1:C10`; omit the sheet for the active/first one). No args, `-h`, or `--help` shows help.
+A second face on the same brain (`architecture.md` §1): the `cellestra` command makes Cellestra useful in scripts, CI, and build pipelines. It lives in `apps/cli`, uses the same packages as the app, and has **no desktop app and no network**. Because it reuses the engine, `convert` shares the serializers, `eval` shares the formula engine, and `functions` reads the same `FunctionRegistry` as the app's autocomplete — so CLI output and GUI behaviour can't drift. Cell addressing matches the app (`Sheet1.B2`, ranges `Sheet1.A1:C10`; omit the sheet for the active/first one). No args, `-h`, or `--help` shows help.
 
 **Baseline (the genuinely useful core):**
 - `convert <in> <out>` — `.ods ⇄ CSV`, both directions (`--from/--to`, `--sheet`, `--delimiter`).

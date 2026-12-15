@@ -1,13 +1,12 @@
 import { spawn } from 'node:child_process';
 import { CliError } from './errors.ts';
 
-/** The desktop app's bundle ID (`appId` in apps/desktop/electron-builder.yml). */
+/** The desktop app's bundle ID (`identifier` in apps/desktop/src-tauri/tauri.conf.json). */
 const BUNDLE_ID = 'dev.gridloc.cellestra';
 
 /**
- * Arguments for macOS `open`. The app is named by bundle ID: `open -a Cellestra` matches by name,
- * and can pick the development copy of Electron (also called Cellestra), which shows Electron's
- * default page when started without the app's path.
+ * Arguments for macOS `open`. The app is named by bundle ID: `open -a Cellestra` matches by name, which another app
+ * or an old copy may share.
  */
 export function launchArgs(path: string | null): string[] {
   return ['-b', BUNDLE_ID, ...(path === null ? [] : [path])];

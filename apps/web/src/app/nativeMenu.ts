@@ -20,7 +20,7 @@ const MENU_ORDER: readonly CommandGroup[] = [
   'Chart',
   'Help',
 ];
-/** Clipboard items use Electron roles so the page gets real copy/cut/paste events. */
+/** Clipboard items use roles so the page gets real copy/cut/paste events. */
 const ROLES: Record<string, string> = { 'edit.cut': 'cut', 'edit.copy': 'copy', 'edit.paste': 'paste' };
 /** Web-only commands. */
 const WEB_ONLY = new Set(['file.openLocal', 'file.download']);
@@ -95,7 +95,7 @@ export interface MenuSender {
 }
 
 /**
- * Electron rebuilds the whole menu bar for each menu it gets (and closes a menu that is open), so
+ * The desktop app rebuilds the whole menu bar for each menu it gets (and closes a menu that is open), so
  * moving the cursor around cells that enable the same commands must not reach it.
  */
 export function menuSender(send: (menu: readonly NativeMenuItem[]) => void): MenuSender {

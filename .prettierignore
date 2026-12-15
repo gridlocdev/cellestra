@@ -1,7 +1,9 @@
 dist
 dist-nas
-out
 release
+apps/desktop/src-tauri/gen
+apps/desktop/src-tauri/target
+e2e/fixtures/electron-profile
 pnpm-lock.yaml
 docs/plans/prd.md
 packages/ui/src/icons

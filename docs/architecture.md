@@ -1,6 +1,6 @@
 # Architecture
 
-Cellestra is one TypeScript code base with four hosts and a command line. The browser, the NAS server's client, the Electron app and the iOS app all run the same engine and UI. The only thing that differs between them is where files come from. The `cellestra` CLI runs the same engine in Node, without the UI.
+Cellestra is one TypeScript code base with four hosts and a command line. The browser, the NAS server's client, the desktop app and the iOS app all run the same engine and UI. The only thing that differs between them is where files come from. The `cellestra` CLI runs the same engine in Node, without the UI.
 
 ```
             ┌──────────────── apps/web (the app shell) ──────────────────────┐
@@ -12,8 +12,8 @@ Cellestra is one TypeScript code base with four hosts and a command line. The br
             │  WorkbookSession (undo, selection, dirty) · CommandCatalog     │
             │  FileStore ─┬─ BrowserStore  (File System Access / upload)     │
             │             ├─ NasStore      (fetch /api, ETag)                │
-            │             └─ NativeStore   (window.cellestraNative: Electron │
-            │                               IPC, or the iOS bridge script)   │
+            │             └─ NativeStore   (window.cellestraNative: desktop  │
+            │                               bridge, or the iOS bridge script)│
             └──────────────────────────────┬─────────────────────────────────┘
                                            │ imports
             ┌──────────────── packages/core (pure TS) ───────────────────────┐
@@ -27,7 +27,7 @@ Cellestra is one TypeScript code base with four hosts and a command line. The br
  apps/web      the app shell + Vite entry; static build with relative URLs (base './')
  apps/cli      the cellestra command line; imports packages/core only
  apps/server   node:http: static client + /api/{info,roots,list,file}
- apps/desktop  Electron main + sandboxed preload; loads apps/web build via app://
+ apps/desktop  a Rust program (Tauri) showing the apps/web build in the system's web view
  apps/ios      Capacitor app for iPhone and iPad: the apps/web build plus a bridge script
 ```
 
@@ -62,7 +62,7 @@ Cellestra is one TypeScript code base with four hosts and a command line. The br
 - **Objects.** Charts, text boxes and kept objects float over the canvas as DOM in `objects/ObjectLayer.tsx`, drawn at 100% inside `.cs-object-content` and scaled by the zoom, so a text box's point sizes are a fixed 4/3 px. A text box is edited in place by a `contenteditable` element that never edits itself: `TextBoxEditor` (`textBoxEditor.ts`) cancels every `beforeinput`, turns it into an `EditorInput` and runs it through `applyInput` (`textBoxInput.ts`, pure: typing, Enter, Shift+Enter, deletes, paste, the pending format, the editor's own undo), then redraws the DOM from the model and puts the DOM selection back. `textBoxDom.ts` maps a DOM point to a text position and back, and sanitises pasted HTML; both work on anything shaped like a DOM node, so they're tested without a browser. A composition (IME) is the one time the browser draws: its result is applied when it ends. In `apps/web`, `SheetTextBoxes` (`textBoxes.ts`) owns the edit session and turns it into one undo step with the height the text grew the box to.
 - **Focus.** `roving.ts` gives tab strips, the toolbar, menus and lists roving focus: the current item lives in a signal or component state, `rovingStep` moves it, and `rovingItem` makes it the only `Tab` stop with `data-focused`; DOM focus follows. `styles.css` turns off the browser's focus ring and draws focus in `--cs-focus` (`:focus-visible` on plain controls, `[data-focused]` in a group, an inset ring in text fields). `regions.ts` marks the parts of the window `F6` cycles through with `data-region` and focuses each one's `data-focused` item.
 - **State.** Signals hold the chrome state: selection, zoom, theme and a document version counter. The grid redraws whenever the version changes.
-- **Commands.** `CommandCatalog` is the one list of commands. The toolbar, ⌘K, the shortcut dispatcher and the Electron menu bar (sent over IPC) all read it. Shortcuts are written once as `mod+shift+k` and formatted for each platform.
+- **Commands.** `CommandCatalog` is the one list of commands. The toolbar, ⌘K, the shortcut dispatcher and the desktop menu bar all read it. Shortcuts are written once as `mod+shift+k` and formatted for each platform.
 - **Files.** `FileStore` has three implementations, and the UI only ever sees the interface. Stores with their own dialogs (browser, native) are also a `FilePicker` (`pick`, `saveAs`). In `apps/web`, `DocumentStores` chooses the store for a document and the picker for Open and Save As (native, then the NAS through the app's folder dialog, then the browser).
   - Conflict detection uses an ETag (NAS) or a SHA-256 hash of the file's contents (native), so an edit that keeps the size and mtime is still caught.
   - The server can't push changes, so while a NAS document is open the client polls its ETag with `HEAD /api/file` every 30 seconds (`ChangePoller`), and not while the tab is hidden. A new ETag on a document without local edits offers to reload it; with local edits it only warns, and the save then meets the server's `If-Match` check and the usual conflict dialog.
@@ -71,7 +71,7 @@ Cellestra is one TypeScript code base with four hosts and a command line. The br
 
 ## App shell (`apps/web`)
 
-- `App.tsx` lays out the ribbon, grid, formula bar, sheet tabs and dialogs. `AppController` owns the open document, saving, autosave and the dialogs' state. `commands.ts` builds the command catalog from the controller, and `nativeMenu.ts` sends it to the Electron menu bar.
+- `App.tsx` lays out the ribbon, grid, formula bar, sheet tabs and dialogs. `AppController` owns the open document, saving, autosave and the dialogs' state. `commands.ts` builds the command catalog from the controller, and `nativeMenu.ts` sends it to the desktop menu bar.
 - `DocumentLifecycle` opens, saves, auto-saves, reloads and closes the open document. The rules for saving are a table in `saveChart.ts`; the lifecycle keeps the state, runs the writes, reads and questions the table asks for, and sends their results back as events.
 
 ### The save chart
@@ -157,22 +157,28 @@ stateDiagram-v2
 
 ## Desktop (`apps/desktop`)
 
-- **Isolation.** The renderer runs with `sandbox`, `contextIsolation` and no Node.
-- **Fuses.** Packaging flips Electron's fuses (`electronFuses` in `electron-builder.yml`) before signing: no `ELECTRON_RUN_AS_NODE`, no `NODE_OPTIONS`, no `--inspect` flags, and only the integrity-checked `app.asar` loads. File protocol privileges stay at Electron's default, because printing loads a temporary `file://` page. So no other program can reuse the signed binary as a Node.js runtime.
-- **Key lookup.** While Keyboard Shortcuts looks up keys, `before-input-event` holds key-downs back from the menu bar and sends them to the page (`keyCapture.ts`). Escape always goes through and ends the capture, as do the window losing focus, a navigation and a renderer crash.
-- **Bridge.** The preload exposes exactly one object, `window.cellestraNative`. Its contract is in `bridge.ts` and is mirrored in `packages/ui/src/platform/native.ts`.
-- **Loading.** The UI loads from `app://cellestra/`, a privileged standard scheme backed by `out/web`. Navigation away from it is blocked, and links open in the system browser.
-- **Main process.** It handles open and save dialogs, atomic saves with a content-hash conflict check, the native menu (built from the renderer's catalog), document state (title, the edited dot, represented file), the close guard, the external-change watcher, recent documents, and file associations through `open-file` and argv.
-- **Bridge checks.** Every IPC call must come from an `app://cellestra/` frame. The renderer may only read, save and watch `.ods`/`.csv`/`.tsv` paths the user handed over (a dialog, `open-file`, argv, or an earlier open, kept in `granted-files.json` under userData); any other path asks the user first.
-- **Menus.** The menu bar is the renderer's catalog plus the platform's standard menus: the app menu (macOS, with Quit), a Window menu (Minimize, Zoom, and Bring All to Front on macOS) and, on Windows and Linux, Quit at the end of File. File › Close (`⌘W`) runs the same unsaved-changes prompt as closing the window.
-- **Closing.** The preload acknowledges a close request at once. If no ack arrives within 3 s, or the renderer is unresponsive, the user may force the close; a crashed renderer closes without asking. Cmd+Q quits after the unsaved-changes prompt, and a cancelled prompt cancels the quit.
-- **LibreOffice locks.** Opening a file also reads a `.~lock.<name>#` beside it, if there is one, and hands its text to the renderer, which warns who has the file open. Lock files are only read, never written or removed.
-- **Watcher.** It watches the file's folder (filtered by name, debounced), so it survives atomic replaces, and ignores mtimes it wrote itself.
+The desktop app is a small Rust program ([Tauri](https://tauri.app)) that shows the built web client in the system's web view: WebKit on macOS and Linux, WebView2 on Windows. The web client is compiled into it, and the page can't leave it; links open in the browser. The code is in `apps/desktop/src-tauri/src`.
+
+- **Bridge.** `bridge.js` runs in the page before its own scripts and provides exactly one object, `window.cellestraNative`. Its contract is `packages/ui/src/platform/native.ts`. The page can call only the commands listed in `main.rs`: it has no Tauri capabilities, so Tauri's own commands (files, shell, windows) are refused.
+- **Files.** `documents.rs` has the page's file calls and `files.rs` the rules: atomic saves, a conflict check by a hash of the contents, renames that never replace a file. The page may only read, save, rename and watch paths the user handed over (a dialog, a file opened or dropped, the command line, or an earlier open, kept in `granted-files.json` in the profile). Reading any other spreadsheet asks the user first; writing one is refused.
+- **Opening from outside.** A double-click, `open -a` or a drop on the Dock icon arrives as an event on macOS, perhaps before the page has loaded or while the app has no window, and as arguments on Windows and Linux, where a second start hands them to the first. Files wait until the page can open them.
+- **Dropped files.** A web page only learns a dropped file's name. On macOS the app looks up its path on the drag clipboard, so Save goes back to the file. On Windows the web view hands the page the file itself, and on Linux Save asks where.
+- **Clipboard.** On macOS the bridge reads and writes the clipboard through the app: the web view would ask with a bubble before each read, and allow a write only right after a click or a key.
+- **Menus.** `menu.rs` puts the platform's standard menus around the page's catalog: the app menu (macOS, with Quit), a Window menu (Minimize, Zoom, and Bring All to Front on macOS) and, on Windows and Linux, Quit at the end of File. File › Close (`⌘W`) runs the same unsaved-changes prompt as closing the window.
+- **Key lookup.** While Keyboard Shortcuts looks up keys on a Mac, `key_capture.rs` gives key presses straight to the page, past the menu bar. Escape ends it there too, as do the window losing focus and a page that loads again.
+- **Title bar.** On macOS the page's top row is the title bar. Styles mark what drags the window with `--app-region`, the bridge turns a press there into a drag, and `mac.rs` keeps the traffic lights in the middle of it.
+- **Closing.** The bridge answers a close request at once. If no answer arrives within 3 s, the user may force the close. `⌘Q`, Quit in the Dock and logging out all ask about unsaved changes first, and a cancelled prompt cancels the quit. When the app ends with its window, the window is hidden for a second first, so what the page stored last reaches the disk.
+- **A page that dies.** When the page's process ends, the page loads again and offers the last recovery snapshot.
+- **LibreOffice locks.** Opening a file also reads a `.~lock.<name>#` beside it, if there is one, and hands its text to the page, which warns who has the file open. Lock files are only read, never written or removed.
+- **Watcher.** `watch.rs` watches the file's folder, so it survives atomic replaces, and changes the app made itself are ignored.
+- **Printing.** On macOS `print.rs` lays the print document out in a hidden web view that runs no scripts, for the system's print dialog or a PDF. On Windows and Linux the page prints from a frame, as in a browser.
+- **The old app's data.** `electron_import.rs` takes over, once, what versions up to 1.1 kept in Chromium's storage: settings, recent files and recovery snapshots. The old files are left as they are.
+- **Checks.** `--headless` (or `CELLESTRA_HEADLESS=1`) runs with no window or Dock icon, on a throwaway profile unless `CELLESTRA_USER_DATA` names one. Dialogs and links are recorded instead of shown, and such a run never meets the app you have open. A debug build then also has a clipboard of its own and answers requests on stdin (`checks.rs`); `e2e/desktopApp.ts` drives it, because Playwright can't attach to the system's web view.
 - **App icon.** The source is `assets/icon.svg` (a 1024 canvas on Apple's icon grid). `just icons` renders it with Inkscape into `apps/desktop/build/icon.icns`, `icon.ico` and `icon.png`. Those files are committed, so packaging doesn't need Inkscape.
 
 ## iOS (`apps/ios`)
 
-The iOS app wraps the unchanged web build with Capacitor. Nothing in `packages/ui` or `apps/web` is built for it: a small classic script, `cellestra-ios-bridge.js`, runs before the client's module script and puts a `window.cellestraNative` in place, so the client picks its `NativeStore` as it does in Electron. `onIos(native)` (from `packages/ui`) is checked in the few places where the iOS app behaves like a browser rather than a desktop window.
+The iOS app wraps the unchanged web build with Capacitor. Nothing in `packages/ui` or `apps/web` is built for it: a small classic script, `cellestra-ios-bridge.js`, runs before the client's module script and puts a `window.cellestraNative` in place, so the client picks its `NativeStore` as it does in the desktop app. `onIos(native)` (from `packages/ui`) is checked in the few places where the iOS app behaves like a browser rather than a desktop window.
 
 - **Build.** `vite build` makes the bridge one IIFE file from `src/main.ts`, taking only constants and the scheduler from `packages/ui`. `scripts/assemble.mjs` copies `apps/web/dist` into `www/` and adds the bridge's `<script>` before the first module script. `cap sync ios` copies `www/` into the Xcode project in `ios/`. The web build's CSP (`script-src 'self'`) already allows the bridge.
 - **Folders, not paths.** iOS has no open or save dialog for arbitrary paths. The user adds folders through the Files picker (iCloud Drive, On My iPhone, another provider) with **Add Folder…** in the app's own Open dialog, the same `NasBrowser` dialog the NAS uses. `NativeStore.capabilities.browse` is true when the bridge has `listFolder`, and `DocumentStores.primary` then sends Open and Save As through `folderPicker`, as it does for the NAS. The app's Documents folder shows in the Files app as On My iPhone › Cellestra (`UIFileSharingEnabled`); the plugin always lists it first under the key `/Cellestra`, since its path changes when the app is reinstalled or updated, and marks a picked folder that is the same folder as `own` so the dialog lists it once.

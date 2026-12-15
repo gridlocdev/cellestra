@@ -12,8 +12,9 @@ export default tseslint.config(
     ignores: [
       '**/dist/**',
       '**/dist-nas/**',
-      '**/out/**',
       '**/release/**',
+      'apps/desktop/src-tauri/gen/**',
+      'apps/desktop/src-tauri/target/**',
       '**/.types/**',
       '.types-test/**',
       '.types-e2e/**',
@@ -37,7 +38,7 @@ export default tseslint.config(
   },
   {
     // Typed rules: every promise is handled, and a switch over a union names every case.
-    files: ['packages/*/src/**/*.{ts,tsx}', 'apps/*/src/**/*.{ts,tsx,cts}'],
+    files: ['packages/*/src/**/*.{ts,tsx}', 'apps/*/src/**/*.{ts,tsx}'],
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
     rules: {
       '@typescript-eslint/no-floating-promises': 'error',
@@ -49,12 +50,36 @@ export default tseslint.config(
     },
   },
   {
+    // Runs in the desktop app's page, before its own scripts. `__HOST__` is filled in by the app.
+    files: ['apps/desktop/src-tauri/src/bridge.js'],
+    languageOptions: {
+      globals: Object.fromEntries(
+        [
+          '__HOST__',
+          'addEventListener',
+          'atob',
+          'Blob',
+          'Clipboard',
+          'console',
+          'Element',
+          'FileReader',
+          'getComputedStyle',
+          'indexedDB',
+          'localStorage',
+          'sessionStorage',
+          'TextDecoder',
+          'TextEncoder',
+        ].map((name) => [name, 'readonly']),
+      ),
+    },
+  },
+  {
     // Build scripts run in Node.
     files: ['**/scripts/**/*.mjs'],
     languageOptions: { globals: { console: 'readonly', process: 'readonly', URL: 'readonly' } },
   },
   {
-    // The engine must stay portable: browser, worker, Node, Electron renderer. Its tests run in Node.
+    // The engine must stay portable: browser, worker, Node, the desktop app's web view. Its tests run in Node.
     files: ['packages/core/src/**/*.ts', 'packages/charts/src/**/*.ts'],
     rules: {
       'no-restricted-globals': ['error', 'window', 'document', 'navigator', 'localStorage', 'process'],
