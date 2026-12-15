@@ -1,6 +1,7 @@
 import { Argb, type ArgbColor } from '@cellestra/core';
 import { useSignal, type Signal } from '@preact/signals';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { after } from '../schedule.ts';
 import type { SheetGroupView } from '../session/workbookSession.ts';
 import {
   gapBefore,
@@ -401,6 +402,7 @@ function GroupList(props: {
   );
   const position = Math.min(focus, count); // `count` is the Add row
   const list = useRef<HTMLDivElement>(null);
+  const focusRow = () => list.current?.querySelector<HTMLElement>('[data-focused]')?.focus();
   const { onClose, anchor } = props;
   const rect = anchor.getBoundingClientRect();
   const color = (i: number) => props.colors?.[i] ?? group.color;
@@ -452,6 +454,10 @@ function GroupList(props: {
           // The keyboard follows the dragged row, not the place it left.
           setFocus(to);
           props.onPlaceInGroup(group.first + dragging, to);
+          // Safari takes the focus from a row that moves without saying so (no `focusout`).
+          after(0, () => {
+            if (document.activeElement === document.body) focusRow();
+          });
         }}
         // A click anywhere else closes the list: it takes the focus away. Its group tab toggles it, and
         // a row's right-click menu keeps the focus here.
@@ -462,8 +468,7 @@ function GroupList(props: {
           const from = e.target as HTMLElement;
           queueMicrotask(() => {
             // The focused row went away (its sheet left the group): stay open, on the current row.
-            if (!to && !from.isConnected && list.current?.isConnected)
-              list.current.querySelector<HTMLElement>('[data-focused]')?.focus();
+            if (!to && !from.isConnected && list.current?.isConnected) focusRow();
             else onClose(false);
           });
         }}

@@ -203,6 +203,29 @@ test.describe('Accessibility', () => {
     await expect(dialog).toBeHidden();
     await expect(page.getByRole('grid', { name: 'Spreadsheet' })).toBeFocused();
   });
+
+  test('a clicked button has the keyboard, so Space presses it again', async ({ page }) => {
+    await runCommand(page, 'Keyboard Shortcuts');
+    const dialog = page.getByRole('dialog', { name: 'Keyboard Shortcuts' });
+    await dialog.getByRole('button', { name: 'Look Up a Key…' }).click();
+    await expect(dialog.getByRole('button', { name: 'Stop' })).toBeFocused();
+  });
+
+  test('Cut, Copy and Paste are there for cells, and left to the browser in a field', async ({ page }) => {
+    // Safari asks with these events before it offers them; an event nobody cancels means no.
+    const offered = () =>
+      page.evaluate(() =>
+        ['beforecut', 'beforecopy', 'beforepaste'].map(
+          (ask) =>
+            !document.activeElement!.dispatchEvent(new Event(ask, { bubbles: true, cancelable: true })),
+        ),
+      );
+    await page.getByRole('grid', { name: 'Spreadsheet' }).focus();
+    expect(await offered()).toEqual([true, true, true]);
+    await contents(page).focus();
+    expect(await offered()).toEqual([false, false, false]);
+  });
+
   test('no control shows the browser’s own focus ring, and each one shows the app’s', async ({ page }) => {
     await openFile(page, 'budget.ods');
     const rings = () =>

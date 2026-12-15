@@ -5,7 +5,7 @@
 //
 // The grid draws on a canvas, so a cell is read the way a keyboard user reads it: go to it with the Name Box,
 // then read the formula bar.
-import { expect, test as base, type Locator, type Page } from '@playwright/test';
+import { expect, test as base, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { NOW, seedData } from './server.ts';
 
 export { expect };
@@ -101,6 +101,12 @@ export async function hold(page: Page, target: Locator | { x: number; y: number 
 /** Whether the page runs in Chromium, the one browser where Playwright can drive touches beyond a tap. */
 export function isChromium(page: Page): boolean {
   return page.context().browser()?.browserType().name() === 'chromium';
+}
+
+/** Let the page read and write the clipboard, which is the browser's own in a headless run. WebKit asks only about reading. */
+export async function allowClipboard(context: BrowserContext): Promise<void> {
+  const chromium = context.browser()?.browserType().name() === 'chromium';
+  await context.grantPermissions(chromium ? ['clipboard-read', 'clipboard-write'] : ['clipboard-read']);
 }
 
 /** A finger's pointer event at `point`, sent to whatever is there. */

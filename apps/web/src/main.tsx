@@ -5,6 +5,7 @@ import '@cellestra/ui/styles.css';
 import { App } from './app/App.tsx';
 import { closeTopLayer, openLayers } from './app/back.ts';
 import { buildCommands } from './app/commands.ts';
+import { focusableButtons } from './app/controlFocus.ts';
 import { AppController } from './app/controller.ts';
 import { menuSchedule, menuSender, nativeMenu, watchMenuInputs } from './app/nativeMenu.ts';
 
@@ -13,6 +14,8 @@ const MENU_SETTLE_MS = 100;
 
 const app = new AppController();
 const catalog = buildCommands(app);
+// An iPhone or iPad has no mouse, and its buttons must not take the keyboard from a field.
+if (!onIos(app.native)) focusableButtons();
 
 render(<App app={app} catalog={catalog} />, document.getElementById('app')!);
 // A phone's on-screen keyboard: the app fills what it leaves showing (PRD §6.9).

@@ -1,7 +1,7 @@
 // Objects on a sheet (PRD §8.21): selecting, moving, resizing, layering, the clipboard and the keyboard,
 // on objects.ods, a file LibreOffice made with a chart, a text frame, a picture and a shape.
 import type { Locator, Page } from '@playwright/test';
-import { expect, openApp, openFile, runCommand, save, test } from './fixtures.ts';
+import { allowClipboard, expect, openApp, openFile, runCommand, save, test } from './fixtures.ts';
 
 const nameBox = (page: Page) => page.getByRole('textbox', { name: 'Cell reference' });
 const object = (page: Page, name: string) => page.locator(`.cs-object[data-object="${name}"]`);
@@ -181,7 +181,7 @@ test.describe('Objects on a sheet', () => {
     page,
     context,
   }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await allowClipboard(context);
     await chart(page).click();
     const size = await box(chart(page));
     await page.keyboard.press('ControlOrMeta+KeyC');
@@ -209,7 +209,7 @@ test.describe('Objects on a sheet', () => {
     page,
     context,
   }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await allowClipboard(context);
     const note = page.getByRole('group', { name: 'Text box: Hello world' });
     await note.click({ position: { x: 4, y: 4 } });
     await page.keyboard.press('ControlOrMeta+KeyC');

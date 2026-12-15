@@ -231,6 +231,11 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
       e.preventDefault();
       app.paste(e.clipboardData?.getData('text/plain') ?? null);
     };
+    // With no text selected, Safari (and the Mac app's Edit menu) asks here whether there is something to cut or copy,
+    // or room to paste. Without an answer it dims the item and the key does nothing.
+    const onBefore = (e: Event) => {
+      if (!inField(e) && gridHasFocus()) e.preventDefault();
+    };
     // The browser's own ⌘Z undoes the last typing in any field, even one without focus (from a
     // dialog's button, say): it would put old text back into a hidden editor as a draft.
     const onHistory = (e: InputEvent) => {
@@ -241,12 +246,15 @@ export function App({ app, catalog }: { readonly app: AppController; readonly ca
     document.addEventListener('copy', onCopy);
     document.addEventListener('cut', onCopy);
     document.addEventListener('paste', onPaste);
+    const asks = ['beforecopy', 'beforecut', 'beforepaste'];
+    for (const ask of asks) document.addEventListener(ask, onBefore);
     return () => {
       removeEventListener('keydown', onKey);
       document.removeEventListener('beforeinput', onHistory, true);
       document.removeEventListener('copy', onCopy);
       document.removeEventListener('cut', onCopy);
       document.removeEventListener('paste', onPaste);
+      for (const ask of asks) document.removeEventListener(ask, onBefore);
     };
   }, [app, catalog]);
 

@@ -28,10 +28,16 @@ export default defineConfig({
   },
   projects: [
     { name: 'web', testIgnore: /desktop\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
+    // The engine of the desktop app on macOS (WKWebView) and Linux (WebKitGTK), and of every browser on an iPhone or
+    // iPad. Playwright's WebKit build, never the installed Safari.
+    {
+      name: 'webkit',
+      testIgnore: /desktop\.spec\.ts/,
+      // Its own screenshots: WebKit draws text its own way.
+      snapshotPathTemplate: '{testDir}/__screenshots__/webkit/{testFileName}/{arg}{ext}',
+      use: { ...devices['Desktop Safari'] },
+    },
     { name: 'desktop', testMatch: /desktop\.spec\.ts/ },
-    // iPhones and iPads run every browser on WebKit: the touch scenarios run there too, at each test's own
-    // phone or iPad size. Playwright's WebKit build, never the installed Safari.
-    { name: 'webkit', testMatch: /touch\.spec\.ts/, use: { browserName: 'webkit', deviceScaleFactor: 2 } },
   ],
   webServer: {
     command: `node ${SERVER_COMMAND.join(' ')}`,

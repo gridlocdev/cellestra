@@ -18,7 +18,14 @@ import {
   type ResolvedChart,
   type SheetObject,
 } from '@cellestra/core';
-import { CHART_TYPE_LABELS, chartPng, nextFrame, textBoxLabel, type SelectionState } from '@cellestra/ui';
+import {
+  after,
+  CHART_TYPE_LABELS,
+  chartPng,
+  nextFrame,
+  textBoxLabel,
+  type SelectionState,
+} from '@cellestra/ui';
 import { BASE_GRID_ZOOM, type AppController } from './controller.ts';
 
 /** How long arrow-key nudges keep merging into one undo step, in ms (PRD §8.21). */
@@ -310,7 +317,7 @@ export class SheetObjects {
     if (data) data.setData('text/plain', text);
     // The picture replaces the event's text a moment later, with the text again beside it.
     const chart = objects.find((o): o is ChartObject => o.kind === 'chart');
-    const pictured = chart !== undefined && this.#writeChart(text, chart);
+    const pictured = chart !== undefined && this.#writeChart(text, chart, data != null);
     if (!data && !pictured)
       void navigator.clipboard
         ?.writeText(text)
@@ -321,8 +328,9 @@ export class SheetObjects {
   /**
    * Put `text` and a PNG of `chart` on the system clipboard, where the browser can hold an image
    * there (Chromium, Safari, Firefox 127 on); false where it can't, so the caller writes the text.
+   * `inEvent`: a copy event is still writing its own text.
    */
-  #writeChart(text: string, chart: ChartObject): boolean {
+  #writeChart(text: string, chart: ChartObject, inEvent: boolean): boolean {
     const clipboard = navigator.clipboard as Clipboard | undefined;
     if (typeof ClipboardItem === 'undefined' || typeof clipboard?.write !== 'function') return false;
     if (typeof ClipboardItem.supports === 'function' && !ClipboardItem.supports('image/png')) return false;
@@ -333,9 +341,13 @@ export class SheetObjects {
       'text/plain': new Blob([text], { type: 'text/plain' }),
       'image/png': png,
     });
-    void clipboard
-      .write([item])
-      .catch((e: unknown) => console.warn('Could not put the chart on the clipboard as a picture', e));
+    const write = () =>
+      void clipboard
+        .write([item])
+        .catch((e: unknown) => console.warn('Could not put the chart on the clipboard as a picture', e));
+    // Safari gives up on a write when the clipboard changes under it, as it does when the event ends.
+    if (inEvent) after(0, write);
+    else write();
     return true;
   }
 

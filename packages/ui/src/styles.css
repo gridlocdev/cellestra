@@ -714,6 +714,8 @@ input[type='number']::-webkit-inner-spin-button {
   background: transparent;
   white-space: nowrap;
   color: var(--cs-text-2);
+  /* Safari scrolls by whole pixels, which would cut the end off a tab brought into view. */
+  scroll-margin-inline: 1px;
 }
 @media (hover: hover) {
   .cs-tab:hover {
