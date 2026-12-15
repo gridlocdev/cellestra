@@ -11,7 +11,7 @@
 
 ### Improvements
 
-- **A much smaller desktop app that uses less memory.** The Mac app is about 5 MB instead of 262 MB, because it uses the system's web view instead of bringing its own browser. Your settings, recent files and any work waiting to be recovered carry over.
+- **A much smaller desktop app.** The Mac app is about 5 MB instead of 262 MB, and takes a little over half the memory with an everyday workbook, because it uses the system's web view instead of bringing its own browser. Your settings, recent files and any work waiting to be recovered carry over.
 - **The command line keeps up with the app.** `cellestra fill` continues a series as the fill handle does (`1, 2` → `3`, `Jan` → `Feb`, `Item 1` → `Item 2`, dates by days or months); `--copy` repeats the source as before. `cellestra comment list`, `comment set` and `comment remove`, and the `comment` and `comment-remove` ops in `apply`, read and write comments; `get --json` shows a cell's comment and `diff` reports comments that changed.
 - **Percents and money stay numbers.** Typing `5%` stores 0.05 shown as `5%`, `$1249.50` stores the amount shown as `$1,249.50`, and `1,234` keeps its thousands separator, so formulas can use them; before, they were text and gave `#VALUE!`. CSV files open the same way.
 - **Formulas show their results in the right format.** A price times a quantity shows as money, the sum of a column of amounts shows as money, a date plus a number of days shows as a date, and `=TODAY()` shows a date, instead of a bare number such as `1157.8125`. This applies when a cell's format is still General, from the keyboard, AutoSum and the command line.
