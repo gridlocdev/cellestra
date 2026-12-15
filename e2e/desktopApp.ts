@@ -113,13 +113,9 @@ export class DesktopApp {
   /** The same without ⌘. */
   press = (code: number, letter: string) => this.request('key', `${code},${letter},plain`);
 
-  /** Chooses Cut, Copy or Paste in the Edit menu, as soon as the item is enabled (macOS only). */
+  /** Chooses Cut, Copy or Paste in the Edit menu (macOS only). */
   async edit(item: 'cut' | 'copy' | 'paste'): Promise<void> {
-    for (let tries = 0; tries < 50; tries++) {
-      if (await this.request('edit', item)) return;
-      await wait(100);
-    }
-    throw new Error(`${item} stays dimmed`);
+    if (!(await this.request('edit', item))) throw new Error(`${item} is dimmed`);
   }
 
   /** Puts `text` in a field the way typing does. */

@@ -238,12 +238,17 @@ fn key(app: &AppHandle, id: Value, arg: &str) {
     }
 }
 
-/// Chooses Cut, Copy or Paste in the Edit menu ("copy"). Answers whether the item was enabled; one that is dimmed does
-/// nothing. The web view works that out in the background, so the first answer may be an old one.
+/// Chooses Cut, Copy or Paste in the Edit menu ("copy"), some time after opening it. Answers whether the item was
+/// enabled; one that is dimmed does nothing. The web view says yes at once and dims the item when the page has answered.
 #[cfg(target_os = "macos")]
 fn edit(app: &AppHandle, id: Value, arg: &str) {
+    use objc2::rc::Retained;
     use objc2::{MainThreadOnly, msg_send, sel};
     use objc2_app_kit::{NSMenuItem, NSResponder};
+    use std::cell::RefCell;
+    thread_local! {
+        static ITEM: RefCell<Option<Retained<NSMenuItem>>> = const { RefCell::new(None) };
+    }
     let action = match arg {
         "cut" => sel!(cut:),
         "copy" => sel!(copy:),
@@ -251,8 +256,7 @@ fn edit(app: &AppHandle, id: Value, arg: &str) {
         _ => return answer(&id, Err("No such item.".into())),
     };
     let Some(window) = window::main(app) else { return answer(&id, Err("No window.".into())) };
-    let reply_id = id.clone();
-    let asked = window.with_webview(move |webview| {
+    let opened = window.with_webview(move |webview| {
         // SAFETY: Tauri hands over its WKWebView on the main thread, inside its window.
         let view = unsafe { &*webview.inner().cast::<objc2_web_kit::WKWebView>() };
         let responder: &NSResponder = view;
@@ -261,17 +265,26 @@ fn edit(app: &AppHandle, id: Value, arg: &str) {
         }
         let item = NSMenuItem::new(view.mtm());
         // SAFETY: the web view has these three actions and answers for them, as the menu bar asks it.
-        let enabled: bool = unsafe {
+        unsafe {
             item.setAction(Some(action));
-            msg_send![view, validateUserInterfaceItem: &*item]
-        };
-        if enabled {
-            // SAFETY: as above.
-            let _: () = unsafe { msg_send![view, performSelector: action, withObject: &*item] };
+            let enabled: bool = msg_send![view, validateUserInterfaceItem: &*item];
+            item.setEnabled(enabled);
         }
-        answer(&reply_id, Ok(json!(enabled)));
+        ITEM.set(Some(item));
     });
-    if let Err(e) = asked {
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    let reply_id = id.clone();
+    let chosen = window.with_webview(move |webview| {
+        // SAFETY: as above.
+        let view = unsafe { &*webview.inner().cast::<objc2_web_kit::WKWebView>() };
+        let item = ITEM.take().filter(|item| item.isEnabled());
+        if let Some(item) = &item {
+            // SAFETY: as above.
+            let _: () = unsafe { msg_send![view, performSelector: action, withObject: &**item] };
+        }
+        answer(&reply_id, Ok(json!(item.is_some())));
+    });
+    if let Err(e) = opened.and(chosen) {
         answer(&id, Err(e.to_string()));
     }
 }

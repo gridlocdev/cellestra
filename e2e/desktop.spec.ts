@@ -377,6 +377,9 @@ test.describe('Three ways to run it', () => {
 
     test('Cut, Copy and Paste in the Edit menu carry cells to and from other apps', async () => {
       await openBudget();
+      // With nothing selected as text, only the page can say that there is something to copy.
+      await app.edit('copy');
+      await expect.poll(async () => (await app.clipboard()).text).toBe('Month');
       await app.goTo('A1:B2');
       await app.edit('copy');
       await expect.poll(async () => (await app.clipboard()).text).toBe('Month\tRent\nJanuary\t1200');
