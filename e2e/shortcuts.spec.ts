@@ -300,6 +300,18 @@ test.describe('The keyboard', () => {
     await expect(heard(page)).toHaveText('H20, FALSE');
   });
 
+  test('Checkbox twice leaves an empty cell empty, and a ticked box keeps TRUE', async ({ page }) => {
+    await goTo(page, 'H20');
+    await runCommand(page, 'Checkbox');
+    await runCommand(page, 'Checkbox');
+    await holds(page, 'H20', '');
+    await runCommand(page, 'Checkbox');
+    await pressOn(page, 'H20', 'Space');
+    await expect(heard(page)).toHaveText('H20, TRUE');
+    await runCommand(page, 'Checkbox');
+    await holds(page, 'H20', 'TRUE');
+  });
+
   test('while typing, ↑ confirms and moves up, Tab and Shift+Tab move across', async ({ page }) => {
     await goTo(page, 'H20');
     await page.keyboard.type('up');

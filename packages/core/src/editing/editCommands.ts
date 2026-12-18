@@ -255,15 +255,40 @@ export const EditCommands = {
     return EditCommands.composite('Insert Checkbox', [style, fill]);
   },
 
-  /** Take the checkbox style off a range; the TRUE/FALSE values stay. */
+  /**
+   * Take the checkbox style off a range. An unticked box (FALSE, not a formula's result) goes back to an empty cell,
+   * so Checkbox twice leaves empty cells as they were; a ticked box keeps TRUE, so the ticks aren't lost.
+   */
   removeCheckboxes(workbook: Workbook, sheet: string, range: CellRange): EditCommand {
-    return EditCommands.applyStyle(
+    const unticked = (ws: Worksheet, row: number, column: number): boolean => {
+      const cell = ws.find(row, column);
+      return (
+        !!cell &&
+        cell.formula === null &&
+        cell.value.kind === 'boolean' &&
+        !cell.value.value &&
+        !!workbook.styles.get(ws.effectiveStyleId(row, column)).checkbox
+      );
+    };
+    const empty = CellSnapshotCommand.overRange(
+      'Remove Checkbox',
+      sheet,
+      (ws) => clampToUsed(ws, range),
+      (ws) => {
+        const clamped = clampToUsed(ws, range);
+        if (!clamped) return;
+        for (const [row, column] of ws.cellsIn(clamped))
+          if (unticked(ws, row, column)) ws.setValue(row, column, CellValue.empty);
+      },
+    );
+    const style = EditCommands.applyStyle(
       workbook,
       sheet,
       range,
       ({ checkbox: _, ...rest }) => rest,
       'Remove Checkbox',
     );
+    return EditCommands.composite('Remove Checkbox', [empty, style]);
   },
 
   // ---- Styling ----------------------------------------------------------

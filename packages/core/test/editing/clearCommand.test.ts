@@ -154,6 +154,40 @@ describe('clear commands', () => {
       expect(sheet.getValue(1, 1)).toEqual(CellValue.number(5));
     });
 
+    it('removing checkboxes empties the unticked ones and keeps the ticks', () => {
+      const { workbook, history, sheet } = setup();
+      sheet.setValue(2, 0, CellValue.number(5));
+      sheet.setValue(5, 5, CellValue.boolean(false));
+      const range = CellRange.parse('A1:A3');
+      history.execute(EditCommands.insertCheckboxes(workbook, sheet.name, range));
+      history.execute(EditCommands.setChecked(sheet.name, [[1, 0]], true));
+      history.execute(EditCommands.removeCheckboxes(workbook, sheet.name, range));
+      expect(sheet.getValue(0, 0)).toEqual(CellValue.empty);
+      expect(sheet.getValue(1, 0)).toEqual(CellValue.boolean(true));
+      expect(sheet.getValue(2, 0)).toEqual(CellValue.number(5));
+      expect(workbook.styles.get(sheet.effectiveStyleId(1, 0)).checkbox).toBeFalsy();
+      // A FALSE outside the range, or typed into a plain cell, is a value, not a box.
+      expect(sheet.getValue(5, 5)).toEqual(CellValue.boolean(false));
+      history.undo();
+      expect(sheet.getValue(0, 0)).toEqual(CellValue.boolean(false));
+      expect(workbook.styles.get(sheet.effectiveStyleId(0, 0)).checkbox).toBe(true);
+    });
+
+    it('checkbox twice on empty cells leaves them empty, a whole column included', () => {
+      const { workbook, history, sheet } = setup();
+      sheet.setValue(0, 0, CellValue.text('Done'));
+      sheet.setValue(3, 0, CellValue.text('Done'));
+      sheet.setValue(1, 2, CellValue.boolean(false));
+      const column = CellRange.fromBounds(0, 0, SheetDimensions.maxRows - 1, 0);
+      history.execute(EditCommands.insertCheckboxes(workbook, sheet.name, column));
+      expect(sheet.getValue(1, 0)).toEqual(CellValue.boolean(false));
+      history.execute(EditCommands.removeCheckboxes(workbook, sheet.name, column));
+      expect(sheet.getValue(1, 0)).toEqual(CellValue.empty);
+      expect(sheet.getValue(2, 0)).toEqual(CellValue.empty);
+      expect(sheet.getValue(3, 0)).toEqual(CellValue.text('Done'));
+      expect(sheet.getValue(1, 2)).toEqual(CellValue.boolean(false));
+    });
+
     it('fills a whole-sheet selection only where cells hold something, not across a styled row', () => {
       const { workbook, history, sheet } = setup();
       sheet.setValue(0, 0, CellValue.text('Item'));

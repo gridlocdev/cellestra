@@ -23,8 +23,9 @@ Formatting
                  "align":"center", "valign":"middle", "wrap":true,      align: general|left|center|right; valign: top|middle|bottom
                  "format":"#,##0.00", "border":"thin", "borderColor":"#000000",  border: none|thin|medium|thick|dashed|dotted|double
                  "rotation":90,     text angle in degrees (0-359, counter-clockwise; 0 removes it)
-                 "checkbox":true}   a TRUE/FALSE checkbox (empty cells become FALSE; false removes it; saved
-                                    as a linked form:checkbox, so LibreOffice shows it too)
+                 "checkbox":true}   a TRUE/FALSE checkbox (empty cells become FALSE; false removes it, emptying
+                                    unticked boxes and keeping TRUE; saved as a linked form:checkbox, so
+                                    LibreOffice shows it too)
                  Only the keys you give change; "fill": null removes a fill; "format":"General" resets.
   {"op":"conditional", "range":"B2:D20", "rules":[{"when":">", "value":100, "format":"light-red"},
                                                   {"when":"between", "value":1, "value2":10, "format":"yellow"},

@@ -29,6 +29,7 @@
 - On a phone or iPad, tapping a cell, typing a short entry, tapping Enter and quickly tapping the same cell again no longer opens the cell for editing as if it were a double tap, which also kept a finger from dragging the fill square right after.
 - Clicking **Text box** on the ribbon shows that it worked: the button stays pressed and a note on the sheet says to drag out the box or click for the default size. Before, the only sign was a crosshair that showed once the pointer reached the cells.
 - On an iPad, finishing an entry no longer leaves the sheet scrolled down a row with row 1 hidden under the formula bar. The sheet now scrolls back when the formula keys go away.
+- Clicking **Checkbox** a second time turns checkboxes back into plain cells without leaving `FALSE` behind: an unticked box goes back to an empty cell, and a ticked one keeps `TRUE`. `cellestra` `"checkbox": false` does the same.
 - Typing while a dialog such as **New Comment** is open on an iPhone or iPad no longer edits the cell behind it.
 - A **Conditional Formatting** rule gives each field a line of its own when space is short, so the value box shows its hint and the format list shows its whole name, such as _Light red fill, dark red text_, on a phone.
 - A new comment shows the time you wrote it in your own time zone, not hours off.
