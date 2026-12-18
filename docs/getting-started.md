@@ -13,7 +13,7 @@ Get the desktop app from the [Releases page](https://github.com/gridlocdev/celle
 | Windows               | `Cellestra-…-win-x64.exe`   |
 | Linux                 | `Cellestra-….AppImage`      |
 
-The Mac app needs macOS 13 or later.
+The Mac app needs macOS 15.4 or later.
 
 The apps aren't signed by Apple or Microsoft yet, so the first launch needs one extra step:
 
