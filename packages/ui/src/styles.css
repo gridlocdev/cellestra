@@ -1419,13 +1419,26 @@ input[type='number']::-webkit-inner-spin-button {
   .cs-chart-sample,
   .cs-doc-state,
   .rb-swatch-reset,
-  .rb-table-name,
-  .rb-g.small {
+  .rb-table-name {
     font-size: 0.8125rem !important;
   }
-  .rb-grp-label,
   .cs-chart-type {
     font-size: 0.75rem !important;
+  }
+  /* The bars around the grid use iPadOS's sizes: 17 px sheet tabs, 15 px status, 13 px ribbon captions. */
+  .cs-tab {
+    font-size: 1.0625rem !important;
+  }
+  .cs-status,
+  .cs-calc-badge,
+  .rb-top .cs-doc-state {
+    font-size: 0.9375rem !important;
+  }
+  .rb-grp-label {
+    font-size: 0.8125rem !important;
+  }
+  .rb-g.small {
+    font-size: 0.9375rem !important;
   }
   .cs-palette .cs-kbd,
   .cs-context-key,

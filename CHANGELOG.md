@@ -18,6 +18,7 @@
 - **Workbooks made on the command line look like ones made in the app.** `cellestra import` fits each column to its data as opening a CSV does, and into a new file makes a workbook with just that sheet instead of an empty Sheet1 in front. `cellestra put` widens columns to show what it writes. A text box from `cellestra textbox` grows taller to show all its text instead of cutting it off.
 - **Long numbers fit their column.** A number in the General format that is too wide shows fewer decimals or scientific notation (`1.23E+12`), as in Excel and LibreOffice, instead of `###`.
 - **A typed date and time widens its column** when it wouldn't fit a column at its default width, so it shows at once instead of `###`. Undo puts the width back with the entry. `cellestra set` and `apply` widen the column the same way.
+- **Bigger on an iPad.** The cells draw a quarter bigger on an iPad, while the zoom still reads 100% and files keep the zoom they were saved with. The ribbon, sheet tabs and status bar use the sizes of iPadOS's own apps: bigger tab names, button labels, captions and icons.
 - **Open… on iPhone and iPad starts with Cellestra's own folder**, the one the Files app shows under On My iPhone or On My iPad, so a fresh install can save and open files without adding a folder first.
 
 ### Bugs fixed

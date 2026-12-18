@@ -464,7 +464,9 @@ describe('headerFont', () => {
   it('reads at arm’s length on a touch screen, and follows the zoom within bounds', () => {
     expect(headerFont(1, false)).toMatch(/^11px /);
     expect(headerFont(1, true)).toMatch(/^13px /);
-    expect(headerFont(2, true)).toMatch(/^19.5px /);
+    expect(headerFont(2, false)).toMatch(/^16.5px /);
+    // On a touch screen the grid draws bigger, but a four-digit row number still fits its 46 px header.
+    expect(headerFont(2, true)).toMatch(/^16.9\d*px /);
     expect(headerFont(0.25, false)).toMatch(/^8.25px /);
   });
 });

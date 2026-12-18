@@ -88,6 +88,7 @@ import {
   saveRecovery,
   splitFileName,
   phone,
+  coarse,
   after,
   debounce,
   every,
@@ -208,6 +209,8 @@ const RECOVERY_INTERVAL_MS = 30_000;
 const RECOVERY_IDLE_MS = 3_000;
 /** How much bigger than raw CSS px the grid draws at 100% zoom. */
 export const BASE_GRID_ZOOM = 1.3;
+/** How much bigger again the grid draws on an iPad, read at arm's length (PRD §6.9). */
+export const TOUCH_GRID_ZOOM = 1.25;
 /** The zoom range the zoom commands allow, as fractions (25%–400%). */
 export const MIN_ZOOM = 0.25;
 export const MAX_ZOOM = 4;
@@ -355,8 +358,13 @@ export class AppController {
   readonly recents = signal<RecentEntry[]>([]);
   /** The zoom the user sees and sets: 1 is 100%. */
   readonly zoom = signal(1);
-  /** The scale the grid draws at: 100% shows cells at a comfortable reading size, not raw CSS px. */
-  readonly gridZoom = computed(() => this.zoom.value * BASE_GRID_ZOOM);
+  /**
+   * The scale the grid draws at: 100% shows cells at a comfortable reading size, not raw CSS px, and bigger again
+   * on an iPad. The zoom the user sees and the file keeps stay the same.
+   */
+  readonly gridZoom = computed(
+    () => this.zoom.value * BASE_GRID_ZOOM * (coarse.value && !phone.value ? TOUCH_GRID_ZOOM : 1),
+  );
   readonly showFormulas = signal(false);
   readonly theme = signal<Theme>((stored(THEME_KEY) as Theme | null) ?? 'system');
   readonly prefersDark = signal(matchMedia('(prefers-color-scheme: dark)').matches);

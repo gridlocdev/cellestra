@@ -264,6 +264,22 @@ test.describe('Phones and iPads', () => {
     await expectReadableText(page, false);
   });
 
+  test('on an iPad, the ribbon, sheet tabs and grid use iPadOS sizes, and the zoom still reads 100%', async ({
+    page,
+  }) => {
+    const size = (target: Locator) => target.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(await size(page.getByRole('tab', { name: 'Home', exact: true }))).toBeGreaterThanOrEqual(17);
+    expect(await size(page.locator('.rb-grp-label').first())).toBeGreaterThanOrEqual(13);
+    expect(await size(page.getByRole('tab', { name: 'Sheet1' }))).toBeGreaterThanOrEqual(17);
+    const icon = await box(page.getByRole('button', { name: /^Cut/ }).locator('svg').first());
+    expect(Math.round(icon.width)).toBeGreaterThanOrEqual(22);
+    // Cells draw a quarter bigger than on a phone, but the zoom the user sees and the file keeps is unchanged.
+    const d7 = await cellAt(page, 3, 6);
+    await page.touchscreen.tap(d7.x, d7.y);
+    await expect(page.getByRole('textbox', { name: 'Cell reference' })).toHaveValue('D7');
+    await expect(page.locator('.cs-footer')).toContainText('100%');
+  });
+
   test('on an iPad with a split or floating keyboard, the formula keys sit under the formula bar', async ({
     page,
   }) => {
@@ -322,7 +338,7 @@ test.describe('Phones and iPads', () => {
     const strip = page.getByRole('toolbar', { name: 'Formula Keys' });
     // The lowest row the grid shows in full.
     const main = await box(page.getByRole('main'));
-    const row = Math.floor((main.height - 22) / 26) - 1;
+    const row = Math.floor((main.height - 22) / rowHeight(page)) - 1;
     const low = await cellAt(page, 2, row);
     await page.touchscreen.tap(low.x, low.y);
     await expect(page.getByRole('textbox', { name: 'Cell reference' })).toHaveValue(`C${row + 1}`);
@@ -384,7 +400,7 @@ async function expectReadableText(page: Page, phone: boolean): Promise<void> {
   await runCommand(page, 'AutoFilter');
   const arrow = await cellAt(page, 0, 0);
   const main = await box(page.getByRole('main'));
-  await page.touchscreen.tap(main.x + 46 + 82.5 - 10, arrow.y);
+  await page.touchscreen.tap(main.x + 46 + columnWidth(page) - 10, arrow.y);
   const filter = page.locator('.cs-filter-popup');
   await expect(filter).toBeVisible();
   // Its text grows on a touch screen, and so does its width, which stays on screen.
@@ -416,13 +432,32 @@ async function fakeKeyboard(page: Page): Promise<(px: number) => Promise<void>> 
 /** The middle of a cell on screen at the default zoom: `column` and `row` count from 0. */
 async function cellAt(page: Page, column: number, row: number): Promise<{ x: number; y: number }> {
   const main = await box(page.getByRole('main'));
-  return { x: main.x + 46 + 82.5 * (column + 0.5), y: main.y + 22 + 26 * (row + 0.5) };
+  return {
+    x: main.x + 46 + columnWidth(page) * (column + 0.5),
+    y: main.y + 22 + rowHeight(page) * (row + 0.5),
+  };
+}
+
+/** An iPad draws the grid a quarter bigger than a phone does (PRD §6.9); the headers stay their size. */
+function gridScale(page: Page): number {
+  const { width, height } = page.viewportSize()!;
+  return width > 600 && height > 500 ? 1.25 : 1;
+}
+
+/** A default column's width on screen at the default zoom. */
+function columnWidth(page: Page): number {
+  return 82.5 * gridScale(page);
+}
+
+/** A default row's height on screen at the default zoom. */
+function rowHeight(page: Page): number {
+  return 26 * gridScale(page);
 }
 
 /** The bottom-right corner of a cell on screen at the default zoom, where its touch handle sits. */
 async function cornerOf(page: Page, column: number, row: number): Promise<{ x: number; y: number }> {
   const c = await cellAt(page, column, row);
-  return { x: c.x + 82.5 / 2, y: c.y + 13 };
+  return { x: c.x + columnWidth(page) / 2, y: c.y + rowHeight(page) / 2 };
 }
 
 /** Drag one finger from `from` to `to` in small steps, as a hand does. */
@@ -662,7 +697,7 @@ test.describe('Phones and iPads', () => {
   }) => {
     const nameBox = page.getByRole('textbox', { name: 'Cell reference' });
     const main = await box(page.getByRole('main'));
-    await page.touchscreen.tap(main.x + 46 + 82.5 * 1.5, main.y + 11);
+    await page.touchscreen.tap(main.x + 46 + columnWidth(page) * 1.5, main.y + 11);
     await expect(nameBox).toHaveValue('B:B');
     await nameBox.tap();
     await nameBox.fill('2:3');
@@ -953,7 +988,11 @@ test.describe('Phones and iPads', () => {
     await page.getByRole('button', { name: 'Enter', exact: true }).tap();
     await expect(nameBox).toHaveValue('A12');
     const corner = await cornerOf(page, 0, 11);
-    await slide(page, { x: corner.x + 22, y: corner.y + 22 }, { x: corner.x + 22, y: corner.y + 22 + 52 });
+    await slide(
+      page,
+      { x: corner.x + 22, y: corner.y + 22 },
+      { x: corner.x + 22, y: corner.y + 22 + 2 * rowHeight(page) },
+    );
     const a14 = await cellAt(page, 0, 13);
     await page.touchscreen.tap(a14.x, a14.y);
     await expect(nameBox).toHaveValue('A14');
@@ -961,7 +1000,7 @@ test.describe('Phones and iPads', () => {
 
     // Column B's border in the header widens it: what was C1's middle is now in B.
     const main = await box(page.getByRole('main'));
-    const border = { x: main.x + 46 + 82.5 * 2, y: main.y + 11 };
+    const border = { x: main.x + 46 + columnWidth(page) * 2, y: main.y + 11 };
     await slide(page, border, { x: border.x + 60, y: border.y });
     const c1 = await cellAt(page, 2, 0);
     await page.touchscreen.tap(c1.x, c1.y);
@@ -993,7 +1032,11 @@ test.describe('Phones and iPads', () => {
     await page.touchscreen.tap(c12.x, c12.y);
     await expect(nameBox).toHaveValue('C12');
     const corner = await cornerOf(page, 2, 11);
-    await slide(page, { x: corner.x + 22, y: corner.y + 22 }, { x: corner.x + 22, y: corner.y + 22 + 52 });
+    await slide(
+      page,
+      { x: corner.x + 22, y: corner.y + 22 },
+      { x: corner.x + 22, y: corner.y + 22 + 2 * rowHeight(page) },
+    );
     const c14 = await cellAt(page, 2, 13);
     await page.touchscreen.tap(c14.x, c14.y);
     await expect(nameBox).toHaveValue('C14');
@@ -1143,7 +1186,7 @@ test.describe('Phones and iPads', () => {
     await expect(menu).toBeHidden();
 
     const main = await box(page.getByRole('main'));
-    await hold(page, { x: main.x + 46 + 82.5 * 2.5, y: main.y + 11 });
+    await hold(page, { x: main.x + 46 + columnWidth(page) * 2.5, y: main.y + 11 });
     await expect(nameBox).toHaveValue('C:C');
     await expect(menu.getByRole('menuitem', { name: 'Column Width…' })).toBeVisible();
   });
@@ -1238,7 +1281,7 @@ test.describe('Phones and iPads', () => {
     const arrow = await cellAt(page, 0, 0);
     const main = await box(page.getByRole('main'));
     // The arrow is drawn at the cell's right edge; tap 12 px left of its left edge.
-    const right = main.x + 46 + 82.5;
+    const right = main.x + 46 + columnWidth(page);
     await page.touchscreen.tap(right - 2 - 14 - 12, arrow.y);
     await expect(page.locator('.cs-filter-popup')).toBeVisible();
   });
@@ -1249,7 +1292,7 @@ test.describe('Phones and iPads', () => {
     await runCommand(page, 'AutoFilter');
     const arrow = await cellAt(page, 0, 0);
     const main = await box(page.getByRole('main'));
-    await page.touchscreen.tap(main.x + 46 + 82.5 - 10, arrow.y);
+    await page.touchscreen.tap(main.x + 46 + columnWidth(page) - 10, arrow.y);
     const sheet = page.locator('.cs-filter-popup');
     await expect(sheet).toBeVisible();
     const b = await box(sheet);

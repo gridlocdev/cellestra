@@ -958,9 +958,11 @@ function drawTouchHandles(input: RenderInput): void {
 }
 
 /** The font of the column letters and row numbers: 11 px with a mouse, 13 px on a touch screen (PRD §6.9),
- * following the zoom between three quarters and one and a half times. */
+ * following the zoom between three quarters and one and a half times (1.3 on a touch screen, where the grid draws
+ * bigger: a four-digit row number still fits its header). */
 export function headerFont(zoom: number, touch: boolean): string {
-  return `${(touch ? 13 : 11) * Math.min(1.5, Math.max(0.75, zoom))}px system-ui, -apple-system, sans-serif`;
+  const most = touch ? 1.3 : 1.5;
+  return `${(touch ? 13 : 11) * Math.min(most, Math.max(0.75, zoom))}px system-ui, -apple-system, sans-serif`;
 }
 
 function drawHeaders(input: RenderInput): void {

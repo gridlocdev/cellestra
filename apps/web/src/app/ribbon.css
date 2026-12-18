@@ -686,9 +686,14 @@
 /* Touch screens (PRD §6.9): every control is a finger's size, 44 px. Stacked small buttons line up in
    one row, as in a tablet office app, and the body scrolls sideways with a shadow at an edge that has
    more beyond it. */
+/* A touch screen gets the sizes iPadOS's own apps use (PRD §6.9): 17 px tab names and workbook name, 16 px
+   button labels, 13 px captions and 22 px icons, read at arm's length rather than at a desk. */
 @media (pointer: coarse) {
   .rb-top {
-    height: 52px;
+    height: 56px;
+  }
+  .rb-name {
+    font-size: 1.0625rem;
   }
   .rb-search {
     height: 46px;
@@ -697,10 +702,35 @@
     align-self: stretch;
   }
   .rb-tabs {
-    height: 45px;
+    height: 48px;
   }
   .rb-tab {
-    font-size: 0.9375rem;
+    font-size: 1.0625rem;
+  }
+  .rb .cs-icon {
+    width: 22px;
+    height: 22px;
+  }
+  .rb-tb .cs-icon + .cs-icon,
+  .rb-split .rb-chev .cs-icon,
+  .rb-big-bottom .cs-icon,
+  .rb-size-open .cs-icon {
+    width: 16px;
+    height: 16px;
+  }
+  .rb-color > svg {
+    width: 22px;
+    height: 19px;
+  }
+  .rb-color > .cs-icon {
+    height: 19px;
+  }
+  .rb-color-bar {
+    width: 22px;
+  }
+  /* Letters drawn as icons (B, I, U, S and the number formats) match the 22 px icons beside them. */
+  .rb-g {
+    font-size: 1.1875rem;
   }
   .rb-body {
     height: auto;
@@ -741,7 +771,7 @@
   }
   .rb-sm {
     padding: 0 10px 0 8px;
-    font-size: 0.875rem;
+    font-size: 1rem;
   }
   .rb-split .rb-chev,
   .rb-size-open {
@@ -758,7 +788,7 @@
     flex-direction: row;
     gap: 6px;
     padding: 0 10px;
-    font-size: 0.875rem;
+    font-size: 1rem;
   }
   .rb-big > .cs-icon,
   .rb-big-top > .cs-icon {
@@ -776,7 +806,7 @@
     padding: 0 8px;
   }
   .rb-big-bottom {
-    font-size: 0.875rem;
+    font-size: 1rem;
   }
   .rb-swatch {
     width: 44px;
