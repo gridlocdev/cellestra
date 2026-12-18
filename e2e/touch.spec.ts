@@ -309,6 +309,9 @@ test.describe('Phones and iPads', () => {
     expect(Math.abs((await box(editor)).y - before)).toBeLessThanOrEqual(1);
     await page.getByRole('button', { name: 'Enter', exact: true }).tap();
     await expect(editor).toBeHidden();
+    // The keys going away scroll the grid back, so the first row isn't left hidden under the formula bar.
+    await expect(strip).toBeHidden();
+    await expect.poll(() => page.locator('.cs-grid-scroller').evaluate((el) => el.scrollTop)).toBe(0);
   });
 
   test('with a hardware keyboard on an iPad, a cell low on the screen stays clear of its shortcut bar', async ({

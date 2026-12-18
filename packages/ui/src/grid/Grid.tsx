@@ -278,18 +278,31 @@ export function Grid({
   // The grid got shorter while a cell is typed into (the on-screen keyboard came up): the cell scrolls back into
   // what still shows, and the editor with it, or the text would be typed out of sight (PRD §6.9).
   // When its top edge moved down (the formula keys came in under the formula bar), it scrolls by as much, so the
-  // rows stay where they were on screen instead of jumping down.
+  // rows stay where they were on screen instead of jumping down. When the keys go, it scrolls back by what it
+  // scrolled for them, so the rows stay put again and the first row isn't left hidden under the formula bar.
   const lastHeight = useRef(0);
   const lastTop = useRef(0);
+  const shiftedForKeys = useRef(0);
   useLayoutEffect(() => {
     const shrank = size.h < lastHeight.current;
     const top = layoutTop(rootRef.current!);
     const moved = top - lastTop.current;
     lastHeight.current = size.h;
     lastTop.current = top;
+    if (moved < 0 && shiftedForKeys.current > 0 && size.w > 0) {
+      const back = Math.min(shiftedForKeys.current, -moved / zoom.value);
+      shiftedForKeys.current -= back;
+      state.current.scrollY = Math.max(0, state.current.scrollY - back);
+      scrollerRef.current!.scrollTop = state.current.scrollY * zoom.value;
+      state.current.viewport = viewport();
+      draw();
+      if (edit.at) placeEditor(state.current.viewport);
+      return;
+    }
     const at = edit.at;
     if (!shrank || !at || size.w === 0) return;
     if (moved > 0) {
+      shiftedForKeys.current += moved / zoom.value;
       state.current.scrollY += moved / zoom.value;
       scrollerRef.current!.scrollTop = state.current.scrollY * zoom.value;
     }
