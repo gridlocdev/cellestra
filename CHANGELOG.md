@@ -1,43 +1,53 @@
 # Changelog
 
-## Unreleased
+## 2.0.0
+
+### Before you update
+
+- **The Mac app now needs macOS 15.4 or later.** Version 1.1.0 ran on macOS 13 and later. If your Mac has an older macOS, stay on [1.1.0](https://github.com/gridlocdev/cellestra/releases/tag/v1.1.0).
+- **On Windows, uninstall the old version before you install this one.** The new installer doesn't replace it, so you would end up with two copies of Cellestra. Uninstalling the old one keeps your settings and files.
+- **Windows and Linux use the system's web view.** On Windows that is WebView2, which the installer downloads if you don't have it. On Linux it is WebKitGTK 4.1, and the AppImage needs a system at least as new as Ubuntu 22.04.
+- **On Windows and Linux, Export Sheet as PDF… opens the print dialog.** Choose **Save as PDF** or **Print to File** there. On a Mac it still writes the file directly.
+- **On Linux, Save asks where to put a file you opened by dropping it on the window.** Open it with **Open…** instead to save straight back to it.
+- **Saving a very large workbook takes more memory on a Mac.** With a million cells, a save briefly uses about 6 GB, where 1.1.0 used about 2 GB. Everyday workbooks use less memory than before.
+- **`cellestra fill` now continues a series.** A source of `1, 2` fills on with `3`, and `Jan` with `Feb`. If a script relies on the source being repeated, add `--copy`, or `"copy": true` to a `fill` in `apply`.
+- **If you build the desktop app yourself, you now need Rust** 1.94 or newer and [what Tauri needs on your system](https://tauri.app/start/prerequisites/).
 
 ### What's new
 
-- **Comments on cells.** **Comment…** (`⇧F2`) on the Review tab or a cell's right-click menu adds a note to a cell. A red triangle marks the cell and hovering it shows the note. Comments go with their cells when you copy and move them, are kept in the `.ods` file, and comments written in LibreOffice now open instead of being dropped. **Delete Comment** greys out when the selection has none.
+- **Comments on cells.** **Comment…** (`⇧F2`) on the Review tab or a cell's right-click menu adds a note to a cell. A red triangle marks the cell, and hovering it shows the note. Comments go with their cells when you copy and move them, are kept in the `.ods` file, and comments written in LibreOffice now open instead of being dropped.
 - **Type a time and get a time.** `9:30`, `9:30:15` and `9:30 pm` are times of day, `27:15` is a duration of 27 hours 15 minutes, and a date followed by a time (`2026-06-07 9:30`) is a date and time, each with a matching format. A ratio such as `16:9` stays text. Times in a CSV file come in as times too.
-- **SUMIFS, COUNTIFS, AVERAGEIFS and XLOOKUP.** Add, count or average the rows that meet several conditions at once, and look a value up in one column and return the matching cell, or the whole matching row, from another, with a value to show when nothing matches. Workbooks from Excel and LibreOffice that use them now calculate instead of keeping their last results.
+- **SUMIFS, COUNTIFS, AVERAGEIFS and XLOOKUP.** Add, count or average the rows that meet several conditions at once. XLOOKUP looks a value up in one column and returns the matching cell, or the whole matching row, from another, with a value to show when nothing matches. Workbooks from Excel and LibreOffice that use these functions now calculate instead of keeping their last results.
 - **The fill handle continues series.** Drag it down, up or sideways from `1, 2` for `3, 4, 5`, from a date for the days after it (or from two dates a month apart for the months after), from `Item 1` for `Item 2`, or from `Jan` or `Monday` for the months or days that follow. Anything else, a single number included, is copied as before, and **Fill Down** and **Fill Right** still copy.
+- **Comments from the command line.** `cellestra comment list`, `comment set` and `comment remove`, and the `comment` and `comment-remove` ops in `apply`, read and write comments. `get --json` shows a cell's comment, and `diff` reports comments that changed.
 
 ### Improvements
 
-- **A much smaller desktop app.** The Mac app is about 5 MB instead of 262 MB, and takes a little over half the memory with an everyday workbook, because it uses the system's web view instead of bringing its own browser. Your settings, recent files and any work waiting to be recovered carry over. On a Mac it needs macOS 15.4 or later.
-- **The command line keeps up with the app.** `cellestra fill` continues a series as the fill handle does (`1, 2` → `3`, `Jan` → `Feb`, `Item 1` → `Item 2`, dates by days or months); `--copy` repeats the source as before. `cellestra comment list`, `comment set` and `comment remove`, and the `comment` and `comment-remove` ops in `apply`, read and write comments; `get --json` shows a cell's comment and `diff` reports comments that changed.
-- **Percents and money stay numbers.** Typing `5%` stores 0.05 shown as `5%`, `$1249.50` stores the amount shown as `$1,249.50`, and `1,234` keeps its thousands separator, so formulas can use them; before, they were text and gave `#VALUE!`. CSV files open the same way.
+- **A much smaller desktop app.** The Mac app is about 5 MB instead of 262 MB, and takes a little over half the memory with an everyday workbook, because it uses the system's web view instead of bringing its own browser. Your settings, recent files and any work waiting to be recovered carry over.
+- **Percents and money stay numbers.** Typing `5%` stores 0.05 shown as `5%`, `$1249.50` stores the amount shown as `$1,249.50`, and `1,234` keeps its thousands separator, so formulas can use them. Before, they were text and gave `#VALUE!`. CSV files open the same way.
 - **Formulas show their results in the right format.** A price times a quantity shows as money, the sum of a column of amounts shows as money, a date plus a number of days shows as a date, and `=TODAY()` shows a date, instead of a bare number such as `1157.8125`. This applies when a cell's format is still General, from the keyboard, AutoSum and the command line.
-- **Workbooks made on the command line look like ones made in the app.** `cellestra import` fits each column to its data as opening a CSV does, and into a new file makes a workbook with just that sheet instead of an empty Sheet1 in front. `cellestra put` widens columns to show what it writes. A text box from `cellestra textbox` grows taller to show all its text instead of cutting it off.
 - **Long numbers fit their column.** A number in the General format that is too wide shows fewer decimals or scientific notation (`1.23E+12`), as in Excel and LibreOffice, instead of `###`.
 - **A typed date and time widens its column** when it wouldn't fit a column at its default width, so it shows at once instead of `###`. Undo puts the width back with the entry. `cellestra set` and `apply` widen the column the same way.
-- **Bigger on an iPad.** The cells draw a quarter bigger on an iPad, while the zoom still reads 100% and files keep the zoom they were saved with. The ribbon, sheet tabs and status bar use the sizes of iPadOS's own apps: bigger tab names, button labels, captions and icons.
-- **Open… on iPhone and iPad starts with Cellestra's own folder**, the one the Files app shows under On My iPhone or On My iPad, so a fresh install can save and open files without adding a folder first.
+- **Workbooks made on the command line look like ones made in the app.** `cellestra import` fits each column to its data, and into a new file it makes a workbook with just that sheet instead of an empty Sheet1 in front. `cellestra put` widens columns to show what it writes. A text box from `cellestra textbox` grows taller to show all its text instead of cutting it off.
+- **Bigger on an iPad.** The cells draw a quarter bigger on an iPad, while the zoom still reads 100% and files keep the zoom they were saved with. The ribbon, sheet tabs and status bar use the sizes of iPadOS's own apps, with bigger tab names, button labels, captions and icons.
+- **Open… in the iPhone and iPad app starts with Cellestra's own folder**, the one the Files app shows under On My iPhone or On My iPad, so a fresh install can save and open files without adding a folder first. The app isn't on the App Store: you install it from Xcode with your own Apple developer account ([how to build it](https://github.com/gridlocdev/cellestra/blob/v2.0.0/docs/development.md#the-ios-app)).
 
 ### Bugs fixed
 
-- **Safari: the keyboard works as in other browsers.** A button you click has the keyboard, Tab stops on buttons, and a sheet dragged within its group's list keeps the keyboard.
-- **Safari: Cut, Copy and Paste in the Edit menu work on cells** and aren't dimmed, and a copied chart's picture reaches the clipboard.
-- **Safari: the last sheet tab is shown whole** instead of cut off at the edge.
-- On a phone or iPad, tapping a cell, typing a short entry, tapping Enter and quickly tapping the same cell again no longer opens the cell for editing as if it were a double tap, which also kept a finger from dragging the fill square right after.
-- Clicking **Text box** on the ribbon shows that it worked: the button stays pressed and a note on the sheet says to drag out the box or click for the default size. Before, the only sign was a crosshair that showed once the pointer reached the cells.
-- On an iPad, finishing an entry no longer leaves the sheet scrolled down a row with row 1 hidden under the formula bar. The sheet now scrolls back when the formula keys go away.
-- Clicking **Checkbox** a second time turns checkboxes back into plain cells without leaving `FALSE` behind: an unticked box goes back to an empty cell, and a ticked one keeps `TRUE`. `cellestra` `"checkbox": false` does the same.
-- Typing while a dialog such as **New Comment** is open on an iPhone or iPad no longer edits the cell behind it.
-- A **Conditional Formatting** rule gives each field a line of its own when space is short, so the value box shows its hint and the format list shows its whole name, such as _Light red fill, dark red text_, on a phone.
-- A new comment shows the time you wrote it in your own time zone, not hours off.
-- On a phone, the hint that lists a function's arguments as you type a formula wraps onto more lines instead of running off the screen, so long ones such as XLOOKUP's show every argument.
-- In dark mode the black swatch under **Text color**, and the black Text color well in **Format Cells…**, have a clear edge instead of fading into the dark background.
+- In Safari, the keyboard works as in other browsers. A button you click has the keyboard, Tab stops on buttons, and a sheet dragged within its group's list keeps the keyboard.
+- In Safari, **Cut**, **Copy** and **Paste** in the Edit menu work on cells and aren't dimmed, and a copied chart's picture reaches the clipboard.
+- In Safari, the last sheet tab is shown whole instead of cut off at the edge.
 - Editing a time or a date and time, such as one from a LibreOffice file, and pressing Enter keeps it a time instead of turning it into text.
-- Editing a duration of a day or more, such as `27:15`, and pressing Enter no longer drops the whole days.
-- Text that reads like a date or time, such as `'2026-06-07`, keeps its apostrophe in the formula bar, so editing it doesn't turn it into a date.
+- Editing a duration of a day or more from a LibreOffice file and pressing Enter no longer drops the whole days.
+- Text that reads like a date, such as `'2026-06-07`, keeps its apostrophe in the formula bar, so editing it doesn't turn it into a date.
+- Clicking **Checkbox** a second time turns checkboxes back into plain cells without leaving `FALSE` behind. An unticked box goes back to an empty cell, and a ticked one keeps `TRUE`. `"checkbox": false` on the command line does the same.
+- Clicking **Text box** on the ribbon shows that it worked: the button stays pressed, and a note on the sheet says to drag out the box or click for the default size. Before, the only sign was a crosshair that showed once the pointer reached the cells.
+- On a phone or iPad, tapping a cell, typing a short entry, tapping Enter and quickly tapping the same cell again no longer opens the cell for editing as if it were a double tap.
+- On an iPad, finishing an entry no longer leaves the sheet scrolled down a row with row 1 hidden under the formula bar.
+- On an iPhone or iPad, typing while a dialog is open no longer edits the cell behind it.
+- On a phone, a **Conditional Formatting** rule gives each field a line of its own, so the value box shows its hint and the format list shows its whole name.
+- On a phone, the hint that lists a function's arguments as you type a formula wraps onto more lines instead of running off the screen.
+- In dark mode, the black swatch under **Text color** and the black Text color well in **Format Cells…** have a clear edge instead of fading into the background.
 
 ## 1.1.0
 
