@@ -43,67 +43,62 @@
 
 ### Before you update
 
-- **Chart sheets are gone: charts now sit on the sheet beside their data.** A chart sheet in an older file opens as an ordinary sheet with the chart at its top-left corner. `F11` and `⌥F1` insert a chart on the sheet you're on. On the command line, `chart` takes `--sheet`, `--at`, `--size` and `--name` instead of making a chart sheet.
-- **Insert Sheet is now New Sheet**, on the **+** button, the Insert tab and in the command menu. Searching the command menu for "insert sheet" still finds it.
+- **Chart sheets are gone: charts now sit on the sheet beside their data.** A chart sheet in an older file opens as an ordinary sheet with the chart at its top-left corner.
+- **`cellestra chart` places the chart on a sheet.** If you make charts from the command line, use `--sheet`, `--at`, `--size` and `--name`.
+- **Enter and `⌘A` work differently.** **Enter** always goes straight down, even after **Tab**, instead of back to the column where you started. `⌘A` selects the cells with data first, and the whole sheet on a second press.
 
 ### What's new
 
-- **Cellestra on iPhone and iPad.** A new iOS app runs the same spreadsheet full screen on an iPhone or an iPad. **Open…** lists the folders you add with **Add Folder…** from the Files app (iCloud Drive, On My iPhone or iPad, or another provider), and Cellestra saves there as the desktop app does: atomically, and asking first when someone else changed the file. Print and Export PDF use iOS's print sheet and the Files picker. You install it from Xcode with your own Apple developer account (see the development guide).
-- **A layout for phones.** On a phone the ribbon gives way to a header with the workbook's name, which opens a File sheet, and a toolbar along the bottom by your thumb: Undo, Redo, a row of tools you slide sideways, and **⋯** for every command. Menus, the command menu, filters and dialogs open along the bottom of the screen, and while you type in a cell the toolbar and sheet tabs step aside so you see more rows.
-- **The grid with a finger.** On a phone or an iPad a slide scrolls, a tap selects, a double tap starts typing, and holding a finger opens a cell's or a header's menu. Round handles on the selection grow it, the fill square fills, and header borders drag to resize. Pinching zooms the sheet around your fingers, and ✕ and ✓ in the formula bar cancel or keep an edit.
-- **Formula keys above the keyboard.** While you type in a cell on a phone or an iPad, a strip of keys types `=`, brackets, `:`, `,`, `$`, quotes and the operators, with ← and → to move the caret. With a split, floating or hardware keyboard on an iPad it sits under the formula bar.
-- **A ribbon for fingers on an iPad.** On a touch screen the ribbon's tabs, buttons, menus and swatches are big enough for a finger, in one row that slides sideways with a shadow showing there's more. Upright, the Home tab fits Clipboard, Font and Alignment without scrolling. With the keyboard up on its side, the ribbon folds to one row so you can still see the cell you're typing in.
-- **Charts sit beside their data.** **Insert ▸ Chart** puts the chart on the same sheet, to the right of the data or below it, and opens its **Chart data** panel beside the grid (along the bottom on a phone) so you can change the data and watch it redraw. Charts move, resize, copy and delete like pictures, and copying one also puts a picture of it on the clipboard for other apps.
-- **Text boxes.** **Insert ▸ Text Box** puts a box of text over the cells. Bold, Italic, Underline, Strikethrough, **Text Color…**, fonts, sizes, alignment and the new **Bullets** (`⇧⌘8`) work on the selected text, and **Format Text Box…** sets its fill, border and vertical alignment. Text boxes from LibreOffice open as text boxes and are saved back as they were. The CLI has `textbox add`, `show`, `update` and `remove`.
-- **Select, move and resize what's on a sheet.** Charts, pictures, text frames and shapes from a LibreOffice file now show over the grid. Click to select, drag to move, drag a handle to resize (Shift keeps the proportions, ⌥ snaps to cell borders), nudge with the arrow keys and layer with **Bring to Front** and **Send to Back**. They stay with their cells when you insert or delete rows and columns. What Cellestra can't draw yet shows as a labelled dashed box and is saved as it was. The CLI's new `objects` command lists, moves, resizes, layers and removes them.
-- **More from the chart panel.** **Make a Table…** turns a range chart's cells into a table the chart plots by column name. **Edit Data Range…** re-plots a chart from one block you select on the sheet, keeping its type and look. A chart range can be a whole column or row, such as `Data.A:A`.
-- **Sheet groups.** Right-click a sheet tab and choose **Group Sheets…** to gather neighbouring sheets under one name and colour, shown as one tab with a list of its sheets. Drag a group tab to move all its sheets, or drop a sheet tab on it to add the sheet. Groups are saved in the `.ods` file, and the CLI has `group` and `ungroup`.
-- **Tab colours.** **Tab Colour…** picks one of nine colours for a sheet tab. It's saved the way LibreOffice saves it and comes in from LibreOffice and Excel files.
-- **Rename the workbook.** Click its name at the top left, or choose **File ▸ Rename…**. A saved file is renamed in its folder. Every layout shows the save state beside the name: Not saved, Edited or Saved with the time.
-- **Names for values.** A name can hold a value or a formula, such as `TaxRate` = `0.2`, not only a range, so `=A1*TaxRate` works. Such names from LibreOffice and Excel files now calculate instead of showing `#NAME?`.
-- **Name a sheet as you add it.** Turn on **Ask for a name for each new sheet** in **Settings…**. **New Sheet in Group…** adds a sheet at the end of a group.
-- **Look up a key.** **Keyboard Shortcuts** (`⌘/`) has **Look Up a Key…**: press any keys to see which command each one runs.
-- **Light cells in a dark window.** **Settings…** has a **Cell grid** theme beside **App appearance**, so the window can be dark around light cells or the other way round.
-- **Freeze First Column** keeps column A in view, on the **View** tab and in the command menu.
-- **Ribbon tabs in the Mac title bar.** In the desktop app on a Mac, the ribbon tabs sit in the title bar, which gives the sheet a row back.
+- **Charts beside their data.** **Insert ▸ Chart** (`F11` or `⌥F1`) puts a chart on the same sheet as its data and opens the **Chart data** panel next to it, so you can change the data and watch it redraw. Copying a chart also puts a picture of it on the clipboard for other apps.
+- **Text boxes.** **Insert ▸ Text Box** puts formatted text over the cells, with fonts, colours, alignment and **Bullets** (`⇧⌘8`). **Format Text Box…** sets the fill, border and vertical alignment. Text boxes from LibreOffice can be edited too.
+- **Move and resize what's on a sheet.** Charts, text boxes, pictures and shapes show over the grid: drag to move, drag a handle to resize, nudge with the arrow keys, and layer with **Bring to Front** and **Send to Back**. Pictures and shapes show as a labelled dashed box for now, and are saved as they were.
+- **A layout for phones.** The ribbon gives way to a header, where the workbook's name opens a File sheet, and a toolbar along the bottom with **⋯** for every command. Menus and dialogs open from the bottom of the screen.
+- **The grid with a finger.** On a phone or an iPad, slide to scroll, tap to select, double tap to type, and hold for a cell's menu. Round handles grow the selection, header borders resize and a pinch zooms the sheet. A row of formula keys (`=`, brackets, `$`, operators and arrows) shows while you type, and the iPad's ribbon is one sliding row of finger-sized buttons.
+- **An iPhone and iPad app you build yourself.** It opens and saves spreadsheets in the folders you add from the Files app. It isn't on the App Store: you install it from Xcode with your own Apple developer account ([how to build it](https://github.com/gridlocdev/cellestra/blob/v1.1.0/docs/development.md#the-ios-app)).
+- **More from the chart panel.** **Make a Table…** turns a chart's cells into a table it plots by column name, and **Edit Data Range…** re-plots it from a block you select. A range can be a whole column, such as `Data.A:A`. The panel says where the data comes from and what's wrong with a range, and greys out chart types the data can't fill.
+- **Sheet groups.** Right-click a sheet tab and choose **Group Sheets…** to gather neighbouring sheets under one named, coloured tab. Drag the group tab to move them all, or drop a sheet on it to add one.
+- **Tab colours.** **Tab Colour…** gives a sheet tab one of nine colours, and colours in LibreOffice and Excel files show too.
+- **Names for values.** A name can hold a value or a formula, such as `TaxRate` = `0.2`, so `=A1*TaxRate` works. Names like this in LibreOffice and Excel files now calculate instead of showing `#NAME?`.
+- **Rename the workbook.** Click its name at the top left, or choose **File ▸ Rename…**. Beside the name you see whether it's Not saved, Edited or Saved.
+- **Light cells in a dark window.** **Settings…** has a **Cell grid** theme beside **App appearance**.
+- **Freeze First Column** keeps column A in view and leaves frozen rows as they are.
+- **Look up a key.** **Look Up a Key…** in **Keyboard Shortcuts** (`⌘/`) shows which command any keys run.
+- **Name sheets as you add them.** Turn on **Ask for a name for each new sheet** in **Settings…**.
+- **Command line:** `textbox`, `objects`, `group`, `ungroup` and `sheet-color` do the same work in files.
 
 ### Improvements
 
-- **A clearer chart panel.** A line under the heading says where the data comes from, range problems show under their field, and each range field shows its first few values. Chart types are a row of pictures, with the ones the data can't fill greyed out and the reason given. Series fold to one line, removing one offers **Undo**, and axis titles and **Show legend** sit in a folded **Labels** group. A new **Chart** menu holds the chart types, **Show Legend** and **Swap Rows and Columns**.
-- **Plain words for a broken formula.** A formula that can't be read, such as `=1+*2`, keeps the edit open with the caret at the problem and a note that says what's missing ("A value is missing before '*'.").
-- **Safer menus.** Clear All, Delete Columns, Delete Rows, an object's Delete, Remove Table and a sheet's Delete come last in their menus, after a separator. Replace All is set apart from Find Next and stays greyed out until something matches. Questions that delete or replace data start on **Cancel**.
-- **Move sheets without dragging.** A sheet tab's menu has **Move Left** and **Move Right**, and a group tab's has **Move Group Left** and **Move Group Right**.
-- **Better with a keyboard.** `⌘Enter` runs a dialog's main button from any field. `F6` and `Shift+F6` jump between the ribbon, the grid and the sheet tabs. The arrows, `Home` and `End` move along tab strips, the toolbar, menus and lists. `Page Down` and `Page Up` scroll a page and keep the cursor's place on screen. `⌘A` selects the cells with data first and the whole sheet on a second press. **Enter** always goes straight down, even after **Tab**.
-- **Focus you can see, only when you need it.** Every control shows focus in the app's focus colour, only while you use the keyboard, and closing a dialog puts focus back where it was.
-- **Cleaner sheet tabs.** Thin bars set the tabs apart, the selected tab is bold and underlined in the accent colour, and the tabs use all the room up to the status text.
-- **Text you can read on a touch screen, and text that follows your text size.** On a phone or an iPad, menus, lists and dialogs use 16 px text, and every field is big enough that the iPhone doesn't zoom in. The app's text now grows and shrinks with the text size set in the browser or on an iPad.
-- **Every dialog fits a finger.** On a phone or an iPad, rows, fields, checkboxes, colour swatches and short buttons in the dialogs and the chart panel are at least 44 points wide and tall. A tap on a file in **Open…** opens it.
-- **3D ranges in formulas.** A range across sheets, such as `Sheet1.A1:Sheet3.B5`, is outlined on every sheet it covers while you edit the formula, and moving a sheet keeps its ends in order, as LibreOffice does.
-- The alignment buttons show which alignment the cell has, the way **Bold** shows bold.
-- **Back closes what's on top.** In a browser, Back closes the open dialog, menu or command menu instead of leaving Cellestra.
-- **New app icon**, with a larger sparkle on the spreadsheet's corner.
-- **Desktop app hardening.** The packaged app can't be run as a plain Node.js program, ignores `NODE_OPTIONS` and `--inspect`, and loads only its own app code.
-- If you build Cellestra yourself, `just install-desktop` now asks to quit a running Cellestra, installs, then opens it again.
+- **Plain words for a broken formula.** A formula that can't be read, such as `=1+*2`, stays open with the caret at the problem and a note on what's missing.
+- **Harder to delete by accident.** Delete and clear commands come last in their menus, and questions that delete or replace data start on **Cancel**.
+- **Better with a keyboard.** `⌘Enter` runs a dialog's main button from any field, `F6` jumps between the ribbon, the grid and the sheet tabs, and the arrow keys move along tabs, menus and lists. **Page Up** after **Page Down** brings you back to the same cell. The focus outline shows only while you use the keyboard.
+- **Clearer sheet tabs.** The selected tab is bold and underlined, bars separate the others, and **Move Left** and **Move Right** in a tab's menu reorder sheets without dragging.
+- **Insert Sheet is now called New Sheet.** Searching the command menu for "insert sheet" still finds it.
+- **Ranges across sheets**, such as `Sheet1.A1:Sheet3.B5`, are outlined on every sheet they cover while you edit the formula, and stay in order when you move a sheet.
+- **Text follows your text size** from the browser or the iPad.
+- **Back closes what's on top** in a browser, such as a dialog or a menu, instead of leaving Cellestra.
+- **Ribbon tabs in the Mac title bar** give the sheet a row back in the desktop app.
+- **Alignment buttons show the cell's alignment**, and every command on the ribbon and in the right-click menu has its own icon.
+- **New app icon**, with a larger sparkle.
+- **A more locked-down desktop app.** It can't be run as a plain Node.js program and loads only its own code.
+- If you build Cellestra yourself, `just install-desktop` asks to quit a running copy, installs, then opens it again.
 
 ### Bugs fixed
 
-- Taps on an iPhone or iPad no longer go missing: buttons, menus, the formula keys and ✕ and ✓ answer the first tap, and a tap beside an open menu only closes it.
-- Format Cells checkboxes tick and untick with a finger.
-- Tapping a chart on an iPad only selects it, instead of sometimes switching its type through the panel opening under the finger.
-- Ticking **Show legend** no longer folds the chart panel's **Labels** group away.
-- Leaving an empty cell with nothing typed no longer adds an empty Undo step or marks the workbook unsaved.
-- Typing in a cell low on an iPhone screen no longer pushes the app up behind the status bar, and turning an iPad upright no longer leaves a blank band below the app.
-- Pinching the grid in Safari no longer zooms twice as fast as your fingers.
-- Formulas typed on an iPhone or iPad are no longer autocorrected, capitalised or given curly quotes.
+- The unsaved-changes question starts on **Save**, so pressing **Enter** no longer throws your changes away.
+- A file saved by LibreOffice keeps its frozen panes when it opens.
 - Undoing a chart edit after saving, then saving again, saves the chart as it was.
-- A file LibreOffice saved keeps its frozen panes when it opens.
-- **Checkbox** on whole rows or columns puts boxes only where the sheet has data.
-- `INDEX` with area number 0 gives `#VALUE!`, as LibreOffice does.
-- Removing a chart series no longer opens or folds the series after it.
+- Ribbon buttons, menus and the **Format Cells…** checkboxes answer a tap on an iPhone or iPad.
+- Formulas typed on an iPhone or iPad are no longer autocorrected, capitalised or given curly quotes.
+- Leaving an empty cell with nothing typed no longer adds an Undo step or marks the workbook unsaved.
+- **Checkbox** on whole rows or columns adds boxes only where the sheet has data.
+- **Esc** closes a menu even when you press it the moment the menu opens.
+- **Find and Replace** has a **Close** button.
+- **Open from NAS** says it's loading instead of "No spreadsheets here", and the arrow keys work in its list straight away.
+- `INDEX` with area number 0 gives `#VALUE!`, as in LibreOffice.
 
 ## 1.0.0
 
-Cellestra 1.0.0 is the first stable release. Nothing changed since 0.4.0.
+Cellestra 1.0.0 is the first stable release. Only the version number changed since 0.4.0, so the app works the same.
 
 ## 0.4.0
 
@@ -111,7 +106,7 @@ Cellestra 1.0.0 is the first stable release. Nothing changed since 0.4.0.
 
 - **Open Excel workbooks.** **Open…**, drag and drop, Open Recent and the desktop app's file associations accept `.xlsx` and `.xlsm`. The file opens as a new, unsaved workbook with the same name ending in `.ods`, and the first save asks where to put it, so the Excel file is never changed. Values, formulas, number formats, fonts, fills, borders, alignment, merges, column widths, row heights, hidden rows and columns, frozen panes, named ranges and dropdown lists come across. A notice lists what was left out, such as charts, comments or conditional formatting, and formulas Cellestra can't calculate keep their last result as a value.
 - **Dropdown lists look like chips.** Every cell with a list rule shows its value in a rounded, coloured chip with a chevron, and an empty one shows the chevron. Pick each item's colour in **Data Validation…**: new items get a colour of their own. Click the chevron, or run **Choose from List**, to pick an item from a list of chips. The colours are saved as conditional formats, so LibreOffice shows them as cell fills.
-- **Move rows and columns with the Option key.** **⌥↑** and **⌥↓** move the selected rows one step, and **⌥←** and **⌥→** move the selected columns, trading places with their neighbour. Cells, sizes and formatting go with them, formulas follow the moved cells, and the selection moves too. Nothing moves past the edge of the sheet or splits a merge or a table.
+- **Move rows and columns with the Option key (Alt on Windows and Linux).** **⌥↑** and **⌥↓** move the selected rows one step, and **⌥←** and **⌥→** move the selected columns, trading places with their neighbour. Cells, sizes and formatting go with them, formulas follow the moved cells, and the selection moves too. Nothing moves past the edge of the sheet or splits a merge or a table.
 - **CLI reads `.xlsx`.** Every command that reads a workbook reads `.xlsx` and `.xlsm` too, and prints what was left out on stderr. `convert book.xlsx book.ods` converts one. Writing to an `.xlsx` (`--in-place`, `-o`, or `convert` to `.xlsx`) is refused, and the file stays as it was.
 
 ### Improvements
@@ -128,6 +123,10 @@ Cellestra 1.0.0 is the first stable release. Nothing changed since 0.4.0.
 - A date you type keeps the same format after you save and reopen the file.
 - A resized empty row at the bottom of a sheet keeps its height after a save.
 - A very large number in a date-formatted cell, such as 1000000000, no longer disappears when the file is saved and reopened.
+- **Fill Down**, **Format Painter** and **Chart Sheet** on whole columns or the whole sheet no longer freeze the app: they stop at the cells in use.
+- **⌘Z** with a dialog open no longer brings old typing back into the formula bar.
+- After **Revert to Saved**, the next start no longer offers to recover the changes you dropped.
+- Opening or saving on a NAS that has stopped answering gives up after 20 seconds instead of waiting forever.
 - A failed save in the desktop app or on the NAS server is reported instead of being passed over for the next one.
 
 ## 0.3.0
@@ -157,7 +156,7 @@ Cellestra 1.0.0 is the first stable release. Nothing changed since 0.4.0.
 
 ### Bugs fixed
 
-- **Import CSV** fills the current sheet again, as one step you can undo, instead of replacing the open workbook. It asks first when the sheet holds more than 100 cells.
+- **Import CSV** fills the current sheet, as one step you can undo, instead of replacing the open workbook. It asks first when the sheet holds more than 100 cells.
 - Duplicating a chart sheet no longer makes the copy overwrite the original's chart when you save.
 - Date and time formats that carry a locale tag, such as `[$-409]h:mm AM/PM`, are no longer treated as currency.
 - `cellestra open` opens the installed app instead of a blank Electron window.
@@ -173,7 +172,7 @@ Cellestra 1.0.0 is the first stable release. Nothing changed since 0.4.0.
 
 - **More of a LibreOffice file survives a save.** Row and column groups (and whether they're collapsed), rows and columns repeated on every printed page, manual page breaks, workbook structure protection, and macros bound to document events are all kept. Groups, breaks and print titles move with their rows and columns when you insert or delete.
 - **Filtered rows and rows you hid are kept apart.** Clearing a filter no longer shows rows you hid by hand, **Unhide** shows only the rows you hid, and a save tells LibreOffice which is which. SUBTOTAL 1–11 skips filtered rows, and 101–111 also skips rows you hid, as in Calc.
-- **Editing is faster on big sheets.** An edit re-measures only the rows it changed, where it used to re-measure the whole sheet. On a sheet of 50,000 rows of wrapped text, that's under a millisecond instead of about 50.
+- **Editing is faster on big sheets.** An edit re-measures only the rows it changed, where it used to re-measure the whole sheet.
 - **Moving around is smoother in the desktop app.** The menu bar is no longer rebuilt on every arrow key, and it no longer closes an open menu when nothing in it changed.
 
 ### Bugs fixed
@@ -192,7 +191,7 @@ Cellestra 1.0.0 is the first stable release. Nothing changed since 0.4.0.
 
 ### Bugs fixed
 
-- A styled block, or columns formatted below a header row, no longer spreads to the whole row or column when the file is reopened. A header over several formatted columns opens instantly again instead of being refused as too large.
+- A styled block, or columns formatted below a header row, no longer spreads to the whole row or column when the file is reopened.
 - Closing the window, quitting, or opening another file while you're typing in a cell keeps what you typed.
 - Text pasted from another app without tabs goes in as lines in one column, instead of being split at its commas.
 - **Overwrite** after a conflict on the NAS still warns when LibreOffice has the file open.
@@ -245,15 +244,16 @@ Cellestra 1.0.0 is the first stable release. Nothing changed since 0.4.0.
 - **LibreOffice warnings.** Opening a file that someone has open in LibreOffice says who and since when, on desktop and on the NAS.
 - **Outside changes on the NAS.** If someone else saves the file you have open, Cellestra offers to reload it, or warns you before your next save if you have edits of your own.
 - **More formula syntax.** Join ranges with `~`, take their overlap with `!`, and write arrays inline, such as `=SUM({1,2;3,4})`. `CONCATENATE` is new.
+- **Cut-off text is marked.** Text cut short by a filled neighbour or its own cell shows a small red chevron at the edge where it stops.
 - **Fraction formats.** Formats such as `# ?/?` and `?/4` show numbers as fractions, and LibreOffice's fraction formats open and save intact.
 - **Accessibility.** Screen readers hear the active cell and its value as you move, plus every message the app shows. Dialogs keep keyboard focus inside them, and **Reduce motion** stops the copy marquee's animation.
 
 ### Improvements
 
-- **Big files open with much less memory.** A sheet with a million cells now peaks at about 415 MB instead of about 1.5 GB.
+- **Big files open with much less memory.** A sheet with a million cells now peaks at about 415 MB, less than a third of what it took before.
 - **Files keep more of what LibreOffice wrote.** Comments and shapes anchored to a cell, rich text inside cells, cell styles, currency and percentage values, and error cells all come back as they were saved.
 - **The document's language counts.** Number display, sorting and Text to Columns follow the language saved in the file.
-- **CSV works like other spreadsheets.** IDs with leading zeros, long numbers and version numbers such as `1.2.3` stay text on import. Text that starts with `=` is written and read as plain text.
+- **CSV works like other spreadsheets.** IDs with leading zeros, long numbers and version numbers such as `1.2.3` stay text on import.
 - **Sorting and lookups match Calc more closely.** Text sorts by your language's rules, errors sort after TRUE and FALSE, criteria accept `~` to escape wildcards, and exact lookups stop at the first match.
 - **Pinch and ⌘-scroll zoom the sheet**, not the whole page.
 - **The Name Box jumps to named ranges.**
@@ -262,8 +262,8 @@ Cellestra 1.0.0 is the first stable release. Nothing changed since 0.4.0.
 - **Print** gives each row the height its content needs.
 - **Tiny numbers** show in scientific notation in General format instead of as 0.
 - **Times round their seconds** instead of cutting them off.
-- **Undoing** a row or column insert or delete is faster on big sheets.
-- **The NAS server checks an open file for changes** with a quick look at the file instead of reading it all.
+- **Row and column inserts and deletes** no longer copy the whole sheet for undo, which saves a lot of memory on big sheets.
+- **A range where one value is needed**, such as `=A1:A3*2`, uses the cell in the formula's own row or column, as in Calc.
 - If you use the `cellestra` command line: edits saved to `.csv` or `.tsv` files are written as text, `.tsv` uses tabs, and usage errors exit with code 2.
 
 ### Bugs fixed
@@ -280,14 +280,22 @@ Cellestra 1.0.0 is the first stable release. Nothing changed since 0.4.0.
 - Desktop Save As keeps the right file extension.
 - Pasting past the last row or column is refused with a message, instead of losing cells.
 - Formulas Cellestra can't read keep their last value.
+- A formula that adds up a range across several sheets shows `#VALUE!` instead of a wrong total, and is saved back as it was.
+- A LibreOffice chart in the first cell of an otherwise empty sheet is saved as it was, instead of being redrawn as a Cellestra chart.
 - SUMIF recalculates when the cells it sums change.
 - Sheet names with spaces or symbols are quoted correctly in formulas and in saved files.
 - The sheet tab menu has a solid background.
-- The NAS server refuses to replace read-only files and keeps hard links intact.
+- The NAS server and the desktop app refuse to replace read-only files, and a crash while saving a hard-linked file no longer leaves it empty.
+- Saving to the NAS works through a proxy that changes the server's `ETag` headers.
 - A slow folder listing in the NAS browser no longer replaces a newer one.
 - **Export PDF** asks before replacing a file.
 - **Replace All** keeps text cells as text.
-- A failed auto-save is reported once instead of on every try.
+- An auto-save that fails says why, once, and waits for you to save instead of trying again on every pause.
+- Clearing the auto-save interval in Settings keeps the current interval instead of turning auto-save off.
+- Cellestra opens in a browser that blocks site storage, instead of showing a blank page.
+- **AutoSum** with the whole sheet selected no longer freezes the app.
+- **Clean Up Sheet** keeps phone numbers and codes such as `12E3` as text.
+- Font, size and colour controls and **Export Sheet as CSV…** are switched off on a chart sheet, where they changed or exported something else.
 - Cached values are kept when you open a file in manual calculation mode.
 - Text that spills in from a cell scrolled out of view is drawn.
 - The first accented or IME character typed into a cell is kept.
@@ -298,11 +306,15 @@ Cellestra 1.0.0 is the first stable release. Nothing changed since 0.4.0.
 
 ## 0.1.1
 
-- **Downloads for macOS, Windows and Linux.** The desktop app is now on the [Releases page](https://github.com/gridlocdev/cellestra/releases/latest): a `.dmg` for Apple silicon or Intel Macs, an installer for Windows and an AppImage for Linux. You no longer need to build it from source. The apps aren't signed yet, so [Getting started](https://github.com/gridlocdev/cellestra/blob/main/docs/getting-started.md#download) explains how to open them the first time.
+### What's new
+
+- **Downloads for macOS, Windows and Linux.** The desktop app now comes ready to install: a `.dmg` for Apple silicon or Intel Macs, an installer for Windows and an AppImage for Linux. You no longer need to build it from source.
 
 ## 0.1.0
 
-The first release. Cellestra is a spreadsheet editor for OpenDocument spreadsheets (`.ods`) that runs in your browser, on your NAS and on the desktop.
+The first release of Cellestra, a spreadsheet editor for OpenDocument spreadsheets (`.ods`) that runs in your browser, on your NAS and on the desktop.
+
+### What's new
 
 - **Edit LibreOffice files without breaking them.** Cellestra reads and writes `.ods` and keeps anything it doesn't understand intact, so files round-trip to LibreOffice. **Import CSV…** and **Export Sheet as CSV…** handle CSV and TSV, and **Export Sheet as PDF…** prints a sheet.
 - **Formulas that match Calc.** 47 functions with LibreOffice Calc's syntax, automatic recalculation, circular-reference detection, **Insert Function…** and autocomplete as you type.
